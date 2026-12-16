@@ -23,7 +23,6 @@ class Switch(QCheckBox):
         self.setChecked(checked)
         self._position = float(checked)
         self._slide = QVariantAnimation(self)
-        self._slide.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._slide.valueChanged.connect(self._move_thumb)
         self.toggled.connect(self._toggle)
         self._apply_theme(themed(self))
@@ -50,6 +49,7 @@ class Switch(QCheckBox):
         self._slide.start()
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
+        self._slide.setEasingCurve(QEasingCurve.Type[theme.easing])
         if not theme.motion():
             self._settle()
         self.updateGeometry()

@@ -6,10 +6,43 @@ from PySide6.QtGui import QHideEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QApplication, QFrame, QLayout, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from vgforma_ui.components._base import set_props, themed
-from vgforma_ui.components.text import Separator
+from vgforma_ui.components.card import Card
+from vgforma_ui.components.icons import Icon
+from vgforma_ui.components.text import Separator, Text
+from vgforma_ui.layouts.boxes import Column, Row
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
+
+
+class SettingsRow(Row):
+    """A title, optional description and leading icon with a native trailing widget."""
+
+    def __init__(self, title: str, control: QWidget, parent: QWidget | None = None, *,
+                 description: str = "", icon: str | QWidget | None = None) -> None:
+        if not title.strip():
+            raise ValueError("SettingsRow requires a title")
+        super().__init__(parent=parent, gap=3, align="center")
+        if icon is not None:
+            self.add(Icon(icon) if isinstance(icon, str) else icon)
+        label = Text(title)
+        label.setBuddy(control)
+        labels = Column(label, gap=1)
+        if description:
+            labels.add(Text(description, variant="muted"))
+        self.add(labels, 1)
+        self.add(control)
+        self.control = control
+
+
+class SettingsCard(Card):
+    """One settings row on a card surface. Use SettingsRow directly for grouped controls."""
+
+    def __init__(self, title: str, control: QWidget, parent: QWidget | None = None, *,
+                 description: str = "", icon: str | QWidget | None = None) -> None:
+        row = SettingsRow(title, control, description=description, icon=icon)
+        super().__init__(row, parent=parent)
+        self.control = control
 
 
 class _Disclosure(QPushButton):
@@ -63,7 +96,6 @@ class SettingsExpander(QFrame):
         inner.addWidget(content)
         outer.addWidget(self._clip)
         self._animation = QVariantAnimation(self)
-        self._animation.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._animation.valueChanged.connect(self._reveal)
         self._animation.finished.connect(self._settle)
         self.header.toggled.connect(self._toggle)
@@ -77,6 +109,7 @@ class SettingsExpander(QFrame):
         self.header.setChecked(expanded)
 
     def _apply_theme(self, t: ThemeSnapshot) -> None:
+        self._animation.setEasingCurve(QEasingCurve.Type[t.easing])
         self.header.setMinimumHeight(t.control_height("lg") + t.space(2))
         if not t.motion():
             self._settle()

@@ -44,9 +44,29 @@
 - Optional Windows 11 Mica request for the native frame. Full client transparency remains open.
 - Proxy-aware list selection and activation, initial theme notification and host QSS reapplication.
 
+## M1 · Customization foundations (unreleased)
+
+Read the [flexibility study](FLEXIBILITY_STUDY.md) for motivation and the
+[customization guide](CUSTOMIZATION.md) for current public behavior. The study records a
+pre-M1 review. Confirm remaining gaps against the implementation.
+
+- [x] Opt-in schema 2 with inherited Button, TextInput and Card tokens, custom variants,
+  extra colours and gradients, plus opt-in host precedence at equal QSS specificity.
+- [x] Primary and soft tones, shapes, local ButtonAppearance and loading motion updates.
+- [x] Manager-scoped app recipes and namespaced vector icons. Native input actions,
+  SettingsRow and SettingsCard. The Customize gallery page exercises composition and density.
+- [x] Compact, normal and comfortable density, font family and button weight, raised card
+  surfaces, switch/expander easing and a pseudo-translated gallery smoke test.
+- [ ] Extend component tokens and tones to additional controls as they gain use cases.
+  Complete translation extraction, language change handling and native high-contrast testing.
+- [ ] Evaluate per-window scopes, responsive layouts, richer typography and shadows after
+  measuring the component pilot. Keep arbitrary code and selectors out of theme documents.
+
 ## Milestone A: what VGLense needs first
 
-See [the component study](COMPONENT_STUDY.md) for dependencies and acceptance checks.
+See [the component study](COMPONENT_STUDY.md) for dependencies and acceptance checks, and
+[the flexibility study](FLEXIBILITY_STUDY.md) for the extension points (component tokens, recipe registry,
+tones, slots) to build before adding many more components.
 
 1. **Accessible help**: delayed Tooltip on hover and keyboard focus, with Escape dismissal
 2. **Choice controls**: Checkbox and RadioGroup
@@ -54,7 +74,7 @@ See [the component study](COMPONENT_STUDY.md) for dependencies and acceptance ch
 4. **Feedback**: ProgressBar, Spinner, Badge, Alert, Toast, EmptyState, **LoadingOverlay** (missing from the spec; VGLense's `busy.py`)
 5. **Overlays**: Dialog, ConfirmDialog (including typed confirmation for risky actions), Tooltip, Menu, ContextMenu
 6. **Navigation and shell**: Tabs, Toolbar, StatusBar, MainWindow, styled ScrollArea
-7. **Settings**: SettingsRow and SettingsSection composed with existing Card and SettingsExpander
+7. **Settings**: SettingsSection using existing SettingsRow, SettingsCard and SettingsExpander
 8. **Data**: async provider with cancellation (F-08), then **VirtualGrid** for thumbnails, Table
 
 Each component is finished to the definition of done in AGENTS.md before the next one starts.

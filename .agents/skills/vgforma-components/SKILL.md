@@ -16,6 +16,9 @@ Read the [root instructions](../../../AGENTS.md) and follow the component comple
    Reuse `ICONS` and `themed_icon` for named vectors. Bind shared commands to QAction
    and change checked or disabled state on that action. Preserve host ownership. Use
    NavigationView route keys independently of display labels and keep compact routes accessible.
+   Prefer the existing SettingsRow, SettingsCard and TextInput action slots for composition.
+   Translate library-supplied visible and spoken strings. Keep route IDs and signal values
+   independent of translations. Exercise compact and comfortable density for new controls.
 3. Define the difference between programmatic synchronization and user edits. A slider
    preview can update continuously while expensive work uses `value_committed`. For pickers,
    test selection, cancellation, focus return and duplicate signal prevention.

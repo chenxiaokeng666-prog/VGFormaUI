@@ -26,7 +26,7 @@ class NavigationView(QWidget):
         self._group = QButtonGroup(self)
         self._labels: list[QWidget] = []
         self._compact = False
-        self.toggle = IconButton("menu", "Collapse navigation")
+        self.toggle = IconButton("menu", self.tr("Collapse navigation"))
         self.toggle.defaultAction().setCheckable(True)
         self.toggle.toggled.connect(self.set_compact)
         self._links = Column(gap=1)
@@ -108,7 +108,7 @@ class NavigationView(QWidget):
             return
         self._compact = compact
         self.toggle.defaultAction().setChecked(compact)
-        label = "Expand navigation" if compact else "Collapse navigation"
+        label = self.tr("Expand navigation") if compact else self.tr("Collapse navigation")
         self.toggle.setAccessibleName(label)
         self.toggle.defaultAction().setToolTip(label)
         for item in self._labels:

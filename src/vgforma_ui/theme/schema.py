@@ -1,4 +1,4 @@
-"""Theme documents (JSON, schema v1): validation, inheritance and resolution.
+"""Theme documents (JSON, schemas v1 and v2): validation, inheritance and resolution.
 
 A document looks like::
 
@@ -18,9 +18,10 @@ from importlib import resources
 from typing import Any
 
 from vgforma_ui.theme.colors import is_hex_color
+from vgforma_ui.theme.extensions import EXTENSION_KEYS, ThemeError, resolve_extensions, validate_extensions
 from vgforma_ui.theme.tokens import COLOR_KEYS, METRIC_BOUNDS, METRIC_KEYS, Mode
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MAX_DOCUMENT_BYTES = 64 * 1024
 MAX_EXTENDS_DEPTH = 8
 PRESETS: tuple[str, ...] = ("minimal", "enterprise", "mist")
@@ -28,15 +29,6 @@ PRESETS: tuple[str, ...] = ("minimal", "enterprise", "mist")
 _SLUG = re.compile(r"^[a-z][a-z0-9-]{0,47}$")
 _TOP_KEYS = {"schema_version", "id", "name", "extends", "modes", "metrics", "control_style"}
 _MODES: tuple[Mode, ...] = ("light", "dark")
-
-
-class ThemeError(ValueError):
-    """A theme document is malformed. ``path`` points at the offending value, e.g. ``$.modes.dark.color.text``."""
-
-    def __init__(self, message: str, path: str = "$") -> None:
-        super().__init__(f"{path}: {message}")
-        self.path = path
-        self.reason = message
 
 
 def load_preset(theme_id: str) -> dict[str, Any]:
@@ -64,11 +56,14 @@ def validate_document(doc: object) -> None:
     """Check the structure and every literal value. Does not follow ``extends``."""
     if not isinstance(doc, dict):
         raise ThemeError("a theme must be a JSON object")
+    version = doc.get("schema_version")
+    if type(version) is not int or version not in (1, SCHEMA_VERSION):
+        raise ThemeError("schema_version must be 1 or 2", "$.schema_version")
+    if version == 2:
+        validate_extensions(doc)
     for key in doc:
-        if key not in _TOP_KEYS:
+        if key not in _TOP_KEYS and not (version == 2 and key in EXTENSION_KEYS):
             raise ThemeError(f"unknown key {key!r}", f"$.{key}")
-    if doc.get("schema_version") != SCHEMA_VERSION:
-        raise ThemeError(f"schema_version must be {SCHEMA_VERSION}", "$.schema_version")
     theme_id = doc.get("id")
     if not isinstance(theme_id, str) or not _SLUG.match(theme_id):
         raise ThemeError("id must be a lowercase slug (a-z, 0-9, '-'; max 48 chars)", "$.id")
@@ -183,12 +178,19 @@ def resolve_with_style(
     loader: Loader = load_preset,
     overrides: Mapping[str, object] | None = None,
 ) -> tuple[dict[str, str], dict[str, dict[str, int]], str]:
-    """Resolve all three parts in one inheritance walk."""
+    colors, metrics, style, _ = resolve_all(doc, mode, loader=loader, overrides=overrides)
+    return colors, metrics, style
+
+
+def resolve_all(doc: Mapping[str, Any], mode: Mode, *, loader: Loader = load_preset,
+                overrides: Mapping[str, object] | None = None, density: str | None = None):
+    """Resolve the complete document in one inheritance walk."""
     validate_document(doc)
     style = "standard"
     raw_colors: dict[str, str] = {}
     metrics: dict[str, dict[str, int]] = {g: {} for g in METRIC_KEYS}
-    for layer in reversed(_chain(doc, loader)):
+    layers = _chain(doc, loader)[::-1]
+    for layer in layers:
         style = layer.get("control_style", style)
         raw_colors.update(layer.get("modes", {}).get(mode, {}).get("color", {}))
         for group, values in layer.get("metrics", {}).items():
@@ -206,7 +208,8 @@ def resolve_with_style(
         for key in keys:
             if key not in metrics[group]:
                 raise ThemeError("required metric is missing", f"$.metrics.{group}.{key}")
-    return colors, metrics, style
+    options = resolve_extensions(layers, colors, metrics, density)
+    return colors, metrics, style, options
 
 
 def validate_overrides(overrides: Mapping[str, object]) -> None:

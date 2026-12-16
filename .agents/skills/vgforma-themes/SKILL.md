@@ -14,6 +14,10 @@ Read [AGENTS.md](../../../AGENTS.md). Work under `src/vgforma_ui/`.
 - Select control styling through the inherited `ThemeSnapshot.control_style` field. A child
   theme keeps its own ID. For selectors, distinguish `mode_setting` from the resolved snapshot
   mode and block feedback signals when reflecting externally initiated changes.
+- Check [the customization guide](../../../docs/CUSTOMIZATION.md) for schema 2. Keep v1
+  strict. Resolve component references after semantic overrides. Keep snapshots immutable
+  and verify rollback on invalid tokens or failing recipes. Validate new recipe declarations
+  before generating QSS and retain the app-specific selector boundary.
 - Preserve host QSS and the single marked library block. After a host replaces its sheet,
   `reapply_stylesheet()` restores scoped rules without changing the theme revision.
 - Keep paired accent values in `theme/accents.py`. Test contrast across presets and modes,

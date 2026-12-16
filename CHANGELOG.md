@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add optional schema 2, inherited component tokens and custom button variants, extra colours
+  and gradients, density, typography and easing. Keep schema 1 and default QSS ordering.
+- Add scoped application recipes, icon sets, host_overrides, ButtonAppearance, tones,
+  shapes, SettingsCard, SettingsRow and native input actions.
+- Add the Customize gallery page and initial Qt translation support.
+
 - Add 24 original scalable icons, Icon, themed_icon and accessible IconButton with QAction support.
 - Add NavigationView with labelled sections, compact mode, persistent pages and pinned routes.
   The gallery now uses NavigationView and includes an interactive Icons page.

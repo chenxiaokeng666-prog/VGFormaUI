@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import QSignalBlocker
+from PySide6.QtCore import QCoreApplication, QSignalBlocker
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QGridLayout, QMainWindow, QScrollArea, QWidget
 
@@ -17,6 +17,7 @@ from vgforma_ui import (
     PRESETS,
     AccentPicker,
     Button,
+    ButtonAppearance,
     Card,
     Column,
     ComboBox,
@@ -27,7 +28,9 @@ from vgforma_ui import (
     Page,
     Row,
     Separator,
+    SettingsCard,
     SettingsExpander,
+    SettingsRow,
     Slider,
     Spacer,
     Switch,
@@ -41,6 +44,10 @@ from vgforma_ui import (
 from vgforma_ui.data.provider import ListItem
 
 
+def tr(message: str) -> str:
+    return QCoreApplication.translate("VGFormaGallery", message)
+
+
 class _SyntheticDesigns:
     """100,000 made-up rows, generated on demand (nothing is held in memory up front)."""
 
@@ -52,7 +59,8 @@ class _SyntheticDesigns:
 
     def fetch(self, offset: int, limit: int) -> list[ListItem]:
         end = min(offset + limit, self._count)
-        return [ListItem(i, f"Design D-{i:06d}", f"Category {i % 12 + 1} · {(i * 37) % 900 + 100} KB")
+        return [ListItem(i, tr("Design D-{:06d}").format(i),
+                         tr("Category {} · {} KB").format(i % 12 + 1, (i * 37) % 900 + 100))
                 for i in range(offset, end)]
 
 
@@ -67,102 +75,103 @@ def _scroll(widget: QWidget) -> QScrollArea:
 
 
 def buttons_page() -> QWidget:
-    col = Column(Text("Buttons", variant="title"), gap=4)
+    col = Column(Text(tr("Buttons"), variant="title"), gap=4)
     for size in ("sm", "md", "lg"):
         row = Row(gap=2, align="center")
         for variant in ("primary", "secondary", "outline", "ghost", "danger"):
-            row.add(Button(variant.title(), variant=variant, size=size))
+            row.add(Button(tr(variant.title()), variant=variant, size=size))
         row.add(Spacer())
-        col.add(Column(Text(f"Size {size}", variant="caption"), row, gap=1))
-    disabled = Row(*(Button(v.title(), variant=v) for v in ("primary", "secondary", "outline", "ghost", "danger")),
+        col.add(Column(Text(tr("Size {}").format(size), variant="caption"), row, gap=1))
+    disabled = Row(*(Button(tr(v.title()), variant=v) for v in ("primary", "secondary", "outline", "ghost", "danger")),
                    Spacer(), gap=2)
     for i in range(disabled.box().count()):
         item = disabled.box().itemAt(i)
         if item.widget():
             item.widget().setEnabled(False)
-    col.add(Column(Text("Disabled", variant="caption"), disabled, gap=1))
+    col.add(Column(Text(tr("Disabled"), variant="caption"), disabled, gap=1))
 
-    save = Button("Save changes", variant="primary")
-    status = Text("Press the button: it stays the same size and ignores clicks while busy.", variant="muted")
-    stop = Button("Stop", variant="outline")
-    save.clicked.connect(lambda: (save.set_loading(True), status.setText("Saving…")))
-    stop.clicked.connect(lambda: (save.set_loading(False), status.setText("Stopped.")))
-    col.add(Card(Row(save, stop, Spacer(), gap=2), status, header="Busy state"))
+    save = Button(tr("Save changes"), variant="primary")
+    status = Text(tr("Press the button: it stays the same size and ignores clicks while busy."), variant="muted")
+    stop = Button(tr("Stop"), variant="outline")
+    save.clicked.connect(lambda: (save.set_loading(True), status.setText(tr("Saving…"))))
+    stop.clicked.connect(lambda: (save.set_loading(False), status.setText(tr("Stopped."))))
+    col.add(Card(Row(save, stop, Spacer(), gap=2), status, header=tr("Busy state")))
     col.add(Spacer())
     return col
 
 
 def sliders_page() -> QWidget:
-    zoom = Slider("Thumbnail size", minimum=64, maximum=320, value=144, suffix=" px")
+    zoom = Slider(tr("Thumbnail size"), minimum=64, maximum=320, value=144, suffix=" px")
     zoom.setSingleStep(8)
     zoom.setPageStep(32)
-    live = Text("144 px")
+    live = Text(tr("144 px"))
     live.setWordWrap(False)
     live.ensurePolished()
     live.setMinimumWidth(live.fontMetrics().horizontalAdvance("888 px"))
-    committed = Text("Applied size: 144 px", variant="muted")
+    committed = Text(tr("Applied size: 144 px"), variant="muted")
     zoom.valueChanged.connect(lambda value: live.setText(f"{value} px"))
-    zoom.value_committed.connect(lambda value: committed.setText(f"Applied size: {value} px"))
-    cutoff = Slider("Match threshold", value=75, suffix="%")
+    zoom.value_committed.connect(lambda value: committed.setText(tr("Applied size: {} px").format(value)))
+    cutoff = Slider(tr("Match threshold"), value=75, suffix="%")
     cutoff.setTickInterval(10)
     cutoff.setTickPosition(Slider.TickPosition.TicksBelow)
-    percent = Text("75%")
+    percent = Text(tr("75%"))
     percent.setWordWrap(False)
     percent.ensurePolished()
     percent.setMinimumWidth(percent.fontMetrics().horizontalAdvance("100%"))
     cutoff.valueChanged.connect(lambda value: percent.setText(f"{value}%"))
-    disabled = Slider("Locked value", value=40)
+    disabled = Slider(tr("Locked value"), value=40)
     disabled.setEnabled(False)
     return Column(
-        Text("Sliders", variant="title"),
-        Text("Drag or use the arrow keys. Home and End jump to the limits.", variant="muted"),
-        Card(Row(zoom, live), committed, header="Thumbnail size"),
-        Card(Row(cutoff, percent), header="Match threshold"),
-        Card(disabled, header="Locked value"),
+        Text(tr("Sliders"), variant="title"),
+        Text(tr("Drag or use the arrow keys. Home and End jump to the limits."), variant="muted"),
+        Card(Row(zoom, live), committed, header=tr("Thumbnail size")),
+        Card(Row(cutoff, percent), header=tr("Match threshold")),
+        Card(disabled, header=tr("Locked value")),
         Spacer(), gap=4,
     )
 
 
 def switches_page(theme: ThemeManager) -> QWidget:
-    previews = Switch("Show thumbnail previews", checked=True)
-    cache = Switch("Keep previews in memory")
+    previews = Switch(tr("Show thumbnail previews"), checked=True)
+    cache = Switch(tr("Keep previews in memory"))
     previews.toggled.connect(cache.setEnabled)
-    locked_on = Switch("Local storage", checked=True)
-    locked_off = Switch("Cloud sync")
+    locked_on = Switch(tr("Local storage"), checked=True)
+    locked_off = Switch(tr("Cloud sync"))
     for switch in (locked_on, locked_off):
         switch.setEnabled(False)
-    motion = Switch("Reduce motion", checked=theme.snapshot.reduced_motion)
+    motion = Switch(tr("Reduce motion"), checked=theme.snapshot.reduced_motion)
     motion.toggled.connect(theme.set_reduced_motion)
     return Column(
-        Text("Switches", variant="title"),
-        Text("Click a label or press Space to change a setting.", variant="muted"),
-        Card(previews, cache, header="Previews"),
-        Card(locked_on, locked_off, header="Managed preferences"),
-        Card(motion, Text("Applies to the entire gallery.", variant="muted"), header="Motion"),
+        Text(tr("Switches"), variant="title"),
+        Text(tr("Click a label or press Space to change a setting."), variant="muted"),
+        Card(previews, cache, header=tr("Previews")),
+        Card(locked_on, locked_off, header=tr("Managed preferences")),
+        Card(motion, Text(tr("Applies to the entire gallery."), variant="muted"), header=tr("Motion")),
         Spacer(), gap=4,
     )
 
 
 def inputs_page() -> QWidget:
-    name = TextInput(placeholder="e.g. Spring collection", clearable=True)
-    code = TextInput(placeholder="D-000123")
-    code_field = FormField("Design code", code, help="Letters, digits and dashes.", required=True)
+    name = TextInput(placeholder=tr("e.g. Spring collection"), clearable=True)
+    code = TextInput(placeholder=tr("D-000123"))
+    code_field = FormField(tr("Design code"), code, help=tr("Letters, digits and dashes."), required=True)
 
     def check(text: str) -> None:
         bad = bool(text) and not all(ch.isalnum() or ch == "-" for ch in text)
-        code_field.set_error("Use only letters, digits and dashes." if bad else None)
+        code_field.set_error(tr("Use only letters, digits and dashes.") if bad else None)
 
     code.textChanged.connect(check)
-    disabled = TextInput("Read-only value")
+    disabled = TextInput(tr("Read-only value"))
     disabled.setReadOnly(True)
-    off = TextInput("Disabled")
+    off = TextInput(tr("Disabled"))
     off.setEnabled(False)
     return Column(
-        Text("Inputs", variant="title"),
-        Card(FormField("Collection name", name, help="Shown in search results."), code_field,
-             FormField("Library path", disabled, help="Read-only."), FormField("Licence key", off),
-             header="Form fields"),
-        Row(*(TextInput(placeholder=f"Size {s}", size=s) for s in ("sm", "md", "lg")), gap=2, align="center"),
+        Text(tr("Inputs"), variant="title"),
+        Card(FormField(tr("Collection name"), name, help=tr("Shown in search results.")), code_field,
+             FormField(tr("Library path"), disabled, help=tr("Read-only.")), FormField(tr("Licence key"), off),
+             header=tr("Form fields")),
+        Row(*(TextInput(placeholder=tr("Size {}").format(s), size=s) for s in ("sm", "md", "lg")),
+            gap=2, align="center"),
         Spacer(),
         gap=4,
     )
@@ -170,15 +179,15 @@ def inputs_page() -> QWidget:
 
 def text_page() -> QWidget:
     return Column(
-        Text("Text", variant="display"),
-        Text("Title text", variant="title"),
-        Text("Heading text", variant="heading"),
-        Text("Body text wraps to the available width. " * 4),
-        Text("Muted text for secondary information.", variant="muted"),
-        Text("Caption text for hints and metadata.", variant="caption"),
-        Text("Error text for validation messages.", variant="error"),
+        Text(tr("Text"), variant="display"),
+        Text(tr("Title text"), variant="title"),
+        Text(tr("Heading text"), variant="heading"),
+        Text(tr("Body text wraps to the available width. ") * 4),
+        Text(tr("Muted text for secondary information."), variant="muted"),
+        Text(tr("Caption text for hints and metadata."), variant="caption"),
+        Text(tr("Error text for validation messages."), variant="error"),
         Separator(),
-        Text("<b>Plain text by default:</b> tags are shown, not run."),
+        Text(tr("<b>Plain text by default:</b> tags are shown, not run.")),
         Spacer(),
         gap=3,
     )
@@ -186,10 +195,10 @@ def text_page() -> QWidget:
 
 def list_page() -> QWidget:
     view = VirtualList(_SyntheticDesigns())
-    info = Text("100,000 synthetic rows, fetched 200 at a time and painted by a delegate.", variant="muted")
-    picked = Text("Press Enter or double-click a row.", variant="caption")
-    view.item_activated.connect(lambda item: picked.setText(f"Opened {item.title} (id {item.id})"))
-    col = Column(Text("Virtual list", variant="title"), info, gap=3)
+    info = Text(tr("100,000 synthetic rows, fetched 200 at a time and painted by a delegate."), variant="muted")
+    picked = Text(tr("Press Enter or double-click a row."), variant="caption")
+    view.item_activated.connect(lambda item: picked.setText(tr("Opened {} (id {})").format(item.title, item.id)))
+    col = Column(Text(tr("Virtual list"), variant="title"), info, gap=3)
     col.add(view, 1)
     col.add(picked)
     return col
@@ -204,58 +213,59 @@ def icons_page() -> QWidget:
         label = Text(name)
         labels.append(label)
         grid.addWidget(Row(Icon(name, accessible_name=name), label, Spacer(), align="center"), *divmod(i, 3))
-    status = Text("Use the actions below or press Ctrl+Shift+G.", variant="muted")
-    command = QAction(themed_icon("grid"), "Icons only", samples)
+    status = Text(tr("Use the actions below or press Ctrl+Shift+G."), variant="muted")
+    command = QAction(themed_icon("grid"), tr("Icons only"), samples)
     command.setShortcut("Ctrl+Shift+G")
     command.setCheckable(True)
     for label in labels:
         command.toggled.connect(label.setHidden)
-    command.toggled.connect(lambda on: status.setText("Icons only" if on else "Icons and names"))
-    toggle = IconButton(command, "Icons only")
-    add = IconButton("add", "Add preview icon")
+    command.toggled.connect(lambda on: status.setText(tr("Icons only") if on else tr("Icons and names")))
+    toggle = IconButton(command, tr("Icons only"))
+    add = IconButton("add", tr("Add preview icon"))
     preview = Row(gap=1)
 
     def append_preview() -> None:
         if preview.box().count() == 5:
             for _ in range(5):
                 preview.box().takeAt(0).widget().deleteLater()
-        preview.add(Icon("check", role="accent", accessible_name="Added"))
+        preview.add(Icon("check", role="accent", accessible_name=tr("Added")))
 
     add.clicked.connect(append_preview)
-    disabled = IconButton("save", "Save")
+    disabled = IconButton("save", tr("Save"))
     disabled.defaultAction().setEnabled(False)
-    return Column(Text("Icons", variant="title"), Card(samples, header="Vector icons"),
-                  Card(status, Row(toggle, add, disabled, preview, Spacer()), header="Actions"), Spacer(), gap=3)
+    return Column(Text(tr("Icons"), variant="title"), Card(samples, header=tr("Vector icons")),
+                  Card(status, Row(toggle, add, disabled, preview, Spacer()), header=tr("Actions")), Spacer(), gap=3)
 
 
 class GalleryWindow(QMainWindow):
     def __init__(self, theme: ThemeManager) -> None:
         super().__init__()
-        self.setWindowTitle("VGForma UI gallery")
+        self.setWindowTitle(tr("VGForma UI gallery"))
         self._theme = theme
         nav = self.navigation = NavigationView(title="VGForma UI")
         self.stack = nav.stack
-        nav.add_section("Controls")
+        nav.add_section(tr("Controls"))
         for name, icon, page in (
-            ("Appearance", "palette", self._appearance()), ("Icons", "grid", icons_page()),
+            ("Appearance", "palette", self._appearance()), ("Customize", "sliders", self._customize()),
+            ("Icons", "grid", icons_page()),
             ("Buttons", "button", buttons_page()), ("Inputs", "input", inputs_page()),
             ("Switches", "switch", switches_page(theme)), ("Sliders", "sliders", sliders_page()),
             ("Text", "text", text_page()),
         ):
-            nav.add_page(name.lower(), name, _scroll(page), icon=icon)
-        nav.add_section("Data")
-        nav.add_page("list", "Virtual list", list_page(), icon="list")
+            nav.add_page(name.lower(), tr(name), _scroll(page), icon=icon)
+        nav.add_section(tr("Data"))
+        nav.add_page("list", tr("Virtual list"), list_page(), icon="list")
 
-        self._sidebar_preset = ComboBox("Theme preset", [p.title() for p in PRESETS])
-        self._sidebar_mode = ComboBox("Colour mode", ["System", "Light", "Dark"])
+        self._sidebar_preset = ComboBox(tr("Theme preset"), [tr(p.title()) for p in PRESETS])
+        self._sidebar_mode = ComboBox(tr("Colour mode"), [tr("System"), tr("Light"), tr("Dark")])
         for combo in (self._preset, self._sidebar_preset):
             combo.currentIndexChanged.connect(self._select_preset)
         for combo in (self._mode, self._sidebar_mode):
             combo.currentIndexChanged.connect(self._select_mode)
         theme.theme_changed.connect(self._sync_selectors)
         self._sync_selectors()
-        nav.add_footer(Column(Text("Theme", variant="caption"), self._sidebar_preset,
-                              Text("Mode", variant="caption"), self._sidebar_mode, gap=1))
+        nav.add_footer(Column(Text(tr("Theme"), variant="caption"), self._sidebar_preset,
+                              Text(tr("Mode"), variant="caption"), self._sidebar_mode, gap=1))
         self.setCentralWidget(Page(nav))
         self.resize(1100, 720)
         theme.theme_changed.connect(self._update_frame)
@@ -274,11 +284,13 @@ class GalleryWindow(QMainWindow):
         for combo in (self._preset, self._sidebar_preset):
             with QSignalBlocker(combo):
                 combo.setPlaceholderText(theme.theme_id)
-                combo.setCurrentIndex(combo.findText(theme.theme_id.title()))
+                combo.setCurrentIndex(PRESETS.index(theme.theme_id) if theme.theme_id in PRESETS else -1)
         for combo in (self._mode, self._sidebar_mode):
             with QSignalBlocker(combo):
-                combo.setItemText(0, f"System ({theme.snapshot.mode.title()})" if theme.mode_setting == "system"
-                                  else "System")
+                label = tr("System")
+                if theme.mode_setting == "system":
+                    label = tr("System ({})").format(tr(theme.snapshot.mode.title()))
+                combo.setItemText(0, label)
                 combo.setCurrentIndex(("system", "light", "dark").index(theme.mode_setting))
 
     def _update_frame(self) -> None:
@@ -286,45 +298,95 @@ class GalleryWindow(QMainWindow):
         if not ok:
             self._mica.setEnabled(False)
             self._mica.setChecked(False)
-            message = "Solid background on this platform."
+            message = tr("Solid background on this platform.")
         elif self._mica.isChecked():
-            message = "Windows controls the title bar effect and its visibility."
+            message = tr("Windows controls the title bar effect and its visibility.")
         else:
-            message = "Solid title bar requested."
+            message = tr("Solid title bar requested.")
         self._frame_status.setText(message)
 
     def _sync_accent(self) -> None:
         name = self._theme.accent
         self._accent_picker.set_accent(name)
-        self._accent_label.setText(name.title() if name else "Using preset colour")
+        self._accent_label.setText(tr(name.title()) if name else tr("Using preset colour"))
         self._restore_accent.setEnabled(name is not None)
 
+    def _sync_density(self) -> None:
+        with QSignalBlocker(self._density):
+            self._density.setCurrentIndex(("compact", "normal", "comfortable").index(self._theme.snapshot.density))
+
+    def _customize(self) -> QWidget:
+        self._density = ComboBox(tr("Interface density"), [tr("Compact"), tr("Normal"), tr("Comfortable")])
+        self._density.setMinimumContentsLength(15)
+        self._density.setSizeAdjustPolicy(ComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self._density.currentIndexChanged.connect(self._choose_density)
+        self._theme.theme_changed.connect(self._sync_density)
+        self._sync_density()
+        search = TextInput(placeholder=tr("Find a collection"), prefix=themed_icon("search"), clearable=True)
+        search.setAccessibleName(tr("Find a collection"))
+        status = Text(tr("Choose an action to preview its style."), variant="muted")
+        samples = Column(gap=2)
+        for variant in ("primary", "soft"):
+            row = Row(gap=2)
+            for label, tone in ((tr("Approve"), "success"), (tr("Review"), "warning"), (tr("Remove"), "danger")):
+                button = Button(label, variant=variant, tone=tone, shape="pill" if variant == "soft" else "rounded")
+                button.clicked.connect(lambda checked=False, text=label: status.setText(tr("{} selected").format(text)))
+                row.add(button)
+            row.add(Spacer())
+            samples.add(row)
+        preview = Button(tr("Preview"), appearance=ButtonAppearance(radius=10, font_weight=700))
+        keep = Switch(tr("Keep"), checked=True)
+
+        def show_preview() -> None:
+            status.setText(search.text() or tr("No collection entered"))
+            if not keep.isChecked():
+                search.clear()
+
+        preview.clicked.connect(show_preview)
+        return Column(
+            Text(tr("Customize"), variant="title"),
+            SettingsCard(tr("Interface density"), self._density, icon="sliders",
+                         description=tr("Adjust spacing and control heights across the gallery.")),
+            Card(samples, status, header=tr("Button tones and shapes")),
+            Card(Row(search, preview, align="center"), header=tr("Input actions and local styling"),
+                 elevation="raised"),
+            Card(SettingsRow(tr("Keep search text"), keep, icon="search",
+                             description=tr("Turn off to clear the field when you preview.")),
+                 header=tr("Composed settings")),
+            Spacer(), gap=3,
+        )
+
+    def _choose_density(self, index: int) -> None:
+        if index >= 0:
+            self._theme.set_density(("compact", "normal", "comfortable")[index])
+
     def _appearance(self) -> QWidget:
-        self._preset = ComboBox("Design preset", [p.title() for p in PRESETS])
-        self._mode = ComboBox("Appearance mode", ["System", "Light", "Dark"])
-        self._mica = Switch("Mica", checked=True)
+        self._preset = ComboBox(tr("Design preset"), [tr(p.title()) for p in PRESETS])
+        self._mode = ComboBox(tr("Appearance mode"), [tr("System"), tr("Light"), tr("Dark")])
+        self._mica = Switch(tr("Mica"), checked=True)
         self._frame_status = Text("", variant="muted")
         self._mica.clicked.connect(self._update_frame)
-        layout = ComboBox("Display layout", ["Duplicate displays", "Extend displays", "Display 1", "Display 2"])
+        layout = ComboBox(tr("Display layout"),
+                          [tr("Duplicate displays"), tr("Extend displays"), tr("Display 1"), tr("Display 2")])
         layout.setCurrentIndex(1)
-        locked = ComboBox("Output", ["Automatic"])
+        locked = ComboBox(tr("Output"), [tr("Automatic")])
         locked.setEnabled(False)
-        reset = Button("Reset", variant="secondary")
+        reset = Button(tr("Reset"), variant="secondary")
         reset.clicked.connect(lambda: layout.setCurrentIndex(1))
-        preview = Button("Preview", variant="primary")
-        result = Text("Preview only. Your display settings stay unchanged.", variant="muted")
+        preview = Button(tr("Preview"), variant="primary")
+        result = Text(tr("Preview only. Your display settings stay unchanged."), variant="muted")
         for control in (self._mode, self._preset, layout, locked):
             control.setMinimumContentsLength(15)
             control.setSizeAdjustPolicy(ComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        preview.clicked.connect(lambda: result.setText(f"Preview selected: {layout.currentText()}"))
-        backdrop = Row(Column(Text("Window backdrop"), self._frame_status, gap=1), self._mica, align="center")
+        preview.clicked.connect(lambda: result.setText(tr("Preview selected: {}").format(layout.currentText())))
+        backdrop = Row(Column(Text(tr("Window backdrop")), self._frame_status, gap=1), self._mica, align="center")
         actions = Row(result, reset, preview, align="center")
         for row in (backdrop, actions):
             row.box().setStretch(0, 1)
         picker = AccentPicker(accent=self._theme.accent)
         picker.accent_changed.connect(self._theme.set_accent)
         label = Text("", variant="muted")
-        restore = Button("Use preset colour", variant="secondary")
+        restore = Button(tr("Use preset colour"), variant="secondary")
         restore.clicked.connect(lambda: self._theme.set_accent(None))
 
         self._accent_picker = picker
@@ -334,15 +396,15 @@ class GalleryWindow(QMainWindow):
         self._theme.theme_changed.connect(self._sync_accent)
         accents = Column(picker, Row(label, Spacer(), restore, align="center"), padding=4, gap=2)
         return Column(
-            Text("Appearance", variant="title"),
-            SettingsExpander("Choose your mode", Column(
-                Row(Text("Design preset"), Spacer(), self._preset, align="center"),
-                Separator(), Row(Text("Colour mode"), Spacer(), self._mode, align="center"),
+            Text(tr("Appearance"), variant="title"),
+            SettingsExpander(tr("Choose your mode"), Column(
+                SettingsRow(tr("Design preset"), self._preset),
+                Separator(), SettingsRow(tr("Colour mode"), self._mode),
                 padding=4, gap=2), expanded=True),
             Card(backdrop),
-            SettingsExpander("Accent colour", accents, expanded=True),
-            Card(Row(Text("Multiple displays"), Spacer(), layout, align="center"),
-                 Separator(), Row(Text("Output"), Spacer(), locked, align="center"),
+            SettingsExpander(tr("Accent colour"), accents, expanded=True),
+            Card(Row(Text(tr("Multiple displays")), Spacer(), layout, align="center"),
+                 Separator(), Row(Text(tr("Output")), Spacer(), locked, align="center"),
                  Separator(), actions),
             Spacer(), gap=3,
         )

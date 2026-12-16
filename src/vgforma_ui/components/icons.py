@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QToolButton, QWidget
 
 from vgforma_ui.components._base import set_props, themed
 from vgforma_ui.theme.colors import to_qcolor
-from vgforma_ui.theme.manager import current_theme
+from vgforma_ui.theme.manager import ThemeManager, current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 _PATHS = {
@@ -43,25 +43,26 @@ ICONS = tuple(_PATHS)
 
 
 @lru_cache(maxsize=128)
-def _svg(name: str, color: str) -> bytes:
+def _svg(path: str, color: str) -> bytes:
     ink = to_qcolor(color)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
-            f'<path d="{_PATHS[name]}" fill="none" stroke="{ink.name()}" stroke-opacity="{ink.alphaF()}" '
+            f'<path d="{path}" fill="none" stroke="{ink.name()}" stroke-opacity="{ink.alphaF()}" '
             'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>').encode()
 
 
 class _Engine(QIconEngine):
-    def __init__(self, name: str, role: str, rtl: bool) -> None:
+    def __init__(self, name: str, role: str, rtl: bool, path: str) -> None:
         super().__init__()
+        self.path = path
         self.name_key, self.role, self.rtl = name, role, rtl
 
     def clone(self) -> QIconEngine:
-        return _Engine(self.name_key, self.role, self.rtl)
+        return _Engine(self.name_key, self.role, self.rtl, self.path)
 
     def paint(self, painter, rect, mode, state):
         t = current_theme()
         color = t.color("disabled_text" if mode == QIcon.Mode.Disabled else self.role)
-        renderer = QSvgRenderer(QByteArray(_svg(self.name_key, color)))
+        renderer = QSvgRenderer(QByteArray(_svg(self.path, color)))
         painter.save()
         if self.rtl and self.name_key in ("back", "forward"):
             painter.translate(rect.x() * 2 + rect.width(), 0)
@@ -83,11 +84,13 @@ class _Engine(QIconEngine):
 
 def themed_icon(name: str, *, role: str = "text", rtl: bool = False) -> QIcon:
     """Return a scalable QIcon for Qt actions and widgets."""
-    if name not in _PATHS:
+    manager = ThemeManager.instance()
+    path = _PATHS.get(name) or (manager.icon_path(name) if manager else None)
+    if path is None:
         raise ValueError(f"Unknown icon {name!r}")
     if role not in current_theme().colors:
         raise ValueError(f"Unknown colour role {role!r}")
-    return QIcon(_Engine(name, role, rtl))
+    return QIcon(_Engine(name, role, rtl, path))
 
 
 class Icon(QWidget):
@@ -96,13 +99,13 @@ class Icon(QWidget):
     def __init__(self, name: str, parent: QWidget | None = None, *, role: str = "text",
                  accessible_name: str = "") -> None:
         super().__init__(parent)
-        self._name, self._role = name, role
+        self._name = name
+        self._icon = themed_icon(name, role=role)
         self.setAccessibleName(accessible_name)
         set_props(self, vgf="icon")
         self._apply_theme(themed(self))
 
     def _apply_theme(self, t: ThemeSnapshot) -> None:
-        self._icon = themed_icon(self._name, role=self._role)
         self.setFixedSize(QSize(t.font_size("xl"), t.font_size("xl")))
         self.update()
 

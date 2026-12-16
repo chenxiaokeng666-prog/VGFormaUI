@@ -10,12 +10,18 @@ A component library for Python desktop applications, built on PySide6 (Qt 6).
 | Area | Shipped |
 |---|---|
 | Theme | `ThemeManager`: presets **Minimal**, **Enterprise** and **Mist**, light / dark / system mode, validated JSON themes with `extends` and `@alias` colours, overrides, reduced motion, WCAG contrast checks |
-| Components | `Button` (5 variants, 3 sizes, busy state), `TextInput`, `FormField`, `Text`, `Card`, `Separator` |
+| Components | `Button` (6 built-in variants, 3 sizes, busy state), `TextInput`, `FormField`, `Text`, `Card`, `Separator` |
 | Controls | `Switch`, `Slider`, `ComboBox`, `SettingsExpander`, `AccentPicker` |
 | Navigation | `NavigationView`, `Icon`, `IconButton`, `themed_icon` |
 | Layout | `Row`, `Column`, `Page`, `Spacer`, `Gap` |
 | Data | `VirtualList`, `LazyListModel`, `ListProvider`, `SequenceProvider` |
 | Tools | Component gallery: `python -m vgforma_ui.gallery` |
+
+## Customization (M1 preview)
+
+The [customization guide](docs/CUSTOMIZATION.md) covers opt-in theme schema 2, named
+variants, ButtonAppearance, density, scoped app recipes and icon sets. Schema 1 remains
+supported. Open **Customize** in the gallery to try SettingsCard, SettingsRow and input actions.
 
 ## Icons and navigation
 

@@ -6,12 +6,12 @@ Pre-release (0.0.x): the API may change between versions.
 """
 from vgforma_ui.backdrop import set_window_mica
 from vgforma_ui.components.accent_picker import AccentPicker
-from vgforma_ui.components.button import Button
+from vgforma_ui.components.button import Button, ButtonAppearance
 from vgforma_ui.components.card import Card, FormField
 from vgforma_ui.components.combo_box import ComboBox
 from vgforma_ui.components.icons import ICONS, Icon, IconButton, themed_icon
 from vgforma_ui.components.navigation import NavigationView
-from vgforma_ui.components.settings import SettingsExpander
+from vgforma_ui.components.settings import SettingsCard, SettingsExpander, SettingsRow
 from vgforma_ui.components.slider import Slider
 from vgforma_ui.components.switch import Switch
 from vgforma_ui.components.text import Separator, Text
@@ -32,6 +32,7 @@ __all__ = [
     "PRESETS",
     "AccentPicker",
     "Button",
+    "ButtonAppearance",
     "Card",
     "Column",
     "ComboBox",
@@ -48,7 +49,9 @@ __all__ = [
     "Row",
     "Separator",
     "SequenceProvider",
+    "SettingsCard",
     "SettingsExpander",
+    "SettingsRow",
     "Slider",
     "Spacer",
     "Switch",

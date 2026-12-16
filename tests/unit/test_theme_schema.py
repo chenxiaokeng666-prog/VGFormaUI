@@ -64,7 +64,7 @@ def test_inheritance_and_alias():
     ("doc", "path"),
     [
         (child(colour={}), "$.colour"),
-        (child(schema_version=2), "$.schema_version"),
+        (child(schema_version=3), "$.schema_version"),
         (child(id="Bad Id"), "$.id"),
         (child(modes={"sepia": {}}), "$.modes.sepia"),
         (child(modes={"dark": {"color": {"text": "white"}}}), "$.modes.dark.color.text"),

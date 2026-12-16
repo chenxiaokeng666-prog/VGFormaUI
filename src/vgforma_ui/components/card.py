@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QFrame, QVBoxLayout, QWidget
 
-from vgforma_ui.components._base import set_props, themed
+from vgforma_ui.components._base import check_choice, set_props, themed
 from vgforma_ui.components.text import Text
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
@@ -22,10 +22,12 @@ class Card(QFrame):
         header: str | QWidget | None = None,
         footer: QWidget | None = None,
         padding: int = 4,
+        elevation: str = "flat",
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        set_props(self, vgf="card")
+        check_choice("elevation", elevation, ("flat", "raised"))
+        set_props(self, vgf="card", vgf_elevation=elevation)
         self._padding = padding
         self._header: QWidget | None = None
         self._footer: QWidget | None = None
@@ -98,7 +100,7 @@ class FormField(QWidget):
         if help and not control.accessibleDescription():
             control.setAccessibleDescription(help)
         self.message = Text(help, variant="caption")
-        self.message.setAccessibleName(f"{label} help")
+        self.message.setAccessibleName(self.tr("{} help").format(label))
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(self.label)

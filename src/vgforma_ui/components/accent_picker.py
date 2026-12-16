@@ -77,7 +77,7 @@ class AccentPicker(QWidget):
         if columns < 1:
             raise ValueError("columns must be positive")
         super().__init__(parent)
-        self.setAccessibleName("Accent colour")
+        self.setAccessibleName(self.tr("Accent colour"))
         grid = QGridLayout(self)
         grid.setContentsMargins(0, 0, 0, 0)
         grid.setSpacing(0)
@@ -86,8 +86,8 @@ class AccentPicker(QWidget):
         for i, name in enumerate(ACCENTS):
             button = _Swatch(name, self)
             set_props(button, vgf="swatch")
-            button.setAccessibleName(name.title())
-            button.setToolTip(name.title())
+            button.setAccessibleName(self.tr(name.title()))
+            button.setToolTip(self.tr(name.title()))
             self._group.addButton(button, i)
             grid.addWidget(button, *divmod(i, columns))
         self.set_accent(accent)

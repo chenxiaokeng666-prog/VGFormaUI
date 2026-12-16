@@ -21,6 +21,9 @@ Review the current working tree before editing. Preserve concurrent work. Read
 for design details. The roadmap takes precedence where they disagree. Confirm implemented
 behavior in the source and tests before describing it as shipped.
 
+For customization and public extension points, read the [flexibility study](docs/FLEXIBILITY_STUDY.md)
+and [current customization guide](docs/CUSTOMIZATION.md). Keep schema 1 themes compatible.
+
 Before finishing, check whether the change affects the rules or skills and update the affected
 guidance in the same change when needed.
 

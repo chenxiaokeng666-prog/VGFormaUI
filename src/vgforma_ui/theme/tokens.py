@@ -77,10 +77,18 @@ class ThemeSnapshot:
     font_family: str = ""
     extra: Mapping[str, object] = field(default_factory=lambda: MappingProxyType({}))
     control_style: str = "standard"
+    components: Mapping[str, Mapping[str, str | int | tuple[str, ...]]] = field(default_factory=dict)
+    density: str = "normal"
+    button_weight: int = 600
+    easing: str = "OutCubic"
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "colors", MappingProxyType(dict(self.colors)))
         object.__setattr__(self, "metrics", _freeze(self.metrics))
+        object.__setattr__(self, "extra", MappingProxyType(dict(self.extra)))
+        object.__setattr__(self, "components", MappingProxyType({
+            key: MappingProxyType(dict(values)) for key, values in self.components.items()
+        }))
 
     # Short accessors so components read tokens, never literals.
     def color(self, key: str) -> str:

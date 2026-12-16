@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Signal
-from PySide6.QtGui import QPalette
+from PySide6.QtGui import QAction, QIcon, QPalette
 from PySide6.QtWidgets import QLineEdit, QWidget
 
 from vgforma_ui.components._base import check_choice, repolish, set_props, themed
@@ -28,6 +28,8 @@ class TextInput(QLineEdit):
         *,
         placeholder: str = "",
         clearable: bool = False,
+        prefix: QAction | QIcon | None = None,
+        suffix: QAction | QIcon | None = None,
         size: str = "md",
     ) -> None:
         super().__init__(text, parent)
@@ -37,6 +39,10 @@ class TextInput(QLineEdit):
         set_props(self, vgf="input", vgf_size=self._size, invalid="false")
         if placeholder:
             self.setPlaceholderText(placeholder)
+        for item, position in ((prefix, QLineEdit.ActionPosition.LeadingPosition),
+                               (suffix, QLineEdit.ActionPosition.TrailingPosition)):
+            if item is not None:
+                self.addAction(item, position)
         self.setClearButtonEnabled(clearable)
         self._apply_theme(themed(self))
 
