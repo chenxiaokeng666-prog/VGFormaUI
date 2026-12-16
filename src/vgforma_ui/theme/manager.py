@@ -1,0 +1,218 @@
+"""ThemeManager: owns the active theme for one QApplication.
+
+    app = QApplication(sys.argv)
+    theme = ThemeManager.install(app, preset="minimal", mode="system")
+    theme.set_overrides({"color.accent": "#1D6F63"})
+
+Rules:
+- The host owns QApplication. ``install`` never creates one and never replaces the app's QStyle or palette.
+- The library's rules are added to the app's style sheet between markers; whatever the host put there is kept.
+- Every change is one transaction: validate, resolve, then apply and emit ``theme_changed`` exactly once.
+  A bad theme raises :class:`ThemeError` and the previous theme stays active.
+"""
+from __future__ import annotations
+
+import re
+from collections.abc import Callable, Mapping
+from typing import Any, ClassVar
+
+from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtWidgets import QApplication
+
+from vgforma_ui.styles.qss import build_stylesheet
+from vgforma_ui.theme.schema import load_preset, resolve, validate_document, validate_overrides
+from vgforma_ui.theme.tokens import Mode, ModeSetting, ThemeSnapshot
+
+BEGIN = "/* vgforma-ui:begin */"
+END = "/* vgforma-ui:end */"
+_BLOCK = re.compile(re.escape(BEGIN) + r".*?" + re.escape(END) + r"\n?", re.S)
+
+
+class _ThemeBus(QObject):
+    """Process-wide signal components listen to; exists even before a manager is installed."""
+
+    changed = Signal(object)
+
+
+_bus: _ThemeBus | None = None
+_default: ThemeSnapshot | None = None
+
+
+def theme_bus() -> _ThemeBus:
+    global _bus
+    if _bus is None:
+        _bus = _ThemeBus()
+    return _bus
+
+
+def current_theme() -> ThemeSnapshot:
+    """The active snapshot, or the built-in Minimal light theme when no manager is installed."""
+    manager = ThemeManager.instance()
+    if manager is not None:
+        return manager.snapshot
+    global _default
+    if _default is None:
+        colors, metrics = resolve(load_preset("minimal"), "light")
+        _default = ThemeSnapshot("minimal", "light", colors, metrics)
+    return _default
+
+
+class _Relay(QObject):
+    """Child of the receiver, so Qt deletes it (and PySide drops its connection) together with the receiver."""
+
+    def __init__(self, receiver: QObject, slot: Callable[[ThemeSnapshot], None]) -> None:
+        super().__init__(receiver)
+        self._slot = slot
+
+    def forward(self, snapshot: ThemeSnapshot) -> None:
+        self._slot(snapshot)
+
+
+def on_theme_changed(receiver: QObject, slot: Callable[[ThemeSnapshot], None]) -> QObject:
+    """Call ``slot`` whenever the theme changes, for as long as ``receiver`` exists. Returns the relay object;
+    delete it to stop listening early."""
+    relay = _Relay(receiver, slot)
+    theme_bus().changed.connect(relay.forward)
+    return relay
+
+
+def strip_block(sheet: str) -> str:
+    return _BLOCK.sub("", sheet).rstrip()
+
+
+class ThemeManager(QObject):
+    """Active theme for one QApplication. Get it with :meth:`install` or :meth:`instance`."""
+
+    theme_changed = Signal(object)  # ThemeSnapshot
+
+    _instance: ClassVar[ThemeManager | None] = None
+
+    def __init__(self, app: QApplication) -> None:
+        super().__init__(app)
+        self._app = app
+        self._document: dict[str, Any] = load_preset("minimal")
+        self._mode: ModeSetting = "system"
+        self._overrides: dict[str, object] = {}
+        self._reduced_motion = False
+        self._revision = 0
+        self._snapshot: ThemeSnapshot | None = None
+        self._system_hooked = False
+
+    # ---- installation -------------------------------------------------------------------------------------------
+    @classmethod
+    def install(
+        cls,
+        app: QApplication | None = None,
+        *,
+        preset: str | None = "minimal",
+        theme: Mapping[str, Any] | None = None,
+        mode: ModeSetting = "system",
+    ) -> ThemeManager:
+        """Attach to an existing QApplication (or reconfigure the attached manager) and apply the theme."""
+        app = app or QApplication.instance()  # type: ignore[assignment]
+        if not isinstance(app, QApplication):
+            raise RuntimeError("create a QApplication before installing the theme")
+        if cls._instance is not None and cls._instance._app is not app:
+            cls._instance.uninstall()
+        manager = cls._instance or cls(app)
+        document = dict(theme) if theme is not None else load_preset(preset or "minimal")
+        manager._commit(document=document, mode=mode)
+        cls._instance = manager
+        return manager
+
+    @classmethod
+    def instance(cls) -> ThemeManager | None:
+        return cls._instance
+
+    def uninstall(self) -> None:
+        """Remove the library's rules from the app's style sheet, keeping the host's own."""
+        self._app.setStyleSheet(strip_block(self._app.styleSheet()))
+        if self._system_hooked:
+            self._app.styleHints().colorSchemeChanged.disconnect(self._on_system_scheme)
+            self._system_hooked = False
+        if ThemeManager._instance is self:
+            ThemeManager._instance = None
+
+    # ---- public API ---------------------------------------------------------------------------------------------
+    @property
+    def snapshot(self) -> ThemeSnapshot:
+        assert self._snapshot is not None
+        return self._snapshot
+
+    @property
+    def mode_setting(self) -> ModeSetting:
+        return self._mode
+
+    @property
+    def theme_id(self) -> str:
+        return str(self._document["id"])
+
+    def set_preset(self, preset: str) -> None:
+        self._commit(document=load_preset(preset))
+
+    def load_theme(self, document: Mapping[str, Any]) -> None:
+        """Apply a custom theme document (usually one that ``extends`` a preset)."""
+        self._commit(document=dict(document))
+
+    def set_mode(self, mode: ModeSetting) -> None:
+        if mode not in ("light", "dark", "system"):
+            raise ValueError("mode must be 'light', 'dark' or 'system'")
+        self._commit(mode=mode)
+
+    def set_overrides(self, overrides: Mapping[str, object]) -> None:
+        """Replace the app-level overrides, e.g. ``{"color.accent": "#1D6F63", "radius.md": 6}``."""
+        self._commit(overrides=dict(overrides))
+
+    def set_reduced_motion(self, reduced: bool) -> None:
+        self._commit(reduced_motion=bool(reduced))
+
+    # ---- internals ----------------------------------------------------------------------------------------------
+    def _effective_mode(self, setting: ModeSetting) -> Mode:
+        if setting != "system":
+            return setting
+        scheme = self._app.styleHints().colorScheme()
+        return "dark" if scheme == Qt.ColorScheme.Dark else "light"
+
+    def _commit(
+        self,
+        *,
+        document: dict[str, Any] | None = None,
+        mode: ModeSetting | None = None,
+        overrides: dict[str, object] | None = None,
+        reduced_motion: bool | None = None,
+    ) -> None:
+        new_doc = self._document if document is None else document
+        new_mode = self._mode if mode is None else mode
+        new_over = self._overrides if overrides is None else overrides
+        new_reduced = self._reduced_motion if reduced_motion is None else reduced_motion
+
+        # Validate and resolve everything before touching any state.
+        validate_document(new_doc)
+        validate_overrides(new_over)
+        effective = self._effective_mode(new_mode)
+        colors, metrics = resolve(new_doc, effective, overrides=new_over)
+        snapshot = ThemeSnapshot(str(new_doc["id"]), effective, colors, metrics,
+                                 revision=self._revision + 1, reduced_motion=new_reduced)
+        sheet = build_stylesheet(snapshot)
+
+        self._document, self._mode, self._overrides, self._reduced_motion = new_doc, new_mode, new_over, new_reduced
+        self._revision = snapshot.revision
+        self._snapshot = snapshot
+        self._hook_system(new_mode == "system")
+        host = strip_block(self._app.styleSheet())
+        self._app.setStyleSheet((host + "\n" if host else "") + f"{BEGIN}\n{sheet}{END}\n")
+        self.theme_changed.emit(snapshot)
+        theme_bus().changed.emit(snapshot)
+
+    def _hook_system(self, want: bool) -> None:
+        hints = self._app.styleHints()
+        if want and not self._system_hooked:
+            hints.colorSchemeChanged.connect(self._on_system_scheme)
+            self._system_hooked = True
+        elif not want and self._system_hooked:
+            hints.colorSchemeChanged.disconnect(self._on_system_scheme)
+            self._system_hooked = False
+
+    def _on_system_scheme(self, *_: object) -> None:
+        if self._mode == "system" and self._effective_mode("system") != self.snapshot.mode:
+            self._commit()

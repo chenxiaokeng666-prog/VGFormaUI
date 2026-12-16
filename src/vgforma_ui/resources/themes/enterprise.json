@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "enterprise",
+  "name": "Enterprise",
+  "extends": "minimal",
+  "modes": {
+    "light": {
+      "color": {
+        "canvas": "#F3F5F8",
+        "accent": "#1F4FBF",
+        "accent_hover": "#1A43A3",
+        "accent_pressed": "#153785",
+        "selection": "#D6E2FA"
+      }
+    },
+    "dark": {
+      "color": {
+        "canvas": "#0F141C",
+        "surface": "#172030",
+        "elevated": "#1F2A3D",
+        "border": "#2B3850",
+        "control_border": "#71809A",
+        "accent": "#7AA2F7",
+        "accent_text": "#0B1530",
+        "accent_hover": "#93B4F9",
+        "accent_pressed": "#6690F0",
+        "selection": "#23365E",
+        "disabled_bg": "#1C2638"
+      }
+    }
+  },
+  "metrics": {
+    "radius": {"sm": 3, "md": 6, "lg": 10}
+  }
+}
