@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "mist",
+  "name": "Mist",
+  "extends": "minimal",
+  "modes": {
+    "light": {
+      "color": {
+        "canvas": "#EDF4F0",
+        "surface": "#FAFCFB",
+        "elevated": "#EBEFEE",
+        "border": "#DCE3E0",
+        "control_border": "#778480",
+        "text": "#19211F",
+        "muted_text": "#515F5B",
+        "accent": "#365F8E",
+        "accent_hover": "#2B537F",
+        "accent_pressed": "#214469",
+        "selection": "#E6EDEB",
+        "selection_text": "@text"
+      }
+    },
+    "dark": {
+      "color": {
+        "canvas": "#192120",
+        "surface": "#252D2C",
+        "elevated": "#303938",
+        "border": "#3B4543",
+        "control_border": "#82938E",
+        "accent": "#9CCAFA",
+        "accent_hover": "#B4D8FF",
+        "accent_pressed": "#86BAEE",
+        "selection": "#344340",
+        "selection_text": "@text"
+      }
+    }
+  },
+  "metrics": {
+    "radius": {"sm": 4, "md": 4, "lg": 6},
+    "control_height": {"sm": 28, "md": 32, "lg": 40}
+  }
+}

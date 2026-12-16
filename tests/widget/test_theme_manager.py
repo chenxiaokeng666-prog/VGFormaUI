@@ -81,3 +81,40 @@ def test_reduced_motion(qapp):
 def test_default_theme_without_manager():
     assert ThemeManager.instance() is None
     assert current_theme().theme_id == "minimal"
+
+
+def test_first_install_publishes_snapshot_before_notification(qapp):
+    from vgforma_ui.theme.manager import theme_bus
+
+    seen = []
+
+    def observe(snapshot):
+        seen.append((snapshot, current_theme()))
+
+    theme_bus().changed.connect(observe)
+    try:
+        with pytest.raises(ThemeError):
+            ThemeManager.install(qapp, theme={"id": "broken"})
+        assert ThemeManager.instance() is None
+        manager = ThemeManager.install(qapp, mode="dark")
+        assert seen == [(manager.snapshot, manager.snapshot)]
+    finally:
+        theme_bus().changed.disconnect(observe)
+
+
+def test_reapply_after_host_replaces_sheet(qapp):
+    manager = ThemeManager.install(qapp, mode="light")
+    original = manager.snapshot
+    seen = []
+    manager.theme_changed.connect(seen.append)
+    host = "QLabel#later { color: green; }"
+    qapp.setStyleSheet(host)
+    manager.reapply_stylesheet()
+    manager.reapply_stylesheet()
+    assert qapp.styleSheet().startswith(host)
+    assert qapp.styleSheet().count(BEGIN) == 1
+    assert manager.snapshot is original and not seen
+    manager.uninstall()
+    assert qapp.styleSheet() == host
+    with pytest.raises(RuntimeError):
+        manager.reapply_stylesheet()

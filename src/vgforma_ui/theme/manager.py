@@ -20,6 +20,7 @@ from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import QApplication
 
 from vgforma_ui.styles.qss import build_stylesheet
+from vgforma_ui.theme.accents import ACCENTS, accent_colors
 from vgforma_ui.theme.schema import load_preset, resolve, validate_document, validate_overrides
 from vgforma_ui.theme.tokens import Mode, ModeSetting, ThemeSnapshot
 
@@ -93,6 +94,7 @@ class ThemeManager(QObject):
         self._document: dict[str, Any] = load_preset("minimal")
         self._mode: ModeSetting = "system"
         self._overrides: dict[str, object] = {}
+        self._accent: str | None = None
         self._reduced_motion = False
         self._revision = 0
         self._snapshot: ThemeSnapshot | None = None
@@ -114,10 +116,14 @@ class ThemeManager(QObject):
             raise RuntimeError("create a QApplication before installing the theme")
         if cls._instance is not None and cls._instance._app is not app:
             cls._instance.uninstall()
-        manager = cls._instance or cls(app)
         document = dict(theme) if theme is not None else load_preset(preset or "minimal")
-        manager._commit(document=document, mode=mode)
-        cls._instance = manager
+        manager = cls._instance or cls(app)
+        try:
+            manager._commit(document=document, mode=mode, installing=True)
+        except Exception:
+            if cls._instance is not manager:
+                manager.deleteLater()
+            raise
         return manager
 
     @classmethod
@@ -163,6 +169,17 @@ class ThemeManager(QObject):
         """Replace the app-level overrides, e.g. ``{"color.accent": "#1D6F63", "radius.md": 6}``."""
         self._commit(overrides=dict(overrides))
 
+    @property
+    def accent(self) -> str | None:
+        return self._accent
+
+    def set_accent(self, name: str | None) -> None:
+        """Apply a paired light/dark accent. None restores the preset and host overrides."""
+        if name is not None and name not in ACCENTS:
+            raise ValueError(f"Unknown accent {name!r}")
+        if name != self._accent:
+            self._commit(accent=name, change_accent=True)
+
     def set_reduced_motion(self, reduced: bool) -> None:
         self._commit(reduced_motion=bool(reduced))
 
@@ -180,6 +197,9 @@ class ThemeManager(QObject):
         mode: ModeSetting | None = None,
         overrides: dict[str, object] | None = None,
         reduced_motion: bool | None = None,
+        accent: str | None = None,
+        change_accent: bool = False,
+        installing: bool = False,
     ) -> None:
         new_doc = self._document if document is None else document
         new_mode = self._mode if mode is None else mode
@@ -190,19 +210,39 @@ class ThemeManager(QObject):
         validate_document(new_doc)
         validate_overrides(new_over)
         effective = self._effective_mode(new_mode)
-        colors, metrics = resolve(new_doc, effective, overrides=new_over)
+        new_accent = accent if change_accent else self._accent
+        resolved_overrides = dict(new_over)
+        if new_accent:
+            for key, value in accent_colors(new_accent, effective).items():
+                resolved_overrides[f"color.{key}"] = value
+        colors, metrics = resolve(new_doc, effective, overrides=resolved_overrides)
         snapshot = ThemeSnapshot(str(new_doc["id"]), effective, colors, metrics,
                                  revision=self._revision + 1, reduced_motion=new_reduced)
         sheet = build_stylesheet(snapshot)
 
         self._document, self._mode, self._overrides, self._reduced_motion = new_doc, new_mode, new_over, new_reduced
+        self._accent = new_accent
         self._revision = snapshot.revision
         self._snapshot = snapshot
+        # Publish only after validation, before Qt style events or listener callbacks.
+        if installing:
+            ThemeManager._instance = self
         self._hook_system(new_mode == "system")
-        host = strip_block(self._app.styleSheet())
-        self._app.setStyleSheet((host + "\n" if host else "") + f"{BEGIN}\n{sheet}{END}\n")
+        self._apply_sheet(sheet)
         self.theme_changed.emit(snapshot)
         theme_bus().changed.emit(snapshot)
+
+    def reapply_stylesheet(self) -> None:
+        """Restore VGForma after the host replaces its QSS, without changing theme or revision."""
+        if ThemeManager.instance() is not self:
+            raise RuntimeError("theme manager is not installed")
+        self._apply_sheet(build_stylesheet(self.snapshot))
+
+    def _apply_sheet(self, sheet: str) -> None:
+        host = strip_block(self._app.styleSheet())
+        combined = (host + "\n" if host else "") + f"{BEGIN}\n{sheet}{END}\n"
+        if self._app.styleSheet() != combined:
+            self._app.setStyleSheet(combined)
 
     def _hook_system(self, want: bool) -> None:
         hints = self._app.styleHints()

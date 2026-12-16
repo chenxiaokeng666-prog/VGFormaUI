@@ -164,7 +164,7 @@ class VirtualList(QListView):
         self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection if multi_select
                               else QAbstractItemView.SelectionMode.SingleSelection)
-        self.activated.connect(lambda idx: self.item_activated.emit(self._model.item(idx.row())))
+        self.activated.connect(self._activate_item)
         self._apply_theme(themed(self))
 
     def list_model(self) -> LazyListModel:
@@ -173,12 +173,22 @@ class VirtualList(QListView):
     def set_provider(self, provider: ListProvider | None) -> None:
         self._model.set_provider(provider)
 
+    @staticmethod
+    def _item_at(index: QModelIndex) -> ListItem | None:
+        # A proxy's row number need not match the source. Read its forwarded role.
+        item = index.data(ItemRole)
+        return item if isinstance(item, ListItem) else None
+
+    def _activate_item(self, index: QModelIndex) -> None:
+        if (item := self._item_at(index)) is not None:
+            self.item_activated.emit(item)
+
     def current_item(self) -> ListItem | None:
-        idx = self.currentIndex()
-        return self._model.item(idx.row()) if idx.isValid() else None
+        return self._item_at(self.currentIndex())
 
     def selected_items(self) -> list[ListItem]:
-        return [self._model.item(i.row()) for i in sorted(self.selectedIndexes(), key=lambda i: i.row())]
+        indexes = sorted(self.selectedIndexes(), key=lambda i: i.row())
+        return [item for index in indexes if (item := self._item_at(index)) is not None]
 
     def _apply_theme(self, t: ThemeSnapshot) -> None:
         # Row height comes from tokens; with uniform sizes Qt caches it, so re-layout on theme change.

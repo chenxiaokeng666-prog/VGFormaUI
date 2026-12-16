@@ -4,13 +4,20 @@
 
 Pre-release (0.0.x): the API may change between versions.
 """
+from vgforma_ui.backdrop import set_window_mica
+from vgforma_ui.components.accent_picker import AccentPicker
 from vgforma_ui.components.button import Button
 from vgforma_ui.components.card import Card, FormField
+from vgforma_ui.components.combo_box import ComboBox
+from vgforma_ui.components.settings import SettingsExpander
+from vgforma_ui.components.slider import Slider
+from vgforma_ui.components.switch import Switch
 from vgforma_ui.components.text import Separator, Text
 from vgforma_ui.components.text_input import TextInput
 from vgforma_ui.data.list_view import LazyListModel, ListItemDelegate, VirtualList
 from vgforma_ui.data.provider import ListItem, ListProvider, SequenceProvider
 from vgforma_ui.layouts.boxes import Column, Gap, Page, Row, Spacer
+from vgforma_ui.theme.accents import ACCENTS
 from vgforma_ui.theme.manager import ThemeManager, current_theme, on_theme_changed
 from vgforma_ui.theme.schema import PRESETS, ThemeError
 from vgforma_ui.theme.tokens import ThemeSnapshot
@@ -18,10 +25,13 @@ from vgforma_ui.theme.tokens import ThemeSnapshot
 __version__ = "0.0.1"
 
 __all__ = [
+    "ACCENTS",
     "PRESETS",
+    "AccentPicker",
     "Button",
     "Card",
     "Column",
+    "ComboBox",
     "FormField",
     "Gap",
     "LazyListModel",
@@ -32,7 +42,10 @@ __all__ = [
     "Row",
     "Separator",
     "SequenceProvider",
+    "SettingsExpander",
+    "Slider",
     "Spacer",
+    "Switch",
     "Text",
     "TextInput",
     "ThemeError",
@@ -42,4 +55,5 @@ __all__ = [
     "__version__",
     "current_theme",
     "on_theme_changed",
+    "set_window_mica",
 ]

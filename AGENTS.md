@@ -3,6 +3,27 @@
 VGForma UI is a PySide6 component library. Read `docs/ROADMAP.md` (what to build next) and
 `docs/SPECIFICATION.md` (the long-term reference) before adding components.
 
+## Before editing VGForma UI
+
+Read this file, [maintenance rules](.agents/rules/maintenance.md) and each applicable skill below.
+If your tool has no skill loader, open the linked Markdown directly. Paths inside the skills
+are relative to this repository root. For overlapping work, apply all relevant skills.
+
+| Work | Read |
+|---|---|
+| Widgets, layouts, icons, interactions, motion or gallery examples | [Component skill](.agents/skills/vgforma-components/SKILL.md) |
+| Colours, tokens, QSS, presets, theme transitions or Windows backdrops | [Theme skill](.agents/skills/vgforma-themes/SKILL.md) |
+| Providers, lists, models, delegates, selection or large data | [Data skill](.agents/skills/vgforma-data/SKILL.md) |
+| Tests, debugging, packaging and verification of any code change | [Verification skill](.agents/skills/vgforma-verification/SKILL.md) |
+
+Review the current working tree before editing. Preserve concurrent work. Read
+[the roadmap](docs/ROADMAP.md) for priorities and [the specification](docs/SPECIFICATION.md)
+for design details. The roadmap takes precedence where they disagree. Confirm implemented
+behavior in the source and tests before describing it as shipped.
+
+Before finishing, check whether the change affects the rules or skills and update the affected
+guidance in the same change when needed.
+
 ## Commands
 
 ```powershell

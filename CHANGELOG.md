@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Add SettingsExpander with keyboard focus restoration, reversible animation and reduced motion.
+- Add AccentPicker and ThemeManager.set_accent with 16 paired light and dark colours.
+  Try both on the gallery Appearance page.
+
+- Add the Mist preset, Appearance gallery, themed ComboBox and selected option marker.
+- Add optional Windows 11 frame Mica through set_window_mica, with a solid fallback.
+
+- Add Slider with native keyboard and drag input, value tips and a completed-edit signal.
+- Add Switch with native checkbox semantics, interruptible motion, RTL and a gallery page.
+- Resolve VirtualList selection and activation through sorted and filtered proxy models.
+- Publish the installed snapshot before notifying listeners. Add ThemeManager.reapply_stylesheet()
+  for applications that replace their style sheet.
+
 ## 0.0.1 (unreleased, M0 foundation)
 
 - Theme engine: token contract, JSON schema v1 with `extends` and `@alias`, Minimal and Enterprise presets (light

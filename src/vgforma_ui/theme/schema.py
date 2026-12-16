@@ -23,7 +23,7 @@ from vgforma_ui.theme.tokens import COLOR_KEYS, METRIC_BOUNDS, METRIC_KEYS, Mode
 SCHEMA_VERSION = 1
 MAX_DOCUMENT_BYTES = 64 * 1024
 MAX_EXTENDS_DEPTH = 8
-PRESETS: tuple[str, ...] = ("minimal", "enterprise")
+PRESETS: tuple[str, ...] = ("minimal", "enterprise", "mist")
 
 _SLUG = re.compile(r"^[a-z][a-z0-9-]{0,47}$")
 _TOP_KEYS = {"schema_version", "id", "name", "extends", "modes", "metrics"}

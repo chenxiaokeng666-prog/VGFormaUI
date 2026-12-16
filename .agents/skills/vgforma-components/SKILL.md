@@ -1,0 +1,24 @@
+---
+name: vgforma-components
+description: Build or modify VGForma UI PySide6 widgets, layouts, icons, animations, keyboard interactions and gallery examples.
+---
+
+# Components and interactions
+
+Read the [root instructions](../../../AGENTS.md) and follow the component completion checklist there.
+
+1. Inspect the closest control in `src/vgforma_ui/components/`, its tests and its gallery example.
+   Establish the native Qt base, public signal semantics, ownership and keyboard behavior.
+   Keep the API usable with ordinary Qt parents, layouts, models and signals.
+2. Use `set_props` and `themed` from `components/_base.py`. Use `vgf` for the kind and
+   `vgf_` prefixes for new custom properties. Read the theme skill for style changes.
+   Use Qt logical units, font metrics and device-aware icons. Keep focus and hover geometry stable.
+3. Define the difference between programmatic synchronization and user edits. A slider
+   preview can update continuously while expensive work uses `value_committed`. For pickers,
+   test selection, cancellation, focus return and duplicate signal prevention.
+4. Parent animations to their owner. Keep logical state immediate. Reverse from current
+   progress and settle on hide or reduced motion. Check `Switch` and `SettingsExpander`.
+5. Exercise keyboard-only operation, accessible names and values, disabled states, long
+   labels, RTL and focus visibility. Verify the selected state has a non-colour cue.
+   Check both themes and narrow layouts. Use synthetic gallery examples with no system
+   or application side effects. Update public exports in `src/vgforma_ui/__init__.py`.

@@ -8,23 +8,30 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtWidgets import QApplication, QButtonGroup, QComboBox, QMainWindow, QScrollArea, QStackedWidget, QWidget
+from PySide6.QtWidgets import QApplication, QButtonGroup, QMainWindow, QScrollArea, QStackedWidget, QWidget
 
 from vgforma_ui import (
     PRESETS,
+    AccentPicker,
     Button,
     Card,
     Column,
+    ComboBox,
     FormField,
     Page,
     Row,
     Separator,
+    SettingsExpander,
+    Slider,
     Spacer,
+    Switch,
     Text,
     TextInput,
     ThemeManager,
     VirtualList,
+    set_window_mica,
 )
+from vgforma_ui.components._base import set_props
 from vgforma_ui.data.provider import ListItem
 
 
@@ -77,6 +84,57 @@ def buttons_page() -> QWidget:
     col.add(Card(Row(save, stop, Spacer(), gap=2), status, header="Busy state"))
     col.add(Spacer())
     return col
+
+
+def sliders_page() -> QWidget:
+    zoom = Slider("Thumbnail size", minimum=64, maximum=320, value=144, suffix=" px")
+    zoom.setSingleStep(8)
+    zoom.setPageStep(32)
+    live = Text("144 px")
+    live.setWordWrap(False)
+    live.ensurePolished()
+    live.setMinimumWidth(live.fontMetrics().horizontalAdvance("888 px"))
+    committed = Text("Applied size: 144 px", variant="muted")
+    zoom.valueChanged.connect(lambda value: live.setText(f"{value} px"))
+    zoom.value_committed.connect(lambda value: committed.setText(f"Applied size: {value} px"))
+    cutoff = Slider("Match threshold", value=75, suffix="%")
+    cutoff.setTickInterval(10)
+    cutoff.setTickPosition(Slider.TickPosition.TicksBelow)
+    percent = Text("75%")
+    percent.setWordWrap(False)
+    percent.ensurePolished()
+    percent.setMinimumWidth(percent.fontMetrics().horizontalAdvance("100%"))
+    cutoff.valueChanged.connect(lambda value: percent.setText(f"{value}%"))
+    disabled = Slider("Locked value", value=40)
+    disabled.setEnabled(False)
+    return Column(
+        Text("Sliders", variant="title"),
+        Text("Drag or use the arrow keys. Home and End jump to the limits.", variant="muted"),
+        Card(Row(zoom, live), committed, header="Thumbnail size"),
+        Card(Row(cutoff, percent), header="Match threshold"),
+        Card(disabled, header="Locked value"),
+        Spacer(), gap=4,
+    )
+
+
+def switches_page(theme: ThemeManager) -> QWidget:
+    previews = Switch("Show thumbnail previews", checked=True)
+    cache = Switch("Keep previews in memory")
+    previews.toggled.connect(cache.setEnabled)
+    locked_on = Switch("Local storage", checked=True)
+    locked_off = Switch("Cloud sync")
+    for switch in (locked_on, locked_off):
+        switch.setEnabled(False)
+    motion = Switch("Reduce motion", checked=theme.snapshot.reduced_motion)
+    motion.toggled.connect(theme.set_reduced_motion)
+    return Column(
+        Text("Switches", variant="title"),
+        Text("Click a label or press Space to change a setting.", variant="muted"),
+        Card(previews, cache, header="Previews"),
+        Card(locked_on, locked_off, header="Managed preferences"),
+        Card(motion, Text("Applies to the entire gallery.", variant="muted"), header="Motion"),
+        Spacer(), gap=4,
+    )
 
 
 def inputs_page() -> QWidget:
@@ -137,13 +195,15 @@ class GalleryWindow(QMainWindow):
         self.setWindowTitle("VGForma UI gallery")
         self._theme = theme
         self.stack = QStackedWidget()
-        pages = (("Buttons", buttons_page()), ("Inputs", inputs_page()), ("Text", text_page()),
+        pages = (("Appearance", self._appearance()), ("Buttons", buttons_page()), ("Inputs", inputs_page()),
+                 ("Switches", switches_page(theme)), ("Sliders", sliders_page()), ("Text", text_page()),
                  ("Virtual list", list_page()))
         nav = Column(Text("VGForma UI", variant="heading"), Text("Gallery", variant="caption"), gap=1)
         group = QButtonGroup(self)
         for i, (name, page) in enumerate(pages):
             self.stack.addWidget(page if name == "Virtual list" else _scroll(page))
             b = Button(name, variant="ghost")
+            set_props(b, vgf_nav="true")
             b.setCheckable(True)
             b.setChecked(i == 0)
             group.addButton(b, i)
@@ -151,15 +211,19 @@ class GalleryWindow(QMainWindow):
         group.idClicked.connect(self.stack.setCurrentIndex)
         nav.add(Spacer())
 
-        preset = QComboBox()
-        preset.setAccessibleName("Theme preset")
+        preset = ComboBox("Theme preset")
         preset.addItems([p.title() for p in PRESETS])
+        preset.setCurrentText(theme.theme_id.title())
         preset.currentIndexChanged.connect(lambda i: self._theme.set_preset(PRESETS[i]))
-        mode = QComboBox()
-        mode.setAccessibleName("Colour mode")
+        mode = ComboBox("Colour mode")
         modes = ("system", "light", "dark")
         mode.addItems([m.title() for m in modes])
+        mode.setCurrentText(theme.mode_setting.title())
         mode.currentIndexChanged.connect(lambda i: self._theme.set_mode(modes[i]))
+        self._preset.currentIndexChanged.connect(preset.setCurrentIndex)
+        preset.currentIndexChanged.connect(self._preset.setCurrentIndex)
+        self._mode.currentIndexChanged.connect(mode.setCurrentIndex)
+        mode.currentIndexChanged.connect(self._mode.setCurrentIndex)
         nav.add(Text("Theme", variant="caption"))
         nav.add(preset)
         nav.add(Text("Mode", variant="caption"))
@@ -170,11 +234,81 @@ class GalleryWindow(QMainWindow):
         body.add(self.stack, 1)
         self.setCentralWidget(Page(body))
         self.resize(1100, 720)
+        theme.theme_changed.connect(self._update_frame)
+        self._update_frame()
+
+    def _update_frame(self) -> None:
+        ok = set_window_mica(self, self._mica.isChecked(), dark=self._theme.snapshot.is_dark)
+        if not ok:
+            self._mica.setEnabled(False)
+            self._mica.setChecked(False)
+            message = "Solid background on this platform."
+        elif self._mica.isChecked():
+            message = "Windows controls the title bar effect and its visibility."
+        else:
+            message = "Solid title bar requested."
+        self._frame_status.setText(message)
+
+    def _sync_accent(self) -> None:
+        name = self._theme.accent
+        self._accent_picker.set_accent(name)
+        self._accent_label.setText(name.title() if name else "Using preset colour")
+        self._restore_accent.setEnabled(name is not None)
+
+    def _appearance(self) -> QWidget:
+        self._preset = ComboBox("Design preset", [p.title() for p in PRESETS])
+        self._preset.setCurrentText(self._theme.theme_id.title())
+        self._mode = ComboBox("Appearance mode", ["System", "Light", "Dark"])
+        self._mode.setCurrentText(self._theme.mode_setting.title())
+        self._mica = Switch("Mica", checked=True)
+        self._frame_status = Text("", variant="muted")
+        self._mica.clicked.connect(self._update_frame)
+        layout = ComboBox("Display layout", ["Duplicate displays", "Extend displays", "Display 1", "Display 2"])
+        layout.setCurrentIndex(1)
+        locked = ComboBox("Output", ["Automatic"])
+        locked.setEnabled(False)
+        reset = Button("Reset", variant="secondary")
+        reset.clicked.connect(lambda: layout.setCurrentIndex(1))
+        preview = Button("Preview", variant="primary")
+        result = Text("Preview only. Your display settings stay unchanged.", variant="muted")
+        for control in (self._mode, self._preset, layout, locked):
+            control.setMinimumContentsLength(15)
+            control.setSizeAdjustPolicy(ComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        preview.clicked.connect(lambda: result.setText(f"Preview selected: {layout.currentText()}"))
+        backdrop = Row(Column(Text("Window backdrop"), self._frame_status, gap=1), self._mica, align="center")
+        actions = Row(result, reset, preview, align="center")
+        for row in (backdrop, actions):
+            row.box().setStretch(0, 1)
+        picker = AccentPicker(accent=self._theme.accent)
+        picker.accent_changed.connect(self._theme.set_accent)
+        label = Text("", variant="muted")
+        restore = Button("Use preset colour", variant="secondary")
+        restore.clicked.connect(lambda: self._theme.set_accent(None))
+
+        self._accent_picker = picker
+        self._accent_label = label
+        self._restore_accent = restore
+        self._sync_accent()
+        self._theme.theme_changed.connect(self._sync_accent)
+        accents = Column(picker, Row(label, Spacer(), restore, align="center"), padding=4, gap=2)
+        return Column(
+            Text("Appearance", variant="title"),
+            SettingsExpander("Choose your mode", Column(
+                Row(Text("Design preset"), Spacer(), self._preset, align="center"),
+                Separator(), Row(Text("Colour mode"), Spacer(), self._mode, align="center"),
+                padding=4, gap=2), expanded=True),
+            Card(backdrop),
+            SettingsExpander("Accent colour", accents, expanded=True),
+            Card(Row(Text("Multiple displays"), Spacer(), layout, align="center"),
+                 Separator(), Row(Text("Output"), Spacer(), locked, align="center"),
+                 Separator(), actions),
+            Spacer(), gap=3,
+        )
 
 
 def main() -> int:
     app = QApplication.instance() or QApplication(sys.argv)
-    theme = ThemeManager.install(app, preset="minimal", mode="system")
+    theme = ThemeManager.install(app, preset="mist", mode="system")
     window = GalleryWindow(theme)
     window.show()
     return app.exec()

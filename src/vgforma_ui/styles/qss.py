@@ -82,6 +82,16 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
         out.append(_rule(f'QLabel[vgf="text"][variant="{variant}"]', color=c[color],
                          font_size=f"{t.font_size(size)}px", font_weight=weight))
 
+    disclosure = 'QPushButton[vgf="disclosure"]'
+    out.append(_rule(disclosure, background_color="transparent", color=c["text"], text_align="left",
+                     font_size=f"{t.font_size()}px", font_weight=600, border_radius=f"{t.radius('md')}px",
+                     padding=f"0px {t.space(10)}px 0px {t.space(4)}px", border=f"{ring}px solid transparent"))
+    out.append(_rule(f"{disclosure}:right-to-left", text_align="right",
+                     padding=f"0px {t.space(4)}px 0px {t.space(10)}px"))
+    out.append(_rule(f"{disclosure}:hover", background_color=c["elevated"]))
+    out.append(_rule(f"{disclosure}:focus", border_color=c["focus"]))
+    out.append(_rule(f"{disclosure}:disabled", color=c["disabled_text"]))
+
     # Buttons
     out.append(_rule('QPushButton[vgf="button"]', border_radius=f"{t.radius('md')}px",
                      font_weight=600, border=f"{bw}px solid transparent"))
@@ -102,6 +112,26 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
         disabled_border = "transparent" if variant == "ghost" else c["disabled_bg"]
         out.append(_rule(f"{sel}:disabled", background_color=disabled_bg, color=c["disabled_text"],
                          border_color=disabled_border))
+
+    out.append(_rule('QCheckBox[vgf="switch"]', background="transparent",
+                     font_size=f"{t.font_size('base')}px"))
+
+    out.append(_rule('QSlider[vgf="slider"]', background="transparent", color=c["muted_text"]))
+
+    # Style the popup only. Qt 6.12 can crash repolishing a QSS-styled combo frame.
+    out.append(_rule('QListView[vgf="options"]', background_color=c["surface"], color=c["text"],
+                     border=f"{bw}px solid {c['border']}", border_radius=f"{t.radius('lg')}px",
+                     padding=f"{t.space(1)}px 0px", font_size=f"{t.font_size()}px", outline=0))
+    if t.theme_id == "mist":
+        nav = 'QPushButton[vgf="button"][vgf_nav="true"]'
+        out.append(_rule(nav, text_align="left", font_weight=400, border_left_width=f"{ring}px"))
+        out.append(_rule(f"{nav}:checked", border_left_color=c["accent"]))
+        secondary = 'QPushButton[vgf="button"][variant="secondary"]'
+        out.append(_rule(secondary, background_color=c["surface"], border_color=c["border"],
+                         border_bottom_color=c["control_border"], font_weight=400))
+        out.append(_rule(f"{secondary}:hover", background_color=c["elevated"]))
+        out.append(_rule(f"{secondary}:pressed", background_color=c["selection"]))
+        out.append(_rule(f"{secondary}:focus", border_color=c["focus"]))
 
     # Text input
     pad = t.space(3)

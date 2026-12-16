@@ -99,3 +99,28 @@ def test_activation_emits_item(qtbot):
     view.item_activated.connect(got.append)
     view.activated.emit(view.list_model().index(0))
     assert got and got[0].id == 7
+
+
+def test_sorted_filtered_proxy_uses_visible_items(qtbot):
+    from PySide6.QtCore import QItemSelectionModel, QSortFilterProxyModel
+
+    rows = [ListItem(1, "Z"), ListItem(2, "A"), ListItem(3, "B")]
+    view = VirtualList(SequenceProvider(rows), multi_select=True)
+    qtbot.addWidget(view)
+    view.list_model().fetchMore()
+    filtered = QSortFilterProxyModel(view)
+    filtered.setSourceModel(view.list_model())
+    filtered.setFilterRegularExpression("[AB]")
+    ordered = QSortFilterProxyModel(view)
+    ordered.setSourceModel(filtered)
+    ordered.sort(0)
+    view.setModel(ordered)
+    view.setCurrentIndex(ordered.index(0, 0))
+    assert view.current_item() == rows[1]
+    view.selectionModel().select(ordered.index(1, 0), QItemSelectionModel.SelectionFlag.Select)
+    assert view.selected_items() == rows[1:]
+    got = []
+    view.item_activated.connect(got.append)
+    view.activated.emit(view.currentIndex())
+    view.activated.emit(QModelIndex())
+    assert got == [rows[1]]

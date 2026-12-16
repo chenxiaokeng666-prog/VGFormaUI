@@ -15,6 +15,56 @@ A component library for Python desktop applications, built on PySide6 (Qt 6).
 | Data | `VirtualList`, `LazyListModel`, `ListProvider`, `SequenceProvider` |
 | Tools | Component gallery: `python -m vgforma_ui.gallery` |
 
+## Appearance (unreleased)
+
+The gallery starts on Appearance using the Mist preset. The library default remains Minimal.
+Use the public ComboBox for themed single selection with standard Qt item data and signals.
+
+```python
+from vgforma_ui import ComboBox, ThemeManager, set_window_mica
+
+theme = ThemeManager.install(app, preset="mist", mode="system")
+choice = ComboBox("Display layout", ["Duplicate", "Extend"], parent=window)
+choice.setCurrentIndex(1)
+accepted = set_window_mica(window, dark=theme.snapshot.is_dark)
+```
+
+Call the optional backdrop helper on a top-level QWidget in the GUI thread. It requests the
+Windows 11 main-window material on build 22621 or newer. Reapply on mode or native handle
+changes and pass `enabled=False` to request a solid frame. The return value indicates DWM
+acceptance. Windows controls visibility according to system settings. The helper leaves the
+Qt client area, cards and popup opaque, preserves native window controls and changes no
+system preferences. Other platforms return False. The gallery's display preview is local only.
+
+### Expandable settings and accent colours
+
+```python
+from vgforma_ui import AccentPicker, SettingsExpander
+
+picker = AccentPicker(accent=theme.accent)
+picker.accent_changed.connect(theme.set_accent)
+section = SettingsExpander("Accent colour", picker, expanded=True)
+```
+
+Use `section.set_expanded(False)` to collapse. Closing a section returns focus from a child
+to the header. The animation respects reduced motion. Use arrow keys, Home or End to select
+a colour. The `ACCENTS` tuple lists the 16 names. Each has a light and dark version.
+`theme.set_accent("jade")` temporarily takes precedence over the preset and application
+accent roles. `theme.set_accent(None)` restores those roles without losing other overrides.
+Call `picker.set_accent(theme.accent)` to reflect external changes without emitting a new action.
+
+## Interactive controls (unreleased)
+
+Use `Switch("Show previews", checked=True)` from `vgforma_ui` for binary settings. Connect
+`toggled(bool)` to apply the value immediately. Motion follows the theme's reduced-motion setting.
+
+Use `Slider("Zoom", minimum=10, maximum=200, value=100, suffix="%")` for integer ranges.
+Connect `valueChanged` for live feedback and `value_committed` for completed user edits.
+Programmatic changes do not emit `value_committed`.
+
+When the host replaces its entire application style sheet, call `theme.reapply_stylesheet()`
+afterwards to restore the scoped rules without emitting a theme change.
+
 ## Quick start
 
 ```python
