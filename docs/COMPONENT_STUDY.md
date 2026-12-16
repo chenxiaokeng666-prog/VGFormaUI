@@ -2,7 +2,9 @@
 
 16 December 2026 · Proposal for review against the working tree · No change to release commitments
 
-**Start with Icon and IconButton, then use them in NavigationView with the native window frame.**
+**Implementation update.** Icon, IconButton and NavigationView are now available in the gallery
+with the native window frame. See the [roadmap](ROADMAP.md) for remaining work.
+The table below records the original feasibility assessment and its acceptance criteria.
 Prototype cancellable requests before AutoSuggestBox. The first large-data milestone is a responsive
 collection browser that survives quick filter changes, scrolls and cancellation. Keep custom chrome
 independent of that milestone.
@@ -30,8 +32,8 @@ The roadmap contains some historical backlog entries. Recheck the working tree b
 
 | Requested group | Decision | Implementation and first acceptance check |
 |---|---|---|
-| Icon + IconButton | Build first | Original vector paths with QIcon interop, current theme, disabled state, high DPI and RTL direction metadata. Require a nonempty accessible name. Test Space, focus and exactly one activation. |
-| NavigationView | Build | One sidebar with expanded and compact modes, labelled sections, footer and stable route IDs. Reuse the gallery stack. Preserve page state and keyboard access when collapsed. |
+| Icon + IconButton | Implemented | Original vector paths with QIcon interop, current theme, disabled state, high DPI and RTL direction metadata. Require a nonempty accessible name. Test Space, focus and exactly one activation. |
+| NavigationView | Implemented | One sidebar with expanded and compact modes, labelled sections, footer and stable route IDs. Reuse the gallery stack. Preserve page state and keyboard access when collapsed. |
 | ContentDialog / ConfirmDialog | Compose | QDialog with title, arbitrary content and explicit action roles. Confirmation adds a matching-text requirement. Escape cancels, focus returns and Enter cannot trigger an unconfirmed destructive action. |
 | InfoBar | Build | Inline severity icon, message, optional action and dismiss button. Test wrapping, action focus and a non-colour status cue. |
 | Toast | Build | Per-window bounded queue. Announce once, pause dismissal on focus or hover, keep essential actions available elsewhere and remove timers on close. |
@@ -140,4 +142,3 @@ behavior when they enter development. For each component follow [the repository 
   [system tray](https://doc.qt.io/qt-6/qsystemtrayicon.html) and
   [Windows taskbar progress](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-itaskbarlist3-setprogressvalue).
   Keep platform behavior optional and test on the target OS.
-
