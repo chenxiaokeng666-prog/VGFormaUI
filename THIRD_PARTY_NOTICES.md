@@ -11,6 +11,12 @@ Applications that bundle Qt (PyInstaller, Nuitka, an installer) must meet Qt's l
 LGPL route that means shipping the notices, saying where to get the Qt source, and letting users replace the Qt
 libraries. The MIT licence on this library does not change any of that.
 
+## VGForma icon artwork
+
+The 24 line symbols in `src/vgforma_ui/components/icons.py` were drawn for this library
+and are covered by the repository MIT licence. QtSvg from PySide6-Essentials renders them.
+No external icon pack or font is bundled.
+
 ## Policy
 
 - Do not copy code, style sheets, tests, images or icons from PyQt-Fluent-Widgets / QFluentWidgets (GPLv3) or any

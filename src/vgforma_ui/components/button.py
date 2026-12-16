@@ -19,7 +19,7 @@ class Button(QPushButton):
     """A push button.
 
     Args:
-        text: Label. Icon-only buttons should use ``IconButton`` (planned) or set an accessible name.
+        text: Label. Icon-only buttons should use ``IconButton`` or set an accessible name.
         variant: ``primary``, ``secondary``, ``outline``, ``ghost`` or ``danger``.
         size: ``sm``, ``md`` or ``lg`` (minimum heights from the ``control_height`` tokens).
         icon: Optional QIcon shown before the label.

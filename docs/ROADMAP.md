@@ -34,6 +34,10 @@
 
 ## Implemented since M0 (unreleased)
 
+- Icon, IconButton, themed_icon and 24 original vector symbols. Qt QAction sharing
+  supports shortcuts, disabled state and checked state. See the Icons gallery page.
+- NavigationView with stable page keys, labelled sections, pinned routes, footer widgets
+  and a compact sidebar. The gallery uses the native window frame.
 - Switch, Slider, ComboBox, SettingsExpander and AccentPicker, including reduced motion
   for animated controls and paired light/dark accents.
 - Mist preset, inherited control styling, synchronized gallery selectors and Appearance preview.
@@ -44,12 +48,12 @@
 
 See [the component study](COMPONENT_STUDY.md) for dependencies and acceptance checks.
 
-1. **Icon system**: choose and record an icon set's licence first (for example Lucide, ISC). Then `Icon`, `IconButton`
+1. **Accessible help**: delayed Tooltip on hover and keyboard focus, with Escape dismissal
 2. **Choice controls**: Checkbox and RadioGroup
 3. **Inputs**: SearchInput (debounced), PasswordInput, TextArea, NumberInput
 4. **Feedback**: ProgressBar, Spinner, Badge, Alert, Toast, EmptyState, **LoadingOverlay** (missing from the spec; VGLense's `busy.py`)
 5. **Overlays**: Dialog, ConfirmDialog (including typed confirmation for risky actions), Tooltip, Menu, ContextMenu
-6. **Navigation and shell**: Tabs, NavigationSidebar, Toolbar, StatusBar, MainWindow, styled ScrollArea
+6. **Navigation and shell**: Tabs, Toolbar, StatusBar, MainWindow, styled ScrollArea
 7. **Settings**: SettingsRow and SettingsSection composed with existing Card and SettingsExpander
 8. **Data**: async provider with cancellation (F-08), then **VirtualGrid** for thumbnails, Table
 

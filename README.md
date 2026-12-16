@@ -2,18 +2,46 @@
 
 A component library for Python desktop applications, built on PySide6 (Qt 6).
 
-> **Status: 0.0.1, milestone M0 (foundation).** Private pre-release. The API will change. Only the components
-> listed below exist. The full roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: 0.0.1, private pre-release.** This checkout includes unreleased changes beyond M0.
+> The API may change. The full roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## What's in M0
+## Available in this checkout
 
 | Area | Shipped |
 |---|---|
-| Theme | `ThemeManager`: presets **Minimal** and **Enterprise**, light / dark / system mode, validated JSON themes with `extends` and `@alias` colours, overrides, reduced motion, WCAG contrast checks |
+| Theme | `ThemeManager`: presets **Minimal**, **Enterprise** and **Mist**, light / dark / system mode, validated JSON themes with `extends` and `@alias` colours, overrides, reduced motion, WCAG contrast checks |
 | Components | `Button` (5 variants, 3 sizes, busy state), `TextInput`, `FormField`, `Text`, `Card`, `Separator` |
+| Controls | `Switch`, `Slider`, `ComboBox`, `SettingsExpander`, `AccentPicker` |
+| Navigation | `NavigationView`, `Icon`, `IconButton`, `themed_icon` |
 | Layout | `Row`, `Column`, `Page`, `Spacer`, `Gap` |
 | Data | `VirtualList`, `LazyListModel`, `ListProvider`, `SequenceProvider` |
 | Tools | Component gallery: `python -m vgforma_ui.gallery` |
+
+## Icons and navigation
+
+```python
+from vgforma_ui import NavigationView, Text, IconButton, themed_icon
+from PySide6.QtGui import QAction
+
+nav = NavigationView(title="Library")
+nav.add_section("Browse")
+nav.add_page("home", "Home", Text("Your library"), icon="home")
+nav.add_page("settings", "Settings", Text("Preferences"), icon="sliders", footer=True)
+nav.navigate("home")
+nav.set_compact(False)
+
+search = QAction(themed_icon("search"), "Find", nav)
+search.setShortcut("Ctrl+F")
+button = IconButton(search, "Find in library")
+nav.add_footer(button)
+```
+
+`ICONS` lists available names. Pass a name, QIcon or icon-bearing QAction to IconButton.
+For shared actions configure checked and enabled state on the action. Use `Icon("info")`
+for a decorative symbol. For icons beside primary button text use
+`themed_icon("add", role="accent_text")`. Add pages through `add_page` and use stable
+keys with `navigate`. Pinned routes remain available in compact mode. Additional footer
+widgets are visible only when expanded.
 
 ## Appearance (unreleased)
 

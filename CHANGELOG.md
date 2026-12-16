@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add 24 original scalable icons, Icon, themed_icon and accessible IconButton with QAction support.
+- Add NavigationView with labelled sections, compact mode, persistent pages and pinned routes.
+  The gallery now uses NavigationView and includes an interactive Icons page.
+
 - Inherit control styling through theme documents, align ComboBox frames with TextInput
   and synchronize both gallery selectors with external theme changes and system appearance.
 

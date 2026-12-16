@@ -9,9 +9,11 @@ from __future__ import annotations
 import sys
 
 from PySide6.QtCore import QSignalBlocker
-from PySide6.QtWidgets import QApplication, QButtonGroup, QMainWindow, QScrollArea, QStackedWidget, QWidget
+from PySide6.QtGui import QAction
+from PySide6.QtWidgets import QApplication, QGridLayout, QMainWindow, QScrollArea, QWidget
 
 from vgforma_ui import (
+    ICONS,
     PRESETS,
     AccentPicker,
     Button,
@@ -19,6 +21,9 @@ from vgforma_ui import (
     Column,
     ComboBox,
     FormField,
+    Icon,
+    IconButton,
+    NavigationView,
     Page,
     Row,
     Separator,
@@ -31,8 +36,8 @@ from vgforma_ui import (
     ThemeManager,
     VirtualList,
     set_window_mica,
+    themed_icon,
 )
-from vgforma_ui.components._base import set_props
 from vgforma_ui.data.provider import ListItem
 
 
@@ -190,27 +195,56 @@ def list_page() -> QWidget:
     return col
 
 
+def icons_page() -> QWidget:
+    samples = QWidget()
+    grid = QGridLayout(samples)
+    grid.setContentsMargins(0, 0, 0, 0)
+    labels = []
+    for i, name in enumerate(ICONS):
+        label = Text(name)
+        labels.append(label)
+        grid.addWidget(Row(Icon(name, accessible_name=name), label, Spacer(), align="center"), *divmod(i, 3))
+    status = Text("Use the actions below or press Ctrl+Shift+G.", variant="muted")
+    command = QAction(themed_icon("grid"), "Icons only", samples)
+    command.setShortcut("Ctrl+Shift+G")
+    command.setCheckable(True)
+    for label in labels:
+        command.toggled.connect(label.setHidden)
+    command.toggled.connect(lambda on: status.setText("Icons only" if on else "Icons and names"))
+    toggle = IconButton(command, "Icons only")
+    add = IconButton("add", "Add preview icon")
+    preview = Row(gap=1)
+
+    def append_preview() -> None:
+        if preview.box().count() == 5:
+            for _ in range(5):
+                preview.box().takeAt(0).widget().deleteLater()
+        preview.add(Icon("check", role="accent", accessible_name="Added"))
+
+    add.clicked.connect(append_preview)
+    disabled = IconButton("save", "Save")
+    disabled.defaultAction().setEnabled(False)
+    return Column(Text("Icons", variant="title"), Card(samples, header="Vector icons"),
+                  Card(status, Row(toggle, add, disabled, preview, Spacer()), header="Actions"), Spacer(), gap=3)
+
+
 class GalleryWindow(QMainWindow):
     def __init__(self, theme: ThemeManager) -> None:
         super().__init__()
         self.setWindowTitle("VGForma UI gallery")
         self._theme = theme
-        self.stack = QStackedWidget()
-        pages = (("Appearance", self._appearance()), ("Buttons", buttons_page()), ("Inputs", inputs_page()),
-                 ("Switches", switches_page(theme)), ("Sliders", sliders_page()), ("Text", text_page()),
-                 ("Virtual list", list_page()))
-        nav = Column(Text("VGForma UI", variant="heading"), Text("Gallery", variant="caption"), gap=1)
-        group = QButtonGroup(self)
-        for i, (name, page) in enumerate(pages):
-            self.stack.addWidget(page if name == "Virtual list" else _scroll(page))
-            b = Button(name, variant="ghost")
-            set_props(b, vgf_nav="true")
-            b.setCheckable(True)
-            b.setChecked(i == 0)
-            group.addButton(b, i)
-            nav.add(b)
-        group.idClicked.connect(self.stack.setCurrentIndex)
-        nav.add(Spacer())
+        nav = self.navigation = NavigationView(title="VGForma UI")
+        self.stack = nav.stack
+        nav.add_section("Controls")
+        for name, icon, page in (
+            ("Appearance", "palette", self._appearance()), ("Icons", "grid", icons_page()),
+            ("Buttons", "button", buttons_page()), ("Inputs", "input", inputs_page()),
+            ("Switches", "switch", switches_page(theme)), ("Sliders", "sliders", sliders_page()),
+            ("Text", "text", text_page()),
+        ):
+            nav.add_page(name.lower(), name, _scroll(page), icon=icon)
+        nav.add_section("Data")
+        nav.add_page("list", "Virtual list", list_page(), icon="list")
 
         self._sidebar_preset = ComboBox("Theme preset", [p.title() for p in PRESETS])
         self._sidebar_mode = ComboBox("Colour mode", ["System", "Light", "Dark"])
@@ -220,15 +254,9 @@ class GalleryWindow(QMainWindow):
             combo.currentIndexChanged.connect(self._select_mode)
         theme.theme_changed.connect(self._sync_selectors)
         self._sync_selectors()
-        nav.add(Text("Theme", variant="caption"))
-        nav.add(self._sidebar_preset)
-        nav.add(Text("Mode", variant="caption"))
-        nav.add(self._sidebar_mode)
-        nav.setFixedWidth(200)
-
-        body = Row(nav, gap=6)
-        body.add(self.stack, 1)
-        self.setCentralWidget(Page(body))
+        nav.add_footer(Column(Text("Theme", variant="caption"), self._sidebar_preset,
+                              Text("Mode", variant="caption"), self._sidebar_mode, gap=1))
+        self.setCentralWidget(Page(nav))
         self.resize(1100, 720)
         theme.theme_changed.connect(self._update_frame)
         self._update_frame()

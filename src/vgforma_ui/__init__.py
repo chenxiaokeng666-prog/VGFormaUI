@@ -9,6 +9,8 @@ from vgforma_ui.components.accent_picker import AccentPicker
 from vgforma_ui.components.button import Button
 from vgforma_ui.components.card import Card, FormField
 from vgforma_ui.components.combo_box import ComboBox
+from vgforma_ui.components.icons import ICONS, Icon, IconButton, themed_icon
+from vgforma_ui.components.navigation import NavigationView
 from vgforma_ui.components.settings import SettingsExpander
 from vgforma_ui.components.slider import Slider
 from vgforma_ui.components.switch import Switch
@@ -26,6 +28,7 @@ __version__ = "0.0.1"
 
 __all__ = [
     "ACCENTS",
+    "ICONS",
     "PRESETS",
     "AccentPicker",
     "Button",
@@ -34,10 +37,13 @@ __all__ = [
     "ComboBox",
     "FormField",
     "Gap",
+    "Icon",
+    "IconButton",
     "LazyListModel",
     "ListItem",
     "ListItemDelegate",
     "ListProvider",
+    "NavigationView",
     "Page",
     "Row",
     "Separator",
@@ -56,4 +62,5 @@ __all__ = [
     "current_theme",
     "on_theme_changed",
     "set_window_mica",
+    "themed_icon",
 ]

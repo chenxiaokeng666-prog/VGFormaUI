@@ -13,6 +13,9 @@ Read the [root instructions](../../../AGENTS.md) and follow the component comple
 2. Use `set_props` and `themed` from `components/_base.py`. Use `vgf` for the kind and
    `vgf_` prefixes for new custom properties. Read the theme skill for style changes.
    Use Qt logical units, font metrics and device-aware icons. Keep focus and hover geometry stable.
+   Reuse `ICONS` and `themed_icon` for named vectors. Bind shared commands to QAction
+   and change checked or disabled state on that action. Preserve host ownership. Use
+   NavigationView route keys independently of display labels and keep compact routes accessible.
 3. Define the difference between programmatic synchronization and user edits. A slider
    preview can update continuously while expensive work uses `value_committed`. For pickers,
    test selection, cancellation, focus return and duplicate signal prevention.

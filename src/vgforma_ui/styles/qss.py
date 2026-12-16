@@ -92,6 +92,15 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
     out.append(_rule(f"{disclosure}:focus", border_color=c["focus"]))
     out.append(_rule(f"{disclosure}:disabled", color=c["disabled_text"]))
 
+    icon_button = 'QToolButton[vgf="icon-button"]'
+    out.append(_rule(icon_button, background="transparent", border=f"{ring}px solid transparent",
+                     border_radius=f"{t.radius()}px", padding=0))
+    out.append(_rule(f"{icon_button}:hover", background_color=c["elevated"]))
+    out.append(_rule(f"{icon_button}:pressed", background_color=c["selection"]))
+    out.append(_rule(f"{icon_button}:checked", background_color=c["selection"], border_color=c["accent"]))
+    out.append(_rule(f"{icon_button}:focus", border_color=c["focus"]))
+    out.append(_rule(f"{icon_button}:disabled", background_color=c["disabled_bg"]))
+
     # Buttons
     out.append(_rule('QPushButton[vgf="button"]', border_radius=f"{t.radius('md')}px",
                      font_weight=600, border=f"{bw}px solid transparent"))
@@ -125,7 +134,19 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
     out.append(_rule('QListView[vgf="options"]', background_color=c["surface"], color=c["text"],
                      border=f"{bw}px solid {c['border']}", border_radius=f"{t.radius('lg')}px",
                      padding=f"{t.space(1)}px 0px", font_size=f"{t.font_size()}px", outline=0))
+    route = 'QToolButton[vgf="route"]'
+    out.append(_rule('QScrollArea[vgf="navigation-scroll"]', background="transparent", border="none"))
+    out.append(_rule(route, background="transparent", color=c["text"], font_size=f"{t.font_size()}px",
+                     padding=f"0px {t.space(1)}px", border=f"{ring}px solid transparent",
+                     border_radius=f"{t.radius()}px"))
+    out.append(_rule(f"{route}:hover", background_color=c["elevated"]))
+    out.append(_rule(f"{route}:checked", background_color=c["selection"], color=c["selection_text"],
+                     border_color=c["control_border"]))
+    out.append(_rule(f"{route}:focus", border_color=c["focus"]))
     if t.control_style == "subtle":
+        out.append(_rule(route, border_radius=f"{t.radius('sm')}px", font_weight=400))
+        out.append(_rule(f"{route}:checked", border_color="transparent", border_left_color=c["accent"]))
+        out.append(_rule(f"{route}:focus", border_color=c["focus"]))
         nav = 'QPushButton[vgf="button"][vgf_nav="true"]'
         out.append(_rule(nav, text_align="left", font_weight=400, border_left_width=f"{ring}px"))
         out.append(_rule(f"{nav}:checked", border_left_color=c["accent"]))
