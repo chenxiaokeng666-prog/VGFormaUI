@@ -76,6 +76,7 @@ class ThemeSnapshot:
     reduced_motion: bool = False
     font_family: str = ""
     extra: Mapping[str, object] = field(default_factory=lambda: MappingProxyType({}))
+    control_style: str = "standard"
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "colors", MappingProxyType(dict(self.colors)))

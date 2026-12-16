@@ -26,7 +26,7 @@ MAX_EXTENDS_DEPTH = 8
 PRESETS: tuple[str, ...] = ("minimal", "enterprise", "mist")
 
 _SLUG = re.compile(r"^[a-z][a-z0-9-]{0,47}$")
-_TOP_KEYS = {"schema_version", "id", "name", "extends", "modes", "metrics"}
+_TOP_KEYS = {"schema_version", "id", "name", "extends", "modes", "metrics", "control_style"}
 _MODES: tuple[Mode, ...] = ("light", "dark")
 
 
@@ -76,6 +76,9 @@ def validate_document(doc: object) -> None:
         raise ThemeError("name must be a string", "$.name")
     if "extends" in doc and (not isinstance(doc["extends"], str) or not _SLUG.match(doc["extends"])):
         raise ThemeError("extends must be a theme id", "$.extends")
+
+    if doc.get("control_style", "standard") not in ("standard", "subtle"):
+        raise ThemeError("expected standard or subtle", "$.control_style")
 
     modes = doc.get("modes", {})
     if not isinstance(modes, dict):
@@ -169,10 +172,24 @@ def resolve(
     overrides: Mapping[str, object] | None = None,
 ) -> tuple[dict[str, str], dict[str, dict[str, int]]]:
     """Merge a document with its ancestors for one mode. Returns (colours, metrics), both complete."""
+    colors, metrics, _ = resolve_with_style(doc, mode, loader=loader, overrides=overrides)
+    return colors, metrics
+
+
+def resolve_with_style(
+    doc: Mapping[str, Any],
+    mode: Mode,
+    *,
+    loader: Loader = load_preset,
+    overrides: Mapping[str, object] | None = None,
+) -> tuple[dict[str, str], dict[str, dict[str, int]], str]:
+    """Resolve all three parts in one inheritance walk."""
     validate_document(doc)
+    style = "standard"
     raw_colors: dict[str, str] = {}
     metrics: dict[str, dict[str, int]] = {g: {} for g in METRIC_KEYS}
     for layer in reversed(_chain(doc, loader)):
+        style = layer.get("control_style", style)
         raw_colors.update(layer.get("modes", {}).get(mode, {}).get("color", {}))
         for group, values in layer.get("metrics", {}).items():
             metrics[group].update(values)
@@ -189,7 +206,7 @@ def resolve(
         for key in keys:
             if key not in metrics[group]:
                 raise ThemeError("required metric is missing", f"$.metrics.{group}.{key}")
-    return colors, metrics
+    return colors, metrics, style
 
 
 def validate_overrides(overrides: Mapping[str, object]) -> None:

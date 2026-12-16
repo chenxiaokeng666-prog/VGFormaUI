@@ -32,17 +32,25 @@
 - [ ] **Open gate:** test on Python 3.11–3.13, or narrow `requires-python`
 - [ ] **Open:** check by hand at 150% / 200% scaling and with a screen reader (Narrator)
 
+## Implemented since M0 (unreleased)
+
+- Switch, Slider, ComboBox, SettingsExpander and AccentPicker, including reduced motion
+  for animated controls and paired light/dark accents.
+- Mist preset, inherited control styling, synchronized gallery selectors and Appearance preview.
+- Optional Windows 11 Mica request for the native frame. Full client transparency remains open.
+- Proxy-aware list selection and activation, initial theme notification and host QSS reapplication.
+
 ## Milestone A: what VGLense needs first
 
-Order follows the screens VGLense has today, not the spec's phase letters.
+See [the component study](COMPONENT_STUDY.md) for dependencies and acceptance checks.
 
 1. **Icon system**: choose and record an icon set's licence first (for example Lucide, ISC). Then `Icon`, `IconButton`
-2. **Choice controls**: Checkbox, Switch, Radio, ComboBox, Slider
+2. **Choice controls**: Checkbox and RadioGroup
 3. **Inputs**: SearchInput (debounced), PasswordInput, TextArea, NumberInput
 4. **Feedback**: ProgressBar, Spinner, Badge, Alert, Toast, EmptyState, **LoadingOverlay** (missing from the spec; VGLense's `busy.py`)
 5. **Overlays**: Dialog, ConfirmDialog (including typed confirmation for risky actions), Tooltip, Menu, ContextMenu
 6. **Navigation and shell**: Tabs, NavigationSidebar, Toolbar, StatusBar, MainWindow, styled ScrollArea
-7. **Settings**: SettingsRow, SettingsSection (spec phase D; VGLense uses them now)
+7. **Settings**: SettingsRow and SettingsSection composed with existing Card and SettingsExpander
 8. **Data**: async provider with cancellation (F-08), then **VirtualGrid** for thumbnails, Table
 
 Each component is finished to the definition of done in AGENTS.md before the next one starts.

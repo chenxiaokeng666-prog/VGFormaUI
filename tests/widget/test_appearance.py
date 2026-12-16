@@ -100,3 +100,57 @@ def test_popup_theme_and_destruction_cycles(qapp):
         combo.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     manager.set_preset("minimal")
+
+
+def test_inherited_control_style(qapp):
+    from vgforma_ui import ThemeError
+
+    manager = ThemeManager.install(qapp, preset="mist", mode="light")
+    sheet = qapp.styleSheet()
+    assert "vgf_nav" in sheet
+    custom = {"schema_version": 1, "id": "brand", "extends": "mist"}
+    manager.load_theme(custom)
+    assert manager.theme_id == "brand" and qapp.styleSheet() == sheet
+    manager.load_theme(dict(custom, control_style="standard"))
+    assert "vgf_nav" not in qapp.styleSheet()
+    manager.load_theme(dict(custom, extends="minimal", control_style="subtle"))
+    assert "vgf_nav" in qapp.styleSheet()
+    before = manager.snapshot
+    with pytest.raises(ThemeError) as error:
+        manager.load_theme(dict(custom, control_style=True))
+    assert error.value.path == "$.control_style" and manager.snapshot is before
+
+
+@pytest.mark.parametrize("preset", PRESETS)
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_combo_frame_uses_control_edge(qapp, qtbot, mode, preset):
+    from vgforma_ui.theme.colors import contrast_ratio
+
+    t = ThemeManager.install(qapp, preset=preset, mode=mode).snapshot
+    combo = ComboBox("Mode", ["One"])
+    qtbot.addWidget(combo)
+    combo.resize(200, t.control_height())
+    image = combo.grab().toImage()
+    edge = image.pixelColor(0, image.height() // 2).name()
+    assert edge == t.color("control_border").lower()
+    assert contrast_ratio(edge, t.color("surface")) >= 3
+
+
+def test_external_theme_changes_sync_gallery(qapp, qtbot, monkeypatch):
+    manager = ThemeManager.install(qapp, mode="light")
+    window = GalleryWindow(manager)
+    qtbot.addWidget(window)
+    events = []
+    manager.theme_changed.connect(events.append)
+    manager.set_mode("dark")
+    selectors = (window._mode, window._sidebar_mode)
+    assert all(c.currentText() == "Dark" for c in selectors)
+    manager.load_theme({"id": "brand", "extends": "mist", "schema_version": 1})
+    assert all(c.currentIndex() == -1 for c in (window._preset, window._sidebar_preset))
+    monkeypatch.setattr(manager, "_effective_mode", lambda mode: "light")
+    manager.set_mode("system")
+    assert all(c.currentText() == "System (Light)" for c in selectors)
+    monkeypatch.setattr(manager, "_effective_mode", lambda mode: "dark")
+    manager._on_system_scheme()
+    assert all(c.currentText() == "System (Dark)" for c in selectors)
+    assert manager.mode_setting == "system" and len(events) == 4

@@ -21,7 +21,7 @@ from PySide6.QtWidgets import QApplication
 
 from vgforma_ui.styles.qss import build_stylesheet
 from vgforma_ui.theme.accents import ACCENTS, accent_colors
-from vgforma_ui.theme.schema import load_preset, resolve, validate_document, validate_overrides
+from vgforma_ui.theme.schema import load_preset, resolve, resolve_with_style, validate_document, validate_overrides
 from vgforma_ui.theme.tokens import Mode, ModeSetting, ThemeSnapshot
 
 BEGIN = "/* vgforma-ui:begin */"
@@ -215,9 +215,9 @@ class ThemeManager(QObject):
         if new_accent:
             for key, value in accent_colors(new_accent, effective).items():
                 resolved_overrides[f"color.{key}"] = value
-        colors, metrics = resolve(new_doc, effective, overrides=resolved_overrides)
+        colors, metrics, style = resolve_with_style(new_doc, effective, overrides=resolved_overrides)
         snapshot = ThemeSnapshot(str(new_doc["id"]), effective, colors, metrics,
-                                 revision=self._revision + 1, reduced_motion=new_reduced)
+                                 revision=self._revision + 1, reduced_motion=new_reduced, control_style=style)
         sheet = build_stylesheet(snapshot)
 
         self._document, self._mode, self._overrides, self._reduced_motion = new_doc, new_mode, new_over, new_reduced

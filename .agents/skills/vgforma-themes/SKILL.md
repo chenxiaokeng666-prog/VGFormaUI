@@ -11,6 +11,9 @@ Read [AGENTS.md](../../../AGENTS.md). Work under `src/vgforma_ui/`.
   `styles/qss.py` together. Preserve existing theme documents or document a migration.
   Resolve and validate before publishing. During first-install callbacks `current_theme()`
   must agree with the emitted snapshot. Invalid changes leave the last valid theme active.
+- Select control styling through the inherited `ThemeSnapshot.control_style` field. A child
+  theme keeps its own ID. For selectors, distinguish `mode_setting` from the resolved snapshot
+  mode and block feedback signals when reflecting externally initiated changes.
 - Preserve host QSS and the single marked library block. After a host replaces its sheet,
   `reapply_stylesheet()` restores scoped rules without changing the theme revision.
 - Keep paired accent values in `theme/accents.py`. Test contrast across presets and modes,

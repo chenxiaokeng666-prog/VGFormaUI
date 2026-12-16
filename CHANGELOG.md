@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Inherit control styling through theme documents, align ComboBox frames with TextInput
+  and synchronize both gallery selectors with external theme changes and system appearance.
+
 - Add SettingsExpander with keyboard focus restoration, reversible animation and reduced motion.
 - Add AccentPicker and ThemeManager.set_accent with 16 paired light and dark colours.
   Try both on the gallery Appearance page.

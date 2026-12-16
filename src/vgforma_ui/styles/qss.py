@@ -118,11 +118,14 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
 
     out.append(_rule('QSlider[vgf="slider"]', background="transparent", color=c["muted_text"]))
 
-    # Style the popup only. Qt 6.12 can crash repolishing a QSS-styled combo frame.
+    # Qt/PySide 6.12.1 on Windows: QSS on the combo frame caused an access violation.
+    # To recheck in an isolated process, style the QComboBox frame via QSS, then run
+    # test_appearance.py and test_lifecycle.py together (popup, destruction, theme repolish).
+    # Keep the frame in ComboBox.paintEvent and style only the popup here.
     out.append(_rule('QListView[vgf="options"]', background_color=c["surface"], color=c["text"],
                      border=f"{bw}px solid {c['border']}", border_radius=f"{t.radius('lg')}px",
                      padding=f"{t.space(1)}px 0px", font_size=f"{t.font_size()}px", outline=0))
-    if t.theme_id == "mist":
+    if t.control_style == "subtle":
         nav = 'QPushButton[vgf="button"][vgf_nav="true"]'
         out.append(_rule(nav, text_align="left", font_weight=400, border_left_width=f"{ring}px"))
         out.append(_rule(f"{nav}:checked", border_left_color=c["accent"]))

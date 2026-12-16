@@ -106,11 +106,11 @@ class ComboBox(QComboBox):
         if not self.isEnabled():
             fill = "disabled_bg"
         stroke = t.border("emphasis" if focus else "standard")
-        painter.setPen(QPen(to_qcolor(t.color("focus" if focus else "border")), stroke))
+        painter.setPen(QPen(to_qcolor(t.color("focus" if focus else "control_border")), stroke))
         painter.setBrush(to_qcolor(t.color(fill)))
         inset = stroke / 2
         rect = QRectF(self.rect()).adjusted(inset, inset, -inset, -inset)
-        painter.drawRoundedRect(rect, t.radius("sm"), t.radius("sm"))
+        painter.drawRoundedRect(rect, t.radius("md"), t.radius("md"))
         color = t.color("text" if self.isEnabled() else "disabled_text")
         space = t.space(3)
         arrow = t.control_height()

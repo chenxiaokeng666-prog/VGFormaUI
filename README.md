@@ -17,6 +17,10 @@ A component library for Python desktop applications, built on PySide6 (Qt 6).
 
 ## Appearance (unreleased)
 
+The optional JSON field `control_style` accepts `"standard"` (the default) and `"subtle"`
+(the navigation and secondary button treatment used by Mist). A child inherits its parent's
+choice unless it specifies its own. The gallery shows the resolved mode in System mode.
+
 The gallery starts on Appearance using the Mist preset. The library default remains Minimal.
 Use the public ComboBox for themed single selection with standard Qt item data and signals.
 

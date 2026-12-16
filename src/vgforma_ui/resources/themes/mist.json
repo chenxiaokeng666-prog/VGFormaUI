@@ -3,6 +3,7 @@
   "id": "mist",
   "name": "Mist",
   "extends": "minimal",
+  "control_style": "subtle",
   "modes": {
     "light": {
       "color": {

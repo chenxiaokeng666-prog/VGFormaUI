@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sys
 
+from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import QApplication, QButtonGroup, QMainWindow, QScrollArea, QStackedWidget, QWidget
 
 from vgforma_ui import (
@@ -211,23 +212,18 @@ class GalleryWindow(QMainWindow):
         group.idClicked.connect(self.stack.setCurrentIndex)
         nav.add(Spacer())
 
-        preset = ComboBox("Theme preset")
-        preset.addItems([p.title() for p in PRESETS])
-        preset.setCurrentText(theme.theme_id.title())
-        preset.currentIndexChanged.connect(lambda i: self._theme.set_preset(PRESETS[i]))
-        mode = ComboBox("Colour mode")
-        modes = ("system", "light", "dark")
-        mode.addItems([m.title() for m in modes])
-        mode.setCurrentText(theme.mode_setting.title())
-        mode.currentIndexChanged.connect(lambda i: self._theme.set_mode(modes[i]))
-        self._preset.currentIndexChanged.connect(preset.setCurrentIndex)
-        preset.currentIndexChanged.connect(self._preset.setCurrentIndex)
-        self._mode.currentIndexChanged.connect(mode.setCurrentIndex)
-        mode.currentIndexChanged.connect(self._mode.setCurrentIndex)
+        self._sidebar_preset = ComboBox("Theme preset", [p.title() for p in PRESETS])
+        self._sidebar_mode = ComboBox("Colour mode", ["System", "Light", "Dark"])
+        for combo in (self._preset, self._sidebar_preset):
+            combo.currentIndexChanged.connect(self._select_preset)
+        for combo in (self._mode, self._sidebar_mode):
+            combo.currentIndexChanged.connect(self._select_mode)
+        theme.theme_changed.connect(self._sync_selectors)
+        self._sync_selectors()
         nav.add(Text("Theme", variant="caption"))
-        nav.add(preset)
+        nav.add(self._sidebar_preset)
         nav.add(Text("Mode", variant="caption"))
-        nav.add(mode)
+        nav.add(self._sidebar_mode)
         nav.setFixedWidth(200)
 
         body = Row(nav, gap=6)
@@ -236,6 +232,26 @@ class GalleryWindow(QMainWindow):
         self.resize(1100, 720)
         theme.theme_changed.connect(self._update_frame)
         self._update_frame()
+
+    def _select_preset(self, index: int) -> None:
+        if index >= 0:
+            self._theme.set_preset(PRESETS[index])
+
+    def _select_mode(self, index: int) -> None:
+        if index >= 0:
+            self._theme.set_mode(("system", "light", "dark")[index])
+
+    def _sync_selectors(self) -> None:
+        theme = self._theme
+        for combo in (self._preset, self._sidebar_preset):
+            with QSignalBlocker(combo):
+                combo.setPlaceholderText(theme.theme_id)
+                combo.setCurrentIndex(combo.findText(theme.theme_id.title()))
+        for combo in (self._mode, self._sidebar_mode):
+            with QSignalBlocker(combo):
+                combo.setItemText(0, f"System ({theme.snapshot.mode.title()})" if theme.mode_setting == "system"
+                                  else "System")
+                combo.setCurrentIndex(("system", "light", "dark").index(theme.mode_setting))
 
     def _update_frame(self) -> None:
         ok = set_window_mica(self, self._mica.isChecked(), dark=self._theme.snapshot.is_dark)
@@ -257,9 +273,7 @@ class GalleryWindow(QMainWindow):
 
     def _appearance(self) -> QWidget:
         self._preset = ComboBox("Design preset", [p.title() for p in PRESETS])
-        self._preset.setCurrentText(self._theme.theme_id.title())
         self._mode = ComboBox("Appearance mode", ["System", "Light", "Dark"])
-        self._mode.setCurrentText(self._theme.mode_setting.title())
         self._mica = Switch("Mica", checked=True)
         self._frame_status = Text("", variant="muted")
         self._mica.clicked.connect(self._update_frame)
