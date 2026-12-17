@@ -3,11 +3,11 @@
 Issue: 2.11 · Status: built (internal) · Spec written at commit: 84006c8
 
 ## Purpose
-One floating surface for everything that opens next to a control: Menu, ContextMenu, the ComboBox popup,
-Flyout, AutoSuggestBox and CommandBar overflow. It owns placement, the themed frame and shadow, dismissal and
-focus return, so those components don't each solve them again.
+One floating surface for custom content that opens next to a control: Flyout, AutoSuggestBox and similar. It owns
+placement, the themed frame and shadow, dismissal and focus return. Components with a native Qt popup (Menu on
+`QMenu`, ComboBox) keep that popup and share only `paint_surface`.
 
-Internal (`components/_popup.py`, not exported) until Menu has proved the API. Apps should not use it directly.
+Internal (`components/_popup.py`, not exported) until Flyout has proved the API. Apps should not use it directly.
 Tooltip is not a PopupSurface (it never takes input) but shares its placement function.
 
 ## Qt base
@@ -63,11 +63,11 @@ None in this version. Fade-in comes with Menu and must respect reduced motion.
 Size follows the content's size hint, limited to the work area. Direction follows the anchor.
 
 ## Gallery page
-None while internal. It is first shown through Menu.
+None while internal.
 
 ## Tests
 Placement below, above, right-to-left and clamped; Escape; focus return; anchor deleted while open; token
 overrides; theme change while open.
 
 ## Open questions
-None. Scrolling for content taller than the screen is left to Menu.
+None. Scrolling for content taller than the screen is left to the content.

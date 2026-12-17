@@ -26,6 +26,7 @@ from vgforma_ui import (
     Icon,
     IconButton,
     LoadingOverlay,
+    Menu,
     NavigationView,
     Page,
     ProgressBar,
@@ -337,6 +338,36 @@ def icons_page() -> QWidget:
                   Card(status, Row(toggle, add, disabled, preview, Spacer()), header=tr("Actions")), Spacer(), gap=3)
 
 
+def menus_page() -> QWidget:
+    status = Text(tr("No command chosen yet."), variant="muted")
+
+    def build(owner: QWidget) -> Menu:
+        menu = Menu(parent=owner)
+        menu.add_item(tr("Open"), icon="folder-open", shortcut="Ctrl+O")
+        menu.add_item(tr("Rename"), icon="edit", shortcut="F2")
+        menu.add_item(tr("Copy path"), icon="copy")
+        sort = menu.add_submenu(tr("Sort by"), icon="sort")
+        for label in (tr("Name"), tr("Date"), tr("Size")):
+            sort.add_item(label)
+        menu.addSeparator()
+        menu.add_item(tr("Show hidden files"), checkable=True, checked=True)
+        menu.add_item(tr("Delete"), icon="delete", enabled=False)
+        menu.triggered.connect(lambda action: status.setText(tr("Chosen: {}").format(action.text())))
+        return menu
+
+    button = Button(tr("File actions"), variant="secondary")
+    button.clicked.connect(
+        lambda: button._menu.popup(button.mapToGlobal(button.rect().bottomLeft())),
+    )
+    button._menu = build(button)
+    area = Card(Text(tr("Right-click the button below, or focus it and press Shift+F10.")), header=tr("Context menu"))
+    target = Button(tr("Photo 0142.jpg"), variant="outline")
+    build(target).attach_to(target)
+    area.add(Row(target, Spacer()))
+    return Column(Text(tr("Menus"), variant="title"), Card(Row(button, Spacer()), header=tr("Dropdown")),
+                  area, status, Spacer(), gap=3)
+
+
 class GalleryWindow(QMainWindow):
     def __init__(self, theme: ThemeManager) -> None:
         super().__init__()
@@ -351,7 +382,7 @@ class GalleryWindow(QMainWindow):
             ("Buttons", "button", buttons_page()), ("Inputs", "input", inputs_page()),
             ("Switches", "switch", switches_page(theme)), ("Sliders", "sliders", sliders_page()),
             ("Choices", "success", choices_page()), ("Progress", "clock", progress_page()),
-            ("Text", "text", text_page()),
+            ("Text", "text", text_page()), ("Menus", "more", menus_page()),
         ):
             nav.add_page(name.lower(), tr(name), _scroll(page), icon=icon)
         nav.add_section(tr("Data"))

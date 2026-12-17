@@ -39,6 +39,7 @@ verified it (read, test, render). Don't reuse or renumber IDs.
 | 1.18 | ComboBox loses hover feedback when a theme sets a custom input or combo background: hover is set equal to the background. Verified by reading | `theme/controls.py` (combo_box block in `resolve_controls`) | P2 | Done. Hover is derived from the themed background and text colour; an explicit `hover` wins | Step 1 working tree over 84006c8 |
 | 1.19 | RadioGroup heading weight is a literal `600` in the stylesheet, and `title_margin` borrows the base font size instead of a spacing token. Verified by reading | `styles/qss.py` (radio-group title rule), `theme/controls.py` | P3 | Done. `title_weight` is a token. `title_margin` stays tied to the text size on purpose: it makes room for the title line | Step 1 working tree over 84006c8 |
 | 1.20 | A Button variant with a custom `foreground` lost it on hover and press, and one with a custom `background` kept the preset's border colour in those states | `theme/controls.py` (`_resolve_button`) | P2 | Done. Tests in `tests/widget/test_base_control_tokens.py` | Step 1 working tree over 84006c8 |
+| 1.21 | A Tooltip closed when any window in the app deactivated, for example when an unrelated menu closed | `components/tooltip.py` | P2 | Done. Only the owner's window dismisses it; test `test_another_window_deactivating_leaves_a_tooltip_open` | Menu working tree over 97b2d51 |
 
 ## 2. Foundation (flexibility and architecture)
 
@@ -96,7 +97,7 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 4.18 | TeachingTip (pointer bubble for onboarding) | Feedback | P3 | Open |
 | 4.19 | ContentDialog | Dialogs | P1 | Open |
 | 4.20 | ConfirmDialog, including typed confirmation for risky actions | Dialogs | P1 | Open |
-| 4.21 | Menu / ContextMenu (icons, shortcuts, checkable items, submenus) | Dialogs | P1 | Open |
+| 4.21 | Menu / ContextMenu (icons, shortcuts, checkable items, submenus) | Dialogs | P1 | Partial. `Menu` built and tested, with a gallery page; spec in docs/specs/menu.md. Left: manual Narrator pass, 150% / 200% scaling, and submenu placement by hand on a real screen |
 | 4.22 | Flyout / Popover | Dialogs | P2 | Open |
 | 4.23 | Drawer / side sheet | Dialogs | P3 | Open |
 | 4.24 | SegmentedControl / Tabs with underline | Shell | P1 | Open |

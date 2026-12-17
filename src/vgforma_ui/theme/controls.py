@@ -124,6 +124,11 @@ CONTROL_COLORS = {
     },
     "accent_picker": {"focus": "text"},
     "popup": {"background": "surface", "border": "border", "shadow": "text"},
+    "menu": {
+        "background": "surface", "border": "border", "shadow": "text", "foreground": "text", "icon": "text",
+        "shortcut": "muted_text", "hover": "selection", "hover_foreground": "selection_text",
+        "check": "text", "disabled_foreground": "disabled_text", "separator": "border",
+    },
     "input": {
         "background": "surface", "foreground": "text", "border": "control_border", "hover_border": "muted_text",
         "focus": "focus", "error": "danger", "placeholder": "muted_text", "read_only_background": "canvas",
@@ -223,6 +228,13 @@ CONTROL_METRICS = {
         "radius": ("radius", "lg"), "border_width": ("border", "standard"), "padding": ("spacing", "1"),
         "anchor_gap": ("spacing", "1"), "shadow_size": ("spacing", "3"),
     },
+    "menu": {
+        "radius": ("radius", "lg"), "border_width": ("border", "standard"), "padding": ("spacing", "1"),
+        "shadow_size": ("spacing", "3"), "item_radius": ("radius", "sm"), "item_height": ("control_height", "md"),
+        "item_padding": ("spacing", "3"), "gap": ("spacing", "2"), "icon_size": ("font_size", "lg"),
+        "font_size": ("font_size", "base"), "separator_space": ("spacing", "2"),
+        "separator_width": Fixed(1, "border"),
+    },
     "input": {
         "radius": ("radius", "md"), "padding": ("spacing", "3"), "font_size": ("font_size", "base"),
         "border_width": ("border", "standard"), "focus_width": ("border", "emphasis"),
@@ -266,7 +278,7 @@ CONTROL_METRIC_BOUNDS = {
 ControlKind = Literal[
     "combo_box", "checkbox", "radio_group", "switch", "slider", "progress_bar", "loading_overlay",
     "tooltip", "navigation_view", "icon_button", "settings_expander", "accent_picker", "virtual_list",
-    "text", "separator", "icon", "scrollbar", "input", "card", "popup",
+    "text", "separator", "icon", "scrollbar", "input", "card", "popup", "menu",
 ]
 
 
@@ -455,7 +467,7 @@ def resolve_controls(theme: ThemeSnapshot) -> Mapping[str, ControlTokens]:
                 colors["selected_indicator"] = str(fields["selected_border"])
         if kind == "icon_button":
             colors["background"] = "#00000000"
-        if kind == "popup":
+        if kind in ("popup", "menu"):
             # No semantic role is a shadow colour.
             colors["shadow"] = "#00000050" if theme.is_dark else "#00000024"
         if kind == "settings_expander":

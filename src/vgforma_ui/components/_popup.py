@@ -8,6 +8,7 @@ from shiboken6 import isValid
 
 from vgforma_ui.components._base import set_props, themed
 from vgforma_ui.theme.colors import to_qcolor
+from vgforma_ui.theme.controls import ControlTokens
 from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
@@ -25,6 +26,28 @@ def place_popup(anchor: QRect, size: QSize, work: QRect, gap: int, rtl: bool) ->
 def work_area(point: QPoint, fallback: QWidget) -> QRect:
     screen = QApplication.screenAt(point) or fallback.screen()
     return screen.availableGeometry()
+
+
+def paint_surface(painter: QPainter, outer: QRectF, t: ControlTokens) -> None:
+    """Paint a rounded surface and its shadow. ``outer`` includes the ``shadow_size`` margin on every side."""
+    size, radius = t.metric("shadow_size"), t.metric("radius")
+    surface = outer.adjusted(size, size, -size, -size)
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    shade = to_qcolor(t.color("shadow"))
+    strength = shade.alphaF()
+    for step in range(size, 0, -1):
+        # Quadratic falloff: strongest against the surface, gone at the outer edge.
+        shade.setAlphaF(strength * (1 - (step - 1) / size) ** 2 / 2)
+        painter.setPen(QPen(shade, 1))
+        ring = surface.adjusted(-step + .5, -step + .5, step - .5, step - .5)
+        painter.drawRoundedRect(ring, radius + step, radius + step)
+    width = t.metric("border_width")
+    painter.setPen(QPen(to_qcolor(t.color("border")), width) if width else Qt.PenStyle.NoPen)
+    painter.setBrush(to_qcolor(t.color("background")))
+    painter.drawRoundedRect(surface.adjusted(width / 2, width / 2, -width / 2, -width / 2), radius, radius)
+    painter.restore()
 
 
 class PopupSurface(QWidget):
@@ -97,21 +120,5 @@ class PopupSurface(QWidget):
         self.closed.emit()
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme().control("popup")
-        size, radius = t.metric("shadow_size"), t.metric("radius")
-        surface = QRectF(self.rect()).adjusted(size, size, -size, -size)
         with QPainter(self) as painter:
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            shade = to_qcolor(t.color("shadow"))
-            strength = shade.alphaF()
-            for step in range(size, 0, -1):
-                # Quadratic falloff: strongest against the surface, gone at the outer edge.
-                shade.setAlphaF(strength * (1 - (step - 1) / size) ** 2 / 2)
-                painter.setPen(QPen(shade, 1))
-                ring = surface.adjusted(-step + .5, -step + .5, step - .5, step - .5)
-                painter.drawRoundedRect(ring, radius + step, radius + step)
-            width = t.metric("border_width")
-            painter.setPen(QPen(to_qcolor(t.color("border")), width) if width else Qt.PenStyle.NoPen)
-            painter.setBrush(to_qcolor(t.color("background")))
-            painter.drawRoundedRect(surface.adjusted(width / 2, width / 2, -width / 2, -width / 2), radius, radius)
+            paint_surface(painter, QRectF(self.rect()), current_theme().control("popup"))

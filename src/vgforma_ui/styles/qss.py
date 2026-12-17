@@ -283,6 +283,18 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
                                  border_radius=f"{height // 2}px"))
         out.append(_rule(selector + '[vgf_shape="square"]', border_radius=0))
 
+    # Menus paint their own surface and rows; the rules only give Qt the geometry to lay them out.
+    menu = t.control("menu")
+    edge = menu.metric("shadow_size") + menu.metric("border_width") + menu.metric("padding")
+    pad_x = menu.metric("item_padding")
+    side = pad_x + menu.metric("icon_size") + menu.metric("gap")
+    sel = 'QMenu[vgf="menu"]'
+    out.append(_rule(sel, background="transparent", border="none", padding=f"{edge}px",
+                     font_size=f"{menu.metric('font_size')}px"))
+    out.append(_rule(f"{sel}::item", padding=f"0px {side}px", min_height=f"{menu.metric('item_height')}px"))
+    out.append(_rule(f"{sel}::separator", height=f"{menu.metric('separator_width')}px",
+                     margin=f"{menu.metric('separator_space') // 2}px {pad_x}px"))
+
     # Text input
     field = t.control("input")
     pad = field.metric("padding")

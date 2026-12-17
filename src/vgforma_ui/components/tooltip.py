@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
+from shiboken6 import isValid
 
 from vgforma_ui.components._base import set_props
 from vgforma_ui.components._popup import place_popup, work_area
@@ -112,7 +113,10 @@ class Tooltip(QObject):
                 if kind == QEvent.Type.KeyPress:
                     self.dismiss()
                     return visible
-            if kind in (QEvent.Type.MouseButtonPress, QEvent.Type.WindowDeactivate):
+            if kind == QEvent.Type.MouseButtonPress or (
+                    kind == QEvent.Type.WindowDeactivate
+                    # The owner can already be gone while its windows are being torn down.
+                    and (not isValid(self._owner) or watched is self._owner.window())):
                 self.dismiss()
         if watched is self._owner:
             if kind == QEvent.Type.ToolTip:

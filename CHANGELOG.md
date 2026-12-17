@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `Menu`: a themed `QMenu` with icons, shortcuts, checkable items, submenus and context-menu attachment.
+- Fix Tooltip closing when an unrelated window deactivated.
 - Button, TextInput and Card resolve through `ThemeSnapshot.control()`. Themes can set per-variant Button state
   colours and metrics, input state colours and heights, and Card spacing. Scrollbars have their own tokens.
 - Fix themed Button variants losing a custom foreground on hover, and ComboBox losing hover on a custom background.

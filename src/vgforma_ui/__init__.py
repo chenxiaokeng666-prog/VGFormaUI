@@ -12,6 +12,7 @@ from vgforma_ui.components.choice import Checkbox, RadioGroup
 from vgforma_ui.components.combo_box import ComboBox
 from vgforma_ui.components.icons import ICONS, Icon, IconButton, themed_icon
 from vgforma_ui.components.loading_overlay import LoadingOverlay
+from vgforma_ui.components.menu import Menu
 from vgforma_ui.components.navigation import NavigationView
 from vgforma_ui.components.progress import ProgressBar
 from vgforma_ui.components.settings import SettingsCard, SettingsExpander, SettingsRow
@@ -50,6 +51,7 @@ __all__ = [
     "ListItemDelegate",
     "ListProvider",
     "LoadingOverlay",
+    "Menu",
     "NavigationView",
     "Page",
     "ProgressBar",

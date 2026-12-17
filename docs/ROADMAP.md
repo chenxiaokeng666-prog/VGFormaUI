@@ -123,7 +123,7 @@ flexibility study's acceptance checks pass for all of them.
 
 ### Step 2: VGLense shell
 
-- [ ] Menu / ContextMenu on the shared popup surface (4.21). Build it first; the next items reuse it.
+- [x] Menu / ContextMenu on `QMenu`, sharing the popup surface painting (4.21). Manual Narrator and scaling checks remain.
 - [ ] Themed ComboBox popup on the same surface (3.7).
 - [ ] SegmentedControl / Tabs (4.24), StatusBar (4.25), LinkButton (4.30), Badge and status dot (4.15).
 - [ ] TitleBar with snap layouts and a native fallback (4.26).
