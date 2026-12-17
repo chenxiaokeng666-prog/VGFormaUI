@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add `SettingsSection`: a heading and one card of `SettingsRow`s with hairlines between them. `SettingsRow` gains
+  `icon_style="tile"` and `set_description()`, and row descriptions now use the caption text size.
+- `Switch` gains `state_text=True`, which shows On or Off and keeps the label as the accessible name.
+- `SegmentedControl` gains `equal_widths`.
+- `Button` accepts a named icon (`icon="refresh"`), drawn in the label's colour.
+- Add a full settings screen to the gallery under Examples, built only from library components.
 - Add the `high-contrast` preset. While Windows high contrast is on, `ThemeManager` uses the user's system colours
   and restores the app's theme afterwards; `set_follow_system_contrast(False)` opts out.
 - Fix the progress rail being too close to the fill in themes with strong borders.

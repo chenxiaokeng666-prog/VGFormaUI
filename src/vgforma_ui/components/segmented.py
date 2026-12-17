@@ -39,7 +39,8 @@ class SegmentedControl(QTabBar):
     #: The user selected another item with the mouse or the keyboard.
     item_activated = Signal(str)
 
-    def __init__(self, label: str, parent: QWidget | None = None, *, variant: str = "pill", size: str = "md") -> None:
+    def __init__(self, label: str, parent: QWidget | None = None, *, variant: str = "pill", size: str = "md",
+                 equal_widths: bool = False) -> None:
         if not label.strip():
             raise ValueError("label must not be empty: it is the control's accessible name")
         check_choice("variant", variant, _VARIANTS)
@@ -47,6 +48,7 @@ class SegmentedControl(QTabBar):
         super().__init__(parent)
         self._variant = variant
         self._size = size
+        self._equal_widths = equal_widths
         self._key: str | None = None
         self._adding = False
         self._index = -1
@@ -112,6 +114,14 @@ class SegmentedControl(QTabBar):
             self._size = value
             self._relayout()
 
+    def equal_widths(self) -> bool:
+        return self._equal_widths
+
+    def set_equal_widths(self, equal: bool) -> None:
+        if equal != self._equal_widths:
+            self._equal_widths = equal
+            self._relayout()
+
     def _current_changed(self, index: int) -> None:
         if self._adding:
             return
@@ -163,6 +173,12 @@ class SegmentedControl(QTabBar):
         return font
 
     def tabSizeHint(self, index: int) -> QSize:
+        if not self._equal_widths:
+            return self._natural_size(index)
+        sizes = [self._natural_size(i) for i in range(self.count())]
+        return max(sizes, key=lambda size: size.width())
+
+    def _natural_size(self, index: int) -> QSize:
         t = current_theme().control("segmented_control")
         # Measured in the selected weight, so choosing an item does not move its neighbours.
         width = QFontMetrics(self._font(selected=True)).horizontalAdvance(self.tabText(index)) + 2 * t.metric("padding")

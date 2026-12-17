@@ -12,12 +12,20 @@ from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
 class Switch(QCheckBox):
-    """Labelled two-state preference. Use toggled(bool) for immediate changes."""
+    """Labelled two-state preference. Use toggled(bool) for immediate changes.
 
-    def __init__(self, text: str, parent: QWidget | None = None, *, checked: bool = False) -> None:
+    With ``state_text=True`` the switch shows On or Off beside the track and ``text`` is its accessible name,
+    for rows that already show the setting's title.
+    """
+
+    def __init__(self, text: str, parent: QWidget | None = None, *, checked: bool = False,
+                 state_text: bool = False) -> None:
         if not text.strip():
-            raise ValueError("Switch requires a visible label")
+            raise ValueError("Switch requires a label")
+        self._state_text = state_text
         super().__init__(text, parent)
+        if state_text:
+            self.setAccessibleName(text)
         set_props(self, vgf="switch")
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.setChecked(checked)
@@ -26,6 +34,13 @@ class Switch(QCheckBox):
         self._slide.valueChanged.connect(self._move_thumb)
         self.toggled.connect(self._toggle)
         self._apply_theme(themed(self))
+
+    def _labels(self) -> tuple[str, ...]:
+        """The visible label first, then any other label the width must have room for."""
+        if not self._state_text:
+            return (self.text(),)
+        on, off = self.tr("On"), self.tr("Off")
+        return (on, off) if self.isChecked() else (off, on)
 
     def _move_thumb(self, value: float) -> None:
         self._position = value
@@ -64,7 +79,8 @@ class Switch(QCheckBox):
 
     def sizeHint(self) -> QSize:
         t = current_theme().control("switch")
-        label = self.fontMetrics().size(Qt.TextFlag.TextShowMnemonic, self.text())
+        sizes = [self.fontMetrics().size(Qt.TextFlag.TextShowMnemonic, text) for text in self._labels()]
+        label = max(sizes, key=lambda size: size.width())
         return QSize(label.width() + t.metric("width") + t.metric("gap") + 2 * t.metric("padding"),
                      max(t.metric("height"), label.height() + 2 * t.metric("padding"), round(t.metric("width") * .55)))
 
@@ -112,7 +128,7 @@ class Switch(QCheckBox):
         label = self.rect().adjusted(pad if rtl else offset, 0, -offset if rtl else -pad, 0)
         painter.setPen(to_qcolor(t.color("foreground" if self.isEnabled() else "disabled_foreground")))
         flags = Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeading
-        painter.drawText(label, int(flags) | int(Qt.TextFlag.TextShowMnemonic), self.text())
+        painter.drawText(label, int(flags) | int(Qt.TextFlag.TextShowMnemonic), self._labels()[0])
         if self.hasFocus() and (ring := t.metric("focus_width")):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QPen(to_qcolor(t.color("focus")), ring))

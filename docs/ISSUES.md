@@ -110,13 +110,15 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 4.30 | LinkButton | Shell | P1 | Partial. `LinkButton` on `QPushButton` with safe URL opening, `StatusBar.add_link`, tests and a gallery page; spec in docs/specs/link-button.md. Left: manual Narrator pass and 150% / 200% scaling |
 | 4.31 | CommandPalette (Ctrl+K) | Shell | P3 | Open |
 | 4.32 | Pagination, Stepper | Shell | P3 | Open |
-| 4.33 | Styled ScrollArea (with 3.1) | Layout | P1 | Partial. Built-in views have scoped scrollbars. A public ScrollArea remains open |
+| 4.33 | Styled ScrollArea (with 3.1) | Layout | P1 | Partial. Built-in views have scoped scrollbars. A public ScrollArea remains open; the Settings example has to use a private helper for its tabs |
 | 4.34 | SplitPane that saves its sizes | Layout | P2 | Open |
 | 4.35 | Grid | Layout | P2 | Open |
 | 4.36 | FlowLayout | Layout | P2 | Open |
 | 4.37 | Expander / Accordion (general, beyond settings) | Layout | P2 | Open |
 | 4.38 | Hero surface with a token-driven gradient, and a token-safe accent word in headings | Layout | P2 | Open |
-| 4.39 | SettingsSection | Layout | P2 | Open |
+| 4.39 | SettingsSection | Layout | P2 | Partial. Shipped with icon tiles and proved by the gallery's Settings example. Manual Narrator and 150/200% scaling checks remain |
+| 4.40 | Button: a gap token between the icon and the label. Qt draws them 4 px apart, which looks tight beside VGLense's buttons. Found by the Settings rebuild | Controls | P2 | Open |
+| 4.41 | SettingsExpander: a plain variant, a text disclosure with no card until opened (VGLense's "Advanced"). The rebuild uses the card expander. Found by the Settings rebuild | Layout | P2 | Open |
 
 ## 5. Data and viewing
 

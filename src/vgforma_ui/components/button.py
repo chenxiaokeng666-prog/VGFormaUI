@@ -8,6 +8,7 @@ from PySide6.QtGui import QIcon, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, 
 from PySide6.QtWidgets import QPushButton, QStyle, QStyleOptionButton, QStylePainter, QWidget
 
 from vgforma_ui.components._base import check_choice, repolish, set_props, themed
+from vgforma_ui.components.icons import themed_icon
 from vgforma_ui.styles.qss import TONES, button_ink, button_variants
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.manager import current_theme
@@ -59,7 +60,7 @@ class Button(QPushButton):
         shape: rounded, square or pill.
         appearance: Local radius, horizontal padding and weight overrides.
         size: ``sm``, ``md`` or ``lg`` (minimum heights from the ``control_height`` tokens).
-        icon: Optional QIcon shown before the label.
+        icon: Optional icon shown before the label: a QIcon, or a named icon that takes the label's colour.
 
     ``clicked`` is the normal QPushButton signal. While :meth:`set_loading` is on, the button keeps its size and
     label space, shows a spinner, reports itself busy to assistive technology and ignores mouse and keyboard
@@ -75,11 +76,14 @@ class Button(QPushButton):
         *,
         variant: str = "primary",
         size: str = "md",
-        icon: QIcon | None = None,
+        icon: str | QIcon | None = None,
         tone: str | None = None,
         shape: str = "rounded",
         appearance: ButtonAppearance | None = None,
     ) -> None:
+        self._icon_name = icon if isinstance(icon, str) else None
+        if self._icon_name is not None:
+            themed_icon(self._icon_name)  # raises for an unknown name, before anything is created
         super().__init__(text, parent)
         self._variant = check_choice("variant", variant, button_variants(current_theme()))
         self._tone = check_choice("tone", tone, TONES) if tone is not None else ""
@@ -102,7 +106,7 @@ class Button(QPushButton):
         if self._appearance_sheet:
             self.setStyleSheet(self._appearance_sheet)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        if icon is not None:
+        if isinstance(icon, QIcon):
             self.setIcon(icon)
         self._apply_theme(themed(self))
 
@@ -188,6 +192,8 @@ class Button(QPushButton):
         active = self._variant if self._variant in button_variants(t) else "secondary"
         if set_props(self, variant=active):
             repolish(self)
+        if self._icon_name is not None:
+            self.setIcon(themed_icon(self._icon_name, role=f"button:{active}:{self._tone}:normal"))
         self.setMinimumHeight(t.control(f"button.{active}").metric(f"height_{self._size}"))
         if self._loading:
             if t.motion():

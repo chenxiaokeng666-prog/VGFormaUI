@@ -10,6 +10,7 @@ from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QToolButton, QWidget
 
 from vgforma_ui.components._base import set_props, themed
+from vgforma_ui.styles.qss import button_ink
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.controls import ControlKind
 from vgforma_ui.theme.manager import ThemeManager, current_theme
@@ -139,6 +140,11 @@ def _renderer(path: str, color: str) -> QSvgRenderer:
 
 
 def _role_color(theme: ThemeSnapshot, role: str) -> str:
+    if role.startswith("button:"):  # a Button's label colour, so its named icon matches the text
+        _, variant, tone, state = role.split(":")
+        if state == "disabled":
+            return theme.control(cast(ControlKind, f"button.{variant}")).color("disabled_foreground")
+        return button_ink(theme, variant, tone)
     kind, separator, field = role.partition(".")
     if separator:
         return theme.control(cast(ControlKind, kind)).color(field)
@@ -182,6 +188,8 @@ class _Engine(QIconEngine):
 def themed_icon(name: str, *, role: str = "text", rtl: bool = False) -> QIcon:
     """Return a scalable QIcon for Qt actions and widgets."""
     disabled_role = "icon_button.disabled_icon" if role == "icon_button.icon" else "disabled_text"
+    if role.startswith("button:"):
+        disabled_role = role.rpartition(":")[0] + ":disabled"
     return _make_icon(name, role, rtl=rtl, disabled_role=disabled_role)
 
 

@@ -54,6 +54,7 @@ from vgforma_ui import (
 )
 from vgforma_ui.components._base import mark_scrollbars
 from vgforma_ui.data.provider import ListItem
+from vgforma_ui.gallery.settings_example import settings_example_page
 
 
 def tr(message: str) -> str:
@@ -550,6 +551,8 @@ class GalleryWindow(QMainWindow):
             ("Title bar", "monitor", title_bar_page()),
         ):
             nav.add_page(name.lower(), tr(name), _scroll(page), icon=icon)
+        nav.add_section(tr("Examples"))
+        nav.add_page("settings", tr("Settings"), settings_example_page(), icon="settings")
         nav.add_section(tr("Data"))
         nav.add_page("list", tr("Virtual list"), list_page(), icon="list")
 

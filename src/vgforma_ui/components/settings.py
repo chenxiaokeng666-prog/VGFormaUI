@@ -1,13 +1,13 @@
 """A settings card that clips its contents during a reversible reveal."""
 from __future__ import annotations
 
-from PySide6.QtCore import QEasingCurve, QPointF, Qt, QVariantAnimation, Signal
+from PySide6.QtCore import QEasingCurve, QPointF, QRect, QRectF, Qt, QVariantAnimation, Signal
 from PySide6.QtGui import QHideEvent, QPainter, QPaintEvent, QPen, QResizeEvent
 from PySide6.QtWidgets import QApplication, QFrame, QLayout, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
-from vgforma_ui.components._base import set_props, themed
+from vgforma_ui.components._base import check_choice, set_props, themed
 from vgforma_ui.components.card import Card
-from vgforma_ui.components.icons import Icon
+from vgforma_ui.components.icons import Icon, themed_icon
 from vgforma_ui.components.text import Separator, Text
 from vgforma_ui.layouts.boxes import Column, Row
 from vgforma_ui.theme.colors import to_qcolor
@@ -15,24 +15,85 @@ from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
+class _IconTile(QWidget):
+    """A named icon on a rounded, lightly tinted square."""
+
+    def __init__(self, name: str) -> None:
+        self._icon = themed_icon(name, role="settings_section.tile_icon")
+        super().__init__()
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._apply_theme(themed(self))
+
+    def _apply_theme(self, theme: ThemeSnapshot) -> None:
+        size = theme.control("settings_section").metric("tile_size")
+        self.setFixedSize(size, size)
+        self.update()
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        t = current_theme().control("settings_section")
+        fill = to_qcolor(t.color("tile_background"))
+        fill.setAlphaF(fill.alphaF() * t.metric("tile_opacity") / 100)
+        size = t.metric("tile_icon_size")
+        with QPainter(self) as painter:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(fill)
+            painter.drawRoundedRect(QRectF(self.rect()), t.metric("tile_radius"), t.metric("tile_radius"))
+            box = QRect(0, 0, size, size)
+            box.moveCenter(self.rect().center())
+            self._icon.paint(painter, box)
+
+
 class SettingsRow(Row):
-    """A title, optional description and leading icon with a native trailing widget."""
+    """A title, optional description and leading icon with a native trailing widget.
+
+    ``icon_style="tile"`` draws a named icon on a tinted square.
+    """
 
     def __init__(self, title: str, control: QWidget, parent: QWidget | None = None, *,
-                 description: str = "", icon: str | QWidget | None = None) -> None:
+                 description: str = "", icon: str | QWidget | None = None, icon_style: str = "plain") -> None:
         if not title.strip():
             raise ValueError("SettingsRow requires a title")
+        check_choice("icon_style", icon_style, ("plain", "tile"))
+        if icon_style == "tile" and not isinstance(icon, str):
+            raise ValueError("icon_style='tile' needs a named icon")
+        self._inset = False
+        leading: QWidget | None = None
+        if isinstance(icon, str):
+            leading = _IconTile(icon) if icon_style == "tile" else Icon(icon)
+        elif icon is not None:
+            leading = icon
         super().__init__(parent=parent, gap=3, align="center")
-        if icon is not None:
-            self.add(Icon(icon) if isinstance(icon, str) else icon)
+        if leading is not None:
+            self.add(leading)
         label = Text(title)
         label.setBuddy(control)
-        labels = Column(label, gap=1)
-        if description:
-            labels.add(Text(description, variant="muted"))
-        self.add(labels, 1)
+        self._description = Text(description, variant="caption")
+        self._labels = Column(label, self._description, gap=1)
+        self._description.setVisible(bool(description))
+        self.add(self._labels, 1)
         self.add(control)
         self.control = control
+
+    def description(self) -> str:
+        return self._description.text()
+
+    def set_description(self, text: str) -> None:
+        if text != self._description.text():
+            self._description.setText(text)
+            self._description.setVisible(bool(text))
+
+    def _set_inset(self) -> None:
+        """Take the row padding of a SettingsSection."""
+        self._inset = True
+        self._apply_theme(current_theme())
+
+    def _apply_theme(self, t: ThemeSnapshot) -> None:
+        super()._apply_theme(t)
+        if getattr(self, "_inset", False):
+            tokens = t.control("settings_section")
+            x, y = tokens.metric("row_padding"), tokens.metric("row_padding_vertical")
+            self.layout().setContentsMargins(x, y, x, y)
 
 
 class SettingsCard(Card):
@@ -43,6 +104,94 @@ class SettingsCard(Card):
         row = SettingsRow(title, control, description=description, icon=icon)
         super().__init__(row, parent=parent)
         self.control = control
+
+
+class _SectionBody(QFrame):
+    """Paints the section's surface and the hairlines between its visible rows."""
+
+    def __init__(self, card: bool) -> None:
+        super().__init__()
+        self.card = card
+        self.rows: list[SettingsRow] = []
+        QVBoxLayout(self)
+        self._apply_theme(themed(self))
+
+    def _apply_theme(self, theme: ThemeSnapshot) -> None:
+        border = theme.control("settings_section").metric("border_width") if self.card else 0
+        self.layout().setContentsMargins(border, border, border, border)
+        self.layout().setSpacing(0)
+        self.update()
+
+    def hairlines(self) -> list[QRect]:
+        t = current_theme().control("settings_section")
+        width = t.metric("separator_width")
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        visible = [row for row in self.rows if not row.isHidden()]
+        lines = []
+        for row in visible[1:]:
+            text = row._labels.geometry().translated(row.pos())
+            end = t.metric("row_padding")
+            left, right = (end, text.right() + 1) if rtl else (text.left(), self.width() - end)
+            lines.append(QRect(left, row.y(), max(0, right - left), width))
+        return lines
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        t = current_theme().control("settings_section")
+        with QPainter(self) as painter:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            if self.card:
+                border = t.metric("border_width")
+                half = border / 2
+                painter.setPen(QPen(to_qcolor(t.color("border")), border) if border else Qt.PenStyle.NoPen)
+                painter.setBrush(to_qcolor(t.color("background")))
+                painter.drawRoundedRect(QRectF(self.rect()).adjusted(half, half, -half, -half),
+                                        t.metric("radius"), t.metric("radius"))
+            for line in self.hairlines():
+                painter.fillRect(line, to_qcolor(t.color("separator")))
+
+
+class SettingsSection(QWidget):
+    """A titled group of settings rows on one card, with hairlines between the rows.
+
+    Use ``card=False`` inside another surface, such as a ``SettingsExpander``.
+    """
+
+    def __init__(self, *rows: SettingsRow, title: str = "", card: bool = True, parent: QWidget | None = None) -> None:
+        for row in rows:
+            self._check(row)
+        super().__init__(parent)
+        self._heading = Text(title, variant="heading")
+        self._heading.setVisible(bool(title))
+        self._body = _SectionBody(card)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self._heading)
+        layout.addWidget(self._body)
+        self._apply_theme(themed(self))
+        for row in rows:
+            self.add(row)
+
+    @staticmethod
+    def _check(row: object) -> None:
+        if not isinstance(row, SettingsRow):
+            raise TypeError(f"SettingsSection holds SettingsRow widgets; got {type(row).__name__}")
+
+    def add(self, row: SettingsRow) -> None:
+        self._check(row)
+        self._body.rows.append(row)
+        self._body.layout().addWidget(row)
+        row._set_inset()
+
+    def title(self) -> str:
+        return self._heading.text()
+
+    def set_title(self, text: str) -> None:
+        if text != self._heading.text():
+            self._heading.setText(text)
+            self._heading.setVisible(bool(text))
+
+    def _apply_theme(self, theme: ThemeSnapshot) -> None:
+        self.layout().setSpacing(theme.control("settings_section").metric("heading_gap"))
 
 
 class _Disclosure(QPushButton):

@@ -151,6 +151,10 @@ CONTROL_COLORS = {
         "glyph": "text", "hover": "elevated", "pressed": "border", "close_hover": "danger",
         "close_pressed": "danger_hover",
     },
+    "settings_section": {
+        "background": "surface", "border": "border", "separator": "border",
+        "tile_background": "accent", "tile_icon": "accent",
+    },
     "menu": {
         "background": "surface", "border": "border", "shadow": "text", "foreground": "text", "icon": "text",
         "shortcut": "muted_text", "hover": "selection", "hover_foreground": "selection_text",
@@ -292,6 +296,13 @@ CONTROL_METRICS = {
         "icon_size": ("font_size", "lg"), "font_size": ("font_size", "sm"),
         "padding": ("spacing", "3"), "gap": ("spacing", "2"),
     },
+    "settings_section": {
+        "radius": ("radius", "lg"), "border_width": ("border", "standard"), "separator_width": Fixed(1, "border"),
+        "heading_gap": ("spacing", "2"),
+        "row_padding": ("spacing", "5"), "row_padding_vertical": ("spacing", "3"),
+        "tile_size": ("control_height", "md"), "tile_radius": ("radius", "md"),
+        "tile_icon_size": ("font_size", "lg"), "tile_opacity": Fixed(10, "spacing"),
+    },
     "menu": {
         "radius": ("radius", "lg"), "border_width": ("border", "standard"), "padding": ("spacing", "1"),
         "shadow_size": ("spacing", "3"), "item_radius": ("radius", "sm"), "item_height": ("control_height", "md"),
@@ -341,13 +352,14 @@ CONTROL_METRIC_BOUNDS = {
     ("segmented_control", "selected_weight"): (100, 900),
     ("badge", "font_weight"): (100, 900),
     ("badge", "soft_opacity"): (0, 100),
+    ("settings_section", "tile_opacity"): (0, 100),
 }
 ControlKind = Literal[
     "combo_box", "checkbox", "radio_group", "switch", "slider", "progress_bar", "loading_overlay",
     "tooltip", "navigation_view", "icon_button", "settings_expander", "accent_picker", "virtual_list",
     "text", "separator", "icon", "scrollbar", "input", "card", "popup", "menu",
     "segmented_control", "status_bar", "link_button",
-    "badge", "title_bar",
+    "badge", "title_bar", "settings_section",
 ]
 
 

@@ -131,6 +131,8 @@ flexibility study's acceptance checks pass for all of them.
 - [x] Badge and status dot (4.15). Manual Narrator and scaling checks remain.
 - [x] TitleBar with snap layouts and a native fallback (4.26). Manual checks are listed in ISSUES.
 - [x] Windows high-contrast detection and a high-contrast preset (7.3). Manual checks are listed in ISSUES.
+- [x] SettingsSection (4.39) and the Settings screen rebuild: gallery page "Settings", checked with the Windows
+  renderer in light and dark. Gaps it found are 4.33, 4.40 and 4.41 in ISSUES.
 - [ ] Proposed, owner to confirm: raise the responsive container (2.10) and FlowLayout (4.36) to P1 here,
   for narrow windows and the Settings screen.
 
