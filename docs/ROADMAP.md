@@ -10,7 +10,7 @@
 | Repo | Its own repository, separate from VGLense. No app code in it, and it never imports an app |
 | Code | Written fresh. VGLense's `app/ui/vg_ui` is not copied: it follows QFluentWidgets' names, and this library must not recreate that one |
 | Licence | MIT, copyright Paam Steps. **Private repository** until a decision to publish |
-| Python | 3.14 first, because VGLense runs on it. 3.11–3.13 are claimed in `requires-python` but **not tested yet** |
+| Python | 3.14 is the supported series. Packages declare `>=3.14,<3.15` |
 | Qt | PySide6-Essentials only (6.12 tested). No Addons, WebEngine or GPL-only modules in core |
 | Stylesheet ownership | The manager adds a marked block to the app style sheet and keeps everything else. Rules match only widgets with the `vgf` property. Components never set app-wide styles, palettes or QStyle |
 | Dynamic properties | Never reuse built-in Qt property names (`size`, `font`...): `set_props` refuses them. Use `vgf_` names |
@@ -28,9 +28,36 @@
 - [x] Gallery (`python -m vgforma_ui.gallery`)
 - [x] 61 tests: theme, components, theme switch keeps widget state, 100 create/destroy cycles without leaked listeners
 - [x] Wheel built and installed in a clean venv outside the source tree; gallery rendered from it
-- [ ] **Open gate:** frozen build. A PyInstaller one-folder demo must load the packaged theme files
-- [ ] **Open gate:** test on Python 3.11–3.13, or narrow `requires-python`
 - [ ] **Open:** check by hand at 150% / 200% scaling and with a screen reader (Narrator)
+
+## Phase 0 release gates
+
+- [x] Run the PyInstaller one-folder gallery outside the checkout. All three presets and 24 icons render in both modes.
+- [x] Verify the declared Python 3.14 range and run the source and wheel suites on Python 3.14.
+- [x] Document library state, commit and user-action signal semantics in AGENTS.md.
+- [x] Capture the gallery with the Windows renderer and verify Segoe UI faces at 400, 600 and 700.
+
+See the [Windows verification guide](VERIFICATION.md) to reproduce the checks.
+
+## Phase 1 control polish
+
+- Input tokens and alpha-aware painting for the ComboBox selection frame.
+- Frameless radio group heading, themed scrollbars and rounded VirtualList interaction states.
+- Correct tone hovers, button fallback ink, input size styling and tooltip focus behavior.
+- Progress animation lifecycle outside painting and a minimum visible time for LoadingOverlay.
+
+The [issue list](ISSUES.md) tracks the fixes. Manual Narrator and physical DPI verification remain open.
+
+## Phase 2 component token pilot
+
+- [x] Resolve component tokens for ComboBox, Checkbox, RadioGroup and Switch.
+- [x] Resolve component tokens for Slider, ProgressBar and LoadingOverlay.
+- [x] Resolve component tokens for Tooltip and NavigationView.
+- [x] Resolve component tokens for IconButton, SettingsExpander, AccentPicker and VirtualList.
+- [x] Resolve component tokens for Text, Separator and standalone Icon.
+- [x] Demonstrate isolated overrides in the gallery with the example themes.
+- [ ] Extend coverage to the remaining controls. Then complete tones, shared states,
+  typography, elevation, icons, navigation and the shared popup surface.
 
 ## Implemented since M0 (unreleased)
 
@@ -62,26 +89,102 @@ pre-M1 review. Confirm remaining gaps against the implementation.
 - [ ] Evaluate per-window scopes, responsive layouts, richer typography and shadows after
   measuring the component pilot. Keep arbitrary code and selectors out of theme documents.
 
-## Milestone A: what VGLense needs first
+## Plan from here (agreed 17 December 2026)
 
-See [the component study](COMPONENT_STUDY.md) for dependencies and acceptance checks, and
-[the flexibility study](FLEXIBILITY_STUDY.md) for the extension points (component tokens, recipe registry,
-tones, slots) to build before adding many more components.
+This plan replaces the earlier "Milestone A" list. Work the steps in order. Numbers in brackets are
+IDs in the [issue list](ISSUES.md), which holds the detail and the current status of each item.
+Background reading: [the component study](COMPONENT_STUDY.md) for dependencies and acceptance checks,
+[the flexibility study](FLEXIBILITY_STUDY.md) for extension points, and the dated
+[status review](STATUS_REVIEW.md) (commit `9bfa125`).
 
-1. **Accessible help**: delayed Tooltip on hover and keyboard focus, with Escape dismissal
-2. **Choice controls**: Checkbox and RadioGroup
-3. **Inputs**: SearchInput (debounced), PasswordInput, TextArea, NumberInput
-4. **Feedback**: ProgressBar, Spinner, Badge, Alert, Toast, EmptyState, **LoadingOverlay** (missing from the spec; VGLense's `busy.py`)
-5. **Overlays**: Dialog, ConfirmDialog (including typed confirmation for risky actions), Tooltip, Menu, ContextMenu
-6. **Navigation and shell**: Tabs, Toolbar, StatusBar, MainWindow, styled ScrollArea
-7. **Settings**: SettingsSection using existing SettingsRow, SettingsCard and SettingsExpander
-8. **Data**: async provider with cancellation (F-08), then **VirtualGrid** for thumbnails, Table
+### Step 0: land the current work
 
-Each component is finished to the definition of done in AGENTS.md before the next one starts.
+- [x] Fix LoadingOverlay so `begin()` works straight after `finish()` (1.17), with a regression test.
+- [ ] Run pytest and ruff, then commit in three parts: Phase 0 gates, Phase 1 fixes, component token pilot.
+- [x] Add the [API guidelines](API_GUIDELINES.md), the [component spec template](COMPONENT_SPEC_TEMPLATE.md)
+  and the [design review checklist](DESIGN_REVIEW_CHECKLIST.md).
 
-## Later
+*Done when:* the working tree is clean and every agent starts from the same commit.
 
-- Pilot in a second app (Vaultora), then fix the API where it breaks
-- VGLense switches screen by screen, on a branch, comparing startup time and responsiveness
-- Decide on going public. Only then: docs site, CLI, registry, MCP, a utility compiler if still wanted
-- macOS and Linux runners
+### Step 1: finish the foundation
+
+- [ ] Move Button, TextInput and Card onto resolved component tokens, so there is one token system (2.1).
+- [ ] Scrollbar tokens (2.12), explicit fixed defaults in `theme/controls.py` (2.13), ComboBox hover with a
+  custom background (1.18), RadioGroup heading literals (1.19).
+- [ ] Icon pixmap cache (1.12, 6.1), then grow the icon set to about 80–120 with no reused meanings (6.2, 6.3).
+- [ ] Navigation without the space character (1.13), edge-to-edge rail and animated indicator (3.4).
+- [ ] Shared popup surface with screen clamping, based on Tooltip's positioning (2.11).
+- [ ] Type ramp and elevation tokens (2.5, 2.6), then subtle depth on cards, popups and tooltips (3.2).
+
+*Done when:* every existing control reads only component tokens and a theme can restyle each one; the
+flexibility study's acceptance checks pass for all of them.
+
+### Step 2: VGLense shell
+
+- [ ] Menu / ContextMenu on the shared popup surface (4.21). Build it first; the next items reuse it.
+- [ ] Themed ComboBox popup on the same surface (3.7).
+- [ ] SegmentedControl / Tabs (4.24), StatusBar (4.25), LinkButton (4.30), Badge and status dot (4.15).
+- [ ] TitleBar with snap layouts and a native fallback (4.26).
+- [ ] Windows high-contrast detection and a high-contrast preset (7.3).
+- [ ] Proposed, owner to confirm: raise the responsive container (2.10) and FlowLayout (4.36) to P1 here,
+  for narrow windows and the Settings screen.
+
+*Done when:* VGLense's **Settings** screen is rebuilt in the gallery from library parts only and matches
+today's screenshot, checked with the Windows renderer in light and dark.
+
+### Step 3: feedback, dialogs and inputs
+
+- [ ] InfoBar, Toast, ProgressRing, EmptyState (4.12–4.16).
+- [ ] ContentDialog and ConfirmDialog with typed confirmation for risky actions (4.19, 4.20).
+- [ ] SearchBox (4.1), TextArea (4.3), DropZone (4.9), PasswordInput (4.2), public ScrollArea (4.33).
+- [ ] Hero surface with a token-driven gradient (4.38).
+- [ ] Every library string goes through Qt translation (8.1); Narrator pass on each new component (8.5).
+
+*Done when:* VGLense's **Search** screen is rebuilt from library parts, including the search pill, status
+bar and hero surface.
+
+### Step 4: data and viewing
+
+- [ ] Async ListProvider with cancellation and stale-result IDs (5.1).
+- [ ] VirtualList item templates (5.3).
+- [ ] VirtualGrid with a memory-bounded thumbnail cache (5.2).
+- [ ] ImageViewer (5.5), then CompareViewer (5.6).
+
+*Done when:* a 100k-item thumbnail grid scrolls smoothly, survives fast filter changes and cancels
+cleanly, measured by a benchmark (9.5).
+
+### Step 5: pilots and hardening
+
+- [ ] VGLense switches screen by screen on a branch, comparing startup time and responsiveness (9.7).
+- [ ] Manual 150% / 200% and mixed-DPI checks (9.3), screenshot regression tests on the Windows
+  renderer (9.4), Windows CI (9.6).
+- [ ] Second-app pilot (Vaultora), then fix the API where it breaks (9.8).
+
+### Later: the complete library
+
+The remaining P2 and P3 items in the issue list: more inputs (NumberBox, AutoSuggestBox, date and time
+pickers, file pickers, TagInput, ColorPicker), TabView, CommandPalette, Flyout, Drawer, TeachingTip,
+Grid, SplitPane, Expander, DataGrid, TreeView, FilterBar, charts, Windows integration (accent sync,
+taskbar progress, window state, notifications, tray helper, translucent client area), live language
+change, per-window themes and macOS and Linux runners. Decide on going public before any docs site,
+CLI, registry, MCP server or utility compiler (10.6).
+
+### Suggested split between agents
+
+A proposal for the owner, not a rule. When agents work at the same time, each uses its own git worktree
+and the owner merges one at a time. Only one agent changes `styles/qss.py` and `theme/controls.py` at a
+time.
+
+| Step | Agent A | Agent B | Agent C |
+|---|---|---|---|
+| 1 | Token migration for Button, TextInput and Card; 2.12, 2.13, 1.18, 1.19 | Icon cache and icon set; navigation polish | Popup surface spec, reviews before each commit |
+| 2 | StatusBar, LinkButton, Badge | SegmentedControl / Tabs, TitleBar | Menu on the popup surface; checklist reviews |
+
+### Rules for every step
+
+- One component at a time. Write its spec from the [template](COMPONENT_SPEC_TEMPLATE.md) before coding,
+  and run the [design review checklist](DESIGN_REVIEW_CHECKLIST.md) before marking it Done.
+- Follow the [API guidelines](API_GUIDELINES.md) and the definition of done in AGENTS.md.
+- Commit each finished step, have it reviewed, then update the issue list.
+- Check visuals with the Windows renderer, in light and dark. No layout shift, nothing shown by colour alone,
+  keyboard and screen reader checked.

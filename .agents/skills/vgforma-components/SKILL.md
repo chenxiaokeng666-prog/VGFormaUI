@@ -6,6 +6,8 @@ description: Build or modify VGForma UI PySide6 widgets, layouts, icons, animati
 # Components and interactions
 
 Read the [root instructions](../../../AGENTS.md) and follow the component completion checklist there.
+For a new component, start from `docs/COMPONENT_SPEC_TEMPLATE.md`, follow `docs/API_GUIDELINES.md`, and
+run `docs/DESIGN_REVIEW_CHECKLIST.md` before marking it Done.
 
 1. Inspect the closest control in `src/vgforma_ui/components/`, its tests and its gallery example.
    Establish the native Qt base, public signal semantics, ownership and keyboard behavior.
@@ -28,6 +30,9 @@ Read the [root instructions](../../../AGENTS.md) and follow the component comple
    progress and settle on hide or reduced motion. Check `Switch` and `SettingsExpander`.
    Keep busy states readable without animation. LoadingOverlay is panel-local. Disable only
    wrapped content and keep the overlay visible after Cancel until the caller finishes the job.
+   Tasks that finish before the show delay skip the overlay. A revealed overlay holds the
+   panel until its minimum display time has elapsed, but `finish()` ends the task at once:
+   `is_busy()` is false and the next `begin()` continues on the held overlay.
    Put progress text beside the rail and reserve the same value width for stacked bars.
    Block panel input during the overlay's show delay and stop pending announcements on finish
    or cancellation. Announce meaningful step changes without reading live counts every tick.
