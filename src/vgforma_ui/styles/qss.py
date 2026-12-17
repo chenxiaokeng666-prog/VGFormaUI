@@ -333,6 +333,17 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
         out.append(_rule(bar, background=track, margin=0, **{thickness: f"{sb.metric('thickness')}px"}))
         minimum = "min_height" if direction == "vertical" else "min_width"
         grip = f"{scroll}::handle:{direction}"
+        if direction == "vertical":
+            # The sidebar is narrow, so its scrollbar has its own, slimmer tokens.
+            nav = f'QScrollArea[vgf="navigation-scroll"] {scroll}'
+            nav_grip = f"{nav}::handle:vertical"
+            out.append(_rule(f"{nav}:vertical", background=to_qss(navigation.color("scrollbar_track")),
+                             width=f"{navigation.metric('scrollbar_thickness')}px"))
+            out.append(_rule(nav_grip, background=to_qss(navigation.color("scrollbar_handle")),
+                             border_radius=f"{navigation.metric('scrollbar_radius')}px",
+                             margin=f"{navigation.metric('scrollbar_margin')}px"))
+            out.append(_rule(f"{nav_grip}:hover", background=to_qss(navigation.color("scrollbar_hover"))))
+            out.append(_rule(f"{nav_grip}:pressed", background=to_qss(navigation.color("scrollbar_pressed"))))
         out.append(_rule(grip, background=to_qss(sb.color("handle")), border_radius=f"{sb.metric('radius')}px",
                          margin=f"{sb.metric('handle_margin')}px", **{minimum: f"{sb.metric('minimum_length')}px"}))
         out.append(_rule(grip + ":hover", background=to_qss(sb.color("hover"))))

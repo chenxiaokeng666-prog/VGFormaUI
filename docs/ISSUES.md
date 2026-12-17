@@ -70,6 +70,7 @@ verified it (read, test, render). Don't reuse or renumber IDs.
 | 3.5 | Tooltip fade in and out (respecting reduced motion); optional title and shortcut line | P3 | Open | 8d75881 |
 | 3.6 | Page transitions in NavigationView | P3 | Open | 8d75881 |
 | 3.7 | Themed ComboBox popup on the shared surface (2.11), consistent with menus | P2 | Partial. Built and tested on Qt's native container; spec in docs/specs/combo-box-popup.md. Left: manual Narrator pass, 150% / 200% scaling, and opening near screen edges by hand on a real screen | working tree over 4d64c94 |
+| 3.8 | The sidebar scrollbar was as thick as page scrollbars and could not be themed on its own (owner report) | P2 | Done. `navigation_view` scrollbar tokens, 6 px by default; tests in `test_navigation_scrollbar.py` | working tree over 6cb25aa |
 
 ## 4. Missing components
 

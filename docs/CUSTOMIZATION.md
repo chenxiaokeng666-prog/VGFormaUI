@@ -234,6 +234,16 @@ neighbouring controls and Qt's setItemDelegate for custom VirtualList drawing.
 
 ## Base controls, scrollbars and popups
 
+Scrollbars in library views read the `scrollbar` group. The NavigationView sidebar has its own, slimmer scrollbar,
+set in the `navigation_view` group, so each can change without the other:
+
+```json
+"components": {
+  "scrollbar": {"thickness": 10},
+  "navigation_view": {"scrollbar_thickness": 4, "scrollbar_handle": "#8A94A6"}
+}
+```
+
 `components.button.<variant>` accepts the colours `background`, `foreground`, `border`, `border_bottom`, `hover`,
 `hover_foreground`, `hover_border`, `pressed`, `pressed_foreground`, `pressed_border`, `focus`,
 `checked_background`, `checked_foreground`, `disabled_background`, `disabled_foreground`, `disabled_border`, and the

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- NavigationView's scrollbar is slim (6 px) and has its own `navigation_view` tokens: `scrollbar_thickness`,
+  `scrollbar_radius`, `scrollbar_margin` and the `scrollbar_*` colours.
 - Add `LinkButton`: a button painted as a text link, with optional `http`, `https` or `mailto` URL opening, and
   `StatusBar.add_link()`.
 - Add `StatusBar`, a themed `QStatusBar`, and `StatusItem` for icon-and-text entries with tones, eliding text and

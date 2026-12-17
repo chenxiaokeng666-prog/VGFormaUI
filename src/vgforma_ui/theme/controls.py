@@ -111,6 +111,8 @@ CONTROL_COLORS = {
         "disabled_foreground": "disabled_text",
         "hover": "elevated", "selected_background": "selection", "selected_foreground": "selection_text",
         "selected_border": "control_border", "selected_indicator": "control_border", "focus": "focus",
+        "scrollbar_track": "canvas", "scrollbar_handle": "control_border", "scrollbar_hover": "muted_text",
+        "scrollbar_pressed": "text",
     },
     "icon_button": {
         "background": "canvas", "hover": "elevated", "pressed": "selection", "checked": "selection",
@@ -221,6 +223,8 @@ CONTROL_METRICS = {
         "route_icon_gap": ("spacing", "3"), "indicator_width": ("border", "emphasis"),
         "focus_width": ("border", "emphasis"),
         "motion": ("motion", "normal"),
+        "scrollbar_thickness": From("spacing", "1", plus=("border", "emphasis")),
+        "scrollbar_radius": ("radius", "sm"), "scrollbar_margin": Fixed(1, "spacing"),
     },
     "icon_button": {
         "size": ("control_height", "md"), "icon_size": ("font_size", "xl"),
@@ -499,7 +503,7 @@ def resolve_controls(theme: ThemeSnapshot) -> Mapping[str, ControlTokens]:
             scrim.setAlphaF(scrim.alphaF() * (.7 if theme.is_dark else .48))
             colors["scrim"] = scrim.name() + f"{scrim.alpha():02x}"
         if kind == "navigation_view":
-            colors["sidebar_background"] = colors["route_background"] = "#00000000"
+            colors["sidebar_background"] = colors["route_background"] = colors["scrollbar_track"] = "#00000000"
             if theme.control_style == "subtle":
                 colors["selected_border"] = "#00000000"
                 colors["selected_indicator"] = theme.color("accent")
