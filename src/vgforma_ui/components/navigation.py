@@ -608,10 +608,12 @@ class NavigationView(QWidget):
 
     def set_header(self, widget: QWidget | None) -> None:
         """Show ``widget`` in place of the toggle and title while the sidebar is expanded. ``None`` removes it."""
-        if self._custom_header is not None:
-            self._custom_header.hide()
-            self._custom_header.setParent(None)
-            self._custom_header.deleteLater()
+        old = self._custom_header
+        # The same widget again, or a container the caller has already moved the old header into: nothing to delete.
+        if old is not None and old is not widget and not (widget is not None and widget.isAncestorOf(old)):
+            old.hide()
+            old.setParent(None)
+            old.deleteLater()
         self._custom_header = widget
         if widget is not None:
             self._sidebar.box().insertWidget(0, widget)

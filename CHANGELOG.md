@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix `NavigationView.set_header()` deleting the header when called again with the same widget, or with a container
+  that wraps it.
 - Fix `ComboBox` cutting off its text in themes with taller controls, such as high contrast: it is now as wide as
   what it paints. A `font_size` style override on a ComboBox now takes effect.
 - Fix `Slider` drawing its track and handle against one edge: they are now centred, with or without ticks and in both

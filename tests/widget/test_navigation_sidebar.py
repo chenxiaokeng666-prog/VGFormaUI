@@ -1,9 +1,10 @@
 """NavigationView: trailing content, status dots, slots, collapsible sections and nested routes."""
 import pytest
+import shiboken6
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QApplication, QWidget
 
-from vgforma_ui import Badge, NavigationView, Text, ThemeManager
+from vgforma_ui import Badge, Button, NavigationView, Row, Text, ThemeManager
 
 
 @pytest.fixture
@@ -403,3 +404,56 @@ def test_compact_removes_the_indent(nested):
     nested.set_compact(True)
     settle()
     assert button(nested, "income").mapTo(nested, QPoint()).x() == button(nested, "home").mapTo(nested, QPoint()).x()
+
+
+# ---- replacing the header never deletes what is being set ----
+
+def _flush_deletes():
+    from PySide6.QtCore import QCoreApplication, QEvent
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+    QCoreApplication.processEvents()
+
+
+@pytest.fixture
+def bare_nav(qapp, qtbot):
+    ThemeManager.install(qapp)
+    view = NavigationView()
+    qtbot.addWidget(view)
+    view.show()
+    return view
+
+
+def test_setting_the_same_header_twice_keeps_it(bare_nav):
+    header = Button("Workspace")
+    bare_nav.set_header(header)
+    bare_nav.set_header(header)
+    _flush_deletes()
+    assert shiboken6.isValid(header) and header.isVisible()
+    bare_nav.set_compact(True)
+    bare_nav.set_compact(False)
+
+
+def test_wrapping_the_current_header_keeps_it(bare_nav):
+    header = Button("Workspace")
+    bare_nav.set_header(header)
+    row = Row(header)
+    bare_nav.set_header(row)
+    _flush_deletes()
+    assert shiboken6.isValid(header) and row.isAncestorOf(header) and header.isVisible()
+
+
+def test_unwrapping_the_header_keeps_it(bare_nav):
+    header = Button("Workspace")
+    row = Row(header)
+    bare_nav.set_header(row)
+    bare_nav.set_header(header)
+    _flush_deletes()
+    assert shiboken6.isValid(header) and header.isVisible() and not shiboken6.isValid(row)
+
+
+def test_a_replaced_header_is_still_deleted(bare_nav):
+    old = Button("Old")
+    bare_nav.set_header(old)
+    bare_nav.set_header(Button("New"))
+    _flush_deletes()
+    assert not shiboken6.isValid(old)
