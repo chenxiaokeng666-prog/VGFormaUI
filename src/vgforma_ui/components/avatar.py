@@ -138,6 +138,7 @@ class UserCard(QAbstractButton):
         avatar.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self._detail = detail
         self._menu = menu
+        self._compact = False
         set_props(self, vgf="user-card")
         self.setText(name)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -175,6 +176,17 @@ class UserCard(QAbstractButton):
         self._menu = menu
         self.update()
 
+    def is_compact(self) -> bool:
+        return self._compact
+
+    def set_compact(self, compact: bool) -> None:
+        """Show the avatar alone, for a narrow sidebar. A ``NavigationView`` calls this when it collapses."""
+        if compact == self._compact:
+            return
+        self._compact = compact
+        self.updateGeometry()
+        self.update()
+
     def _describe(self) -> None:
         self.setAccessibleName(self.text())
         self.setAccessibleDescription(self._detail)
@@ -184,7 +196,14 @@ class UserCard(QAbstractButton):
         menu = self._menu
         if menu is not None:
             menu.ensurePolished()
-            menu.popup(self.mapToGlobal(QPoint(0, -menu.sizeHint().height())))
+            size = menu.sizeHint()
+            if not self._compact:
+                corner = QPoint(0, -size.height())
+            elif self.layoutDirection() == Qt.LayoutDirection.RightToLeft:
+                corner = QPoint(-size.width(), self.height() - size.height())
+            else:
+                corner = QPoint(self.width(), self.height() - size.height())
+            menu.popup(self.mapToGlobal(corner))
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and not event.isAutoRepeat():
@@ -203,6 +222,9 @@ class UserCard(QAbstractButton):
 
     def sizeHint(self) -> QSize:
         t = control_tokens(self, "user_card")
+        if self._compact:
+            side = self._avatar.sizeHint().width() + 2 * t.metric("compact_padding")
+            return QSize(side, side)
         name, detail = self._fonts()
         lines = QFontMetrics(name).height() + (QFontMetrics(detail).height() if self._detail else 0)
         avatar = self._avatar.sizeHint()
@@ -213,6 +235,8 @@ class UserCard(QAbstractButton):
 
     def minimumSizeHint(self) -> QSize:
         t = control_tokens(self, "user_card")
+        if self._compact:
+            return self.sizeHint()
         return QSize(self._avatar.sizeHint().width() + 2 * t.metric("padding"), self.sizeHint().height())
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
@@ -225,7 +249,9 @@ class UserCard(QAbstractButton):
         direction = self.layoutDirection()
         rtl = direction == Qt.LayoutDirection.RightToLeft
         avatar = self._avatar
-        avatar.move(self.width() - pad - avatar.width() if rtl else pad, (self.height() - avatar.height()) // 2)
+        compact = self._compact
+        left = (self.width() - avatar.width()) // 2 if compact else self.width() - pad - avatar.width() if rtl else pad
+        avatar.move(left, (self.height() - avatar.height()) // 2)
         enabled = self.isEnabled()
         width = t.metric("border_width")
         color, edge = t.color("background"), t.color("border")
@@ -233,13 +259,22 @@ class UserCard(QAbstractButton):
             color = t.color("hover")
         if self.hasFocus():
             width, edge = t.metric("focus_width"), t.color("focus")
-        box = QRectF(self.rect()).adjusted(width / 2, width / 2, -width / 2, -width / 2)
+        bounds = QRectF(self.rect())
+        if compact:  # a square around the avatar, drawn only when it has something to say
+            side = min(bounds.width(), bounds.height())
+            bounds = QRectF((bounds.width() - side) / 2, (bounds.height() - side) / 2, side, side)
+            if not self.hasFocus():
+                width = 0
+        box = bounds.adjusted(width / 2, width / 2, -width / 2, -width / 2)
         radius = min(t.metric("radius"), box.height() / 2)
         with QPainter(self) as painter:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.setPen(QPen(to_qcolor(edge), width) if width else Qt.PenStyle.NoPen)
-            painter.setBrush(to_qcolor(color))
+            idle = compact and color == t.color("background")
+            painter.setBrush(Qt.BrushStyle.NoBrush if idle else to_qcolor(color))
             painter.drawRoundedRect(box, radius, radius)
+            if compact:
+                return
             glyph = t.metric("font_size") + 2 if self._menu is not None else 0
             start = pad + avatar.width() + gap
             room = max(0, self.width() - start - pad - (glyph + gap if glyph else 0))

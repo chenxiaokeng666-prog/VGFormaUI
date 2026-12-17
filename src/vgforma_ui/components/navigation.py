@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import shiboken6
 from PySide6.QtCore import QEasingCurve, QEvent, QPointF, QRect, QRectF, QSize, Qt, QVariantAnimation, Signal
 from PySide6.QtGui import (
     QFocusEvent,
@@ -423,6 +424,7 @@ class NavigationView(QWidget):
         self._section: str | None = None
         self._group = QButtonGroup(self)
         self._labels: list[QWidget] = []
+        self._adaptive: list[QWidget] = []
         self._pairs: list[QWidget] = []
         self._compact = False
         self._branch_lines = False
@@ -577,18 +579,32 @@ class NavigationView(QWidget):
         return route.branch
 
     def add_widget(self, widget: QWidget) -> None:
-        """Place your own widget in the scrolling list, after what has been added so far. Hidden while compact."""
+        """Place your own widget in the scrolling list, after what has been added so far.
+
+        It is hidden while the sidebar is compact, unless it has a ``set_compact(bool)`` method: then it stays and
+        that method is called with the sidebar's state, now and on every change.
+        """
         wrapper = Column(widget)
         self._target().add(wrapper)
-        self._labels.append(wrapper)
-        wrapper.setVisible(not self._compact)
+        self._add_slot(widget, wrapper)
 
     def add_footer(self, widget: QWidget) -> None:
-        """Place an expanded-only group below pinned routes."""
+        """Place your own widget below the pinned routes.
+
+        It is hidden while the sidebar is compact, unless it has a ``set_compact(bool)`` method, as ``UserCard`` does:
+        then it stays and that method is called with the sidebar's state, now and on every change.
+        """
         wrapper = Column(widget)
         self._sidebar.add(wrapper)
-        self._labels.append(wrapper)
-        wrapper.setVisible(not self._compact)
+        self._add_slot(widget, wrapper)
+
+    def _add_slot(self, widget: QWidget, wrapper: QWidget) -> None:
+        if callable(getattr(widget, "set_compact", None)):
+            self._adaptive.append(widget)
+            widget.set_compact(self._compact)
+        else:
+            self._labels.append(wrapper)
+            wrapper.setVisible(not self._compact)
 
     def set_header(self, widget: QWidget | None) -> None:
         """Show ``widget`` in place of the toggle and title while the sidebar is expanded. ``None`` removes it."""
@@ -722,7 +738,13 @@ class NavigationView(QWidget):
     def set_compact(self, compact: bool) -> None:
         if compact == self._compact:
             return
+        focused = QApplication.focusWidget()
+        if focused is not None and not self.isAncestorOf(focused):
+            focused = None
         self._compact = compact
+        self._adaptive = [w for w in self._adaptive if shiboken6.isValid(w) and self.isAncestorOf(w)]
+        for widget in self._adaptive:
+            widget.set_compact(compact)
         self.toggle.defaultAction().setChecked(compact)
         label = self.tr("Expand navigation") if compact else self.tr("Collapse navigation")
         self.toggle.setAccessibleName(label)
@@ -743,6 +765,8 @@ class NavigationView(QWidget):
         self._sync_pairs()
         self._sync_branches()
         self._resize_sidebar()
+        if focused is not None and shiboken6.isValid(focused) and not focused.isVisibleTo(self):
+            self.toggle.setFocus(Qt.FocusReason.OtherFocusReason)
         self.compact_changed.emit(compact)
 
     def _button_style(self) -> Qt.ToolButtonStyle:

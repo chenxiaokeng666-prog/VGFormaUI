@@ -126,7 +126,7 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 4.53 | Avatar and UserCard with initials fallback and an optional account menu. Narrator and scaling checks remain | Navigation | P1 | Partial |
 | 4.54 | NavigationRail: an icon rail with its own selection and one Tab stop. Narrator and scaling checks remain | Navigation | P1 | Partial |
 | 4.55 | IconButton has no labelled status dot, so a header bell cannot show "unread" the way a route or rail item can. Found by the Grove sidebar | Controls | P2 | Open |
-| 4.56 | A compact NavigationView hides header and footer slots entirely, so the account menu is unreachable until the sidebar is expanded. Give slots a compact form (UserCard as its avatar). Found by the sidebar examples | Navigation | P2 | Open |
+| 4.56 | Compact NavigationView slots: a slot widget with `set_compact(bool)` stays visible, and UserCard shrinks to its avatar with the menu beside it. Narrator and 150-200% scaling checks remain | Navigation | P2 | Partial |
 | 4.57 | Arrow keys in NavigationView open each route they pass, while NavigationRail moves focus and waits for Enter. Decide on one behaviour for both. Found by the sidebar examples | Navigation | P2 | Open |
 | 4.39 | SettingsSection | Layout | P2 | Partial. Shipped with icon tiles and proved by the gallery's Settings example. Manual Narrator and 150/200% scaling checks remain |
 | 4.42 | Per-widget styling: a Card given a dark `background` in light mode kept the theme's dark text. Card has `foreground`, and `Text` inside it follows that or turns readable by itself | Theme | P1 | Done |

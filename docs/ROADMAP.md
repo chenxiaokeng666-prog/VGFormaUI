@@ -176,6 +176,7 @@ bar and hero surface.
 - [x] Avatar and UserCard (4.53), NavigationRail (4.54).
 - [x] Grove, Fintrack and Tessera gallery examples, public API only (enforced by a test), checked with the Windows
   renderer in light, dark and high contrast. Gaps they found are 4.55 to 4.57.
+- [x] User card and account menu in a compact sidebar (4.56).
 - [ ] Narrator pass and 150-200% scaling.
 - Soft shadows are not part of this; they stay in styling Stage 4.
 

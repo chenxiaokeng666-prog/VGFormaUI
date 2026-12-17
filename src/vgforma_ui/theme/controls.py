@@ -408,8 +408,8 @@ CONTROL_METRICS = {
         "size_md": ("control_height", "md"), "size_lg": From("control_height", "lg", plus=("spacing", "2")),
     },
     "user_card": {
-        "radius": ("radius", "lg"), "padding": ("spacing", "2"), "gap": ("spacing", "3"),
-        "border_width": ("border", "standard"), "focus_width": ("border", "emphasis"),
+        "radius": ("radius", "lg"), "padding": ("spacing", "2"), "compact_padding": ("spacing", "1"),
+        "gap": ("spacing", "3"), "border_width": ("border", "standard"), "focus_width": ("border", "emphasis"),
         "font_size": ("font_size", "base"), "detail_font_size": ("font_size", "sm"),
     },
     "navigation_rail": {

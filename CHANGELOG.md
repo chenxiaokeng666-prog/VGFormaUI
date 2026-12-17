@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A collapsed `NavigationView` keeps the `UserCard` as its avatar, with the account menu opening beside it. Any header
+  or footer widget with a `set_compact(bool)` method can do the same. Focus moves to the sidebar toggle if the focused
+  widget hides on collapse.
 - `NavigationView` can build app sidebars: counts, badges and labelled status dots on a route, a custom header and
   pinned footer, collapsible sections, and nested routes with optional branch lines. The gallery has three examples.
 - Add `NavigationRail`: a narrow column of icon buttons with its own selection, usually beside a `NavigationView`.

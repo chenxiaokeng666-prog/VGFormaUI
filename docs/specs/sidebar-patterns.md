@@ -66,6 +66,16 @@ UserCard(name, parent=None, *, detail="", image=None, menu=None)
 An Avatar without a usable image draws up to two initials. A UserCard is one button and one Tab stop: Space, Enter or
 a click opens its menu above it. Name and detail elide.
 
+### Slots in a compact sidebar (4.56)
+
+- A widget given to `add_widget` or `add_footer` that has a `set_compact(bool)` method stays visible when the sidebar
+  is compact, and the view calls the method with the new state, including once on add. Any other slot widget is
+  hidden while compact, as before. The custom header is always hidden while compact.
+- `UserCard.set_compact(bool)` / `is_compact()`: compact shows the avatar alone, centred, as the same single Tab stop
+  with the same accessible name, description and tooltip. Its menu opens beside the card (to the right; to the left in
+  right-to-left layouts), bottom edges aligned.
+- If keyboard focus is inside something that hides on collapse, it moves to the sidebar toggle.
+
 ### 5. NavigationRail
 ```python
 rail = NavigationRail(label="Apps")
