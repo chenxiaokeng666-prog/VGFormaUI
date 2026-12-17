@@ -108,16 +108,18 @@ def buttons_page() -> QWidget:
 def progress_page() -> QWidget:
     finished = ProgressBar(label=tr("Files imported"), show_text=True)
     finished.setValue(64)
-    waiting = ProgressBar(label=tr("Waiting for results"))
+    waiting = ProgressBar(label=tr("Checking for new files"), show_text=True)
     waiting.setRange(0, 0)
 
     start = Button(tr("Start import"))
     collection = TextInput(placeholder=tr("Collection name"))
     collection.setAccessibleName(tr("Collection name"))
-    overlay = LoadingOverlay(Card(Text(tr("Import files"), variant="heading"),
-                                  Text(tr("A simulated import shows preparation, progress, and cancellation."),
-                                       variant="muted"),
-                                  collection, Checkbox(tr("Create thumbnail previews")), start))
+    overlay = LoadingOverlay(
+        Card(Row(Icon("folder", role="accent"), Text(tr("Import files"), variant="heading"), gap=2, align="center"),
+             Text(tr("Add files to a collection and create previews for browsing."), variant="muted"),
+             collection, Checkbox(tr("Create thumbnail previews")), Row(start, Spacer(), align="center")),
+        icon="download",
+    )
     result = Text(tr("Ready"), variant="muted")
     clock = QTimer(overlay)
     clock.setInterval(70)
@@ -126,7 +128,7 @@ def progress_page() -> QWidget:
     def run() -> None:
         nonlocal ticks
         ticks = 0
-        result.setText(tr("Importing files…"))
+        result.setText("")
         overlay.begin(tr("Preparing import"), detail=tr("Checking the selected collection."), cancellable=True)
         clock.start()
 
@@ -139,10 +141,10 @@ def progress_page() -> QWidget:
                 overlay.finish()
                 result.setText(tr("Import cancelled"))
             return
-        if ticks == 8:
-            overlay.set_message(tr("Importing files"), detail=tr("Adding previews to the collection."))
         if ticks >= 8:
-            overlay.set_progress(ticks - 8, maximum=48)
+            completed = ticks - 8
+            overlay.set_progress(completed, maximum=48)
+            overlay.set_message(tr("Importing files"), detail=tr("{} of {} previews created").format(completed, 48))
         if ticks >= 56:
             clock.stop()
             overlay.finish()
@@ -158,7 +160,7 @@ def progress_page() -> QWidget:
     return Column(
         Text(tr("Progress"), variant="title"),
         Card(Text(tr("Files imported"), variant="heading"), finished,
-             Text(tr("Waiting for results"), variant="muted"), waiting),
+             Text(tr("Checking for new files"), variant="muted"), waiting),
         overlay,
         result,
         Spacer(),

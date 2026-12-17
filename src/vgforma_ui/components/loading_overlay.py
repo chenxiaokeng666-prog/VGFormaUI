@@ -9,8 +9,10 @@ from shiboken6 import isValid
 from vgforma_ui.components._base import set_props, themed
 from vgforma_ui.components.button import Button
 from vgforma_ui.components.card import Card
+from vgforma_ui.components.icons import Icon
 from vgforma_ui.components.progress import ProgressBar
 from vgforma_ui.components.text import Text
+from vgforma_ui.layouts.boxes import Column, Row, Spacer
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
@@ -23,7 +25,9 @@ class LoadingOverlay(QWidget):
 
     cancel_requested = Signal()
 
-    def __init__(self, content: QWidget, parent: QWidget | None = None) -> None:
+    def __init__(
+        self, content: QWidget, parent: QWidget | None = None, *, icon: str | None = None,
+    ) -> None:
         super().__init__(parent)
         self._busy = False
         self._cancelling = False
@@ -54,15 +58,32 @@ class LoadingOverlay(QWidget):
         self._cover_layout = QVBoxLayout(body)
         self._heading = Text("", variant="heading")
         self._detail = Text("", variant="muted")
-        self._status = Text("", variant="muted")
+        self._status = Text(self.tr("Cancelling…"), variant="muted")
+        status_policy = self._status.sizePolicy()
+        status_policy.setRetainSizeWhenHidden(True)
+        self._status.setSizePolicy(status_policy)
         self._bar = ProgressBar(show_text=True)
         self._cancel = Button(self.tr("Cancel"), variant="secondary")
         self._cancel.clicked.connect(self.request_cancel)
         self._cancel_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Escape), self._cover)
         self._cancel_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self._cancel_shortcut.activated.connect(self.request_cancel)
-        self._panel = Card(self._heading, self._detail, self._bar, self._status, self._cancel, elevation="raised")
-        self._panel.body_layout().setAlignment(self._cancel, Qt.AlignmentFlag.AlignLeading)
+        title = Column(self._heading, self._detail, gap=1)
+        if icon is not None:
+            badge = QFrame()
+            set_props(badge, vgf="loading-icon")
+            badge_layout = QVBoxLayout(badge)
+            badge_layout.setContentsMargins(0, 0, 0, 0)
+            badge_layout.addWidget(Icon(icon, role="selection_text"), alignment=Qt.AlignmentFlag.AlignCenter)
+            self._badge = badge
+            header = Row(badge, title, gap=3, align="center")
+            header.box().setStretch(1, 1)
+        else:
+            self._badge = None
+            header = title
+        self._actions = Row(self._status, Spacer(), self._cancel, gap=2, align="center")
+        self._panel = Card(header, self._bar, self._actions, elevation="raised")
+        set_props(self._panel, vgf_loading_panel="true")
         row = QHBoxLayout()
         row.addStretch(1)
         row.addWidget(self._panel, 5)
@@ -91,6 +112,7 @@ class LoadingOverlay(QWidget):
         self.set_message(message, detail=detail)
         self.set_progress(None)
         self._status.hide()
+        self._actions.setVisible(cancellable)
         self._cancel.setVisible(cancellable)
         self._cancel.setEnabled(cancellable)
         self._cancel_shortcut.setEnabled(cancellable)
@@ -134,10 +156,8 @@ class LoadingOverlay(QWidget):
             self._cover.setFocus(Qt.FocusReason.OtherFocusReason)
         self._cancel.setEnabled(False)
         self._cancel_shortcut.setEnabled(False)
-        message = self.tr("Cancelling…")
-        self._status.setText(message)
         self._status.show()
-        self._announce(message)
+        self._announce(self._status.text())
         self.cancel_requested.emit()
 
     def finish(self) -> None:
@@ -164,6 +184,10 @@ class LoadingOverlay(QWidget):
             QAccessible.updateAccessibility(QAccessibleAnnouncementEvent(self._cover, message))
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        margin = theme.space(4)
+        margin = theme.space(3)
         self._cover_layout.setContentsMargins(margin, margin, margin, margin)
-        self._panel.setMaximumWidth(theme.font_size("base") * 30)
+        self._panel.setMaximumWidth(theme.font_size("base") * 32)
+        self._panel.body_layout().setSpacing(theme.space(3))
+        if self._badge is not None:
+            edge = max(theme.control_height("md"), theme.font_size("xl"))
+            self._badge.setFixedSize(edge, edge)

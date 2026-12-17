@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Refine progress visuals with rounded rails, sizes, trailing values and optional motion.
+- Give LoadingOverlay a lighter scrim, an optional task icon and a stable action row during cancellation.
+
 - Add ProgressBar with native ranges and values, determinate and indeterminate modes,
   and a static busy indicator under reduced motion.
 - Add LoadingOverlay with panel-local input blocking, progress and cancellation,

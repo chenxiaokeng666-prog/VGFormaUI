@@ -1,7 +1,7 @@
 import pytest
 from PySide6.QtCore import Qt, QVariantAnimation
 from PySide6.QtGui import QAccessible
-from PySide6.QtWidgets import QLineEdit, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton, QVBoxLayout, QWidget
 from shiboken6 import isValid
 
 from vgforma_ui import LoadingOverlay, ProgressBar, ThemeManager
@@ -23,6 +23,45 @@ def test_native_progress_values(qapp, qtbot):
     assert accessible.valueInterface().currentValue() == 20
     theme.set_mode("dark")
     assert bar.value() == 20
+
+
+def test_progress_rail_and_value_stay_separate_in_both_directions(qapp, qtbot):
+    theme = ThemeManager.install(qapp)
+    theme.set_reduced_motion(True)
+    bar = ProgressBar(show_text=True, size="md")
+    qtbot.addWidget(bar)
+    bar.resize(240, 40)
+    bar.setValue(50)
+    bar.show()
+    accent = theme.snapshot.color("accent").lower()
+    rail = theme.snapshot.color("border").lower()
+    image = bar.grab().toImage()
+    assert image.pixelColor(60, 20).name() == accent
+    assert image.pixelColor(135, 20).name() == rail
+    assert image.pixelColor(220, 20).name() != accent
+
+    bar.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    image = bar.grab().toImage()
+    assert image.pixelColor(180, 20).name() == accent
+    assert image.pixelColor(100, 20).name() == rail
+    assert image.pixelColor(20, 20).name() != accent
+
+
+def test_fill_transition_tracks_native_value_and_respects_reduced_motion(qapp, qtbot):
+    theme = ThemeManager.install(qapp)
+    bar = ProgressBar()
+    qtbot.addWidget(bar)
+    bar.setValue(0)
+    bar.show()
+    bar.setValue(75)
+    bar.grab()
+    assert bar.value() == 75
+    assert bar._fill.state() == QVariantAnimation.State.Running
+    theme.set_reduced_motion(True)
+    assert bar._fill.state() == QVariantAnimation.State.Stopped
+    assert bar._segment() == (0.0, .75)
+    bar.reset()
+    assert bar._segment() == (0.0, 0.0)
 
 
 def test_busy_motion_obeys_visibility_theme_and_range(qapp, qtbot):
@@ -78,9 +117,12 @@ def test_overlay_tracks_cancellation_and_restores_focus(pane, qtbot):
         overlay.set_progress(21, maximum=20)
     assert overlay._bar.value() == 4
     theme.set_mode("dark")
+    QApplication.processEvents()
+    panel_size = overlay._panel.size()
     with qtbot.waitSignal(overlay.cancel_requested):
         qtbot.keyClick(overlay._cancel, Qt.Key.Key_Escape)
     assert overlay.is_cancelling() and overlay._status.isVisible()
+    assert overlay._panel.size() == panel_size
     assert not field.isEnabled()
     with qtbot.assertNotEmitted(overlay.cancel_requested):
         overlay.request_cancel()

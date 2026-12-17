@@ -28,6 +28,7 @@ Read the [root instructions](../../../AGENTS.md) and follow the component comple
    progress and settle on hide or reduced motion. Check `Switch` and `SettingsExpander`.
    Keep busy states readable without animation. LoadingOverlay is panel-local. Disable only
    wrapped content and keep the overlay visible after Cancel until the caller finishes the job.
+   Put progress text beside the rail so text contrast stays stable as the fill moves.
 5. Exercise keyboard-only operation, accessible names and values, disabled states, long
    labels, RTL and focus visibility. Verify the selected state has a non-colour cue.
    Check both themes and narrow layouts. Use synthetic gallery examples with no system

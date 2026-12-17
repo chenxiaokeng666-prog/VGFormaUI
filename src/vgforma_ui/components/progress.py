@@ -1,29 +1,40 @@
 """Theme-aware progress with native QProgressBar values and accessibility."""
 from __future__ import annotations
 
-from PySide6.QtCore import QRectF, Qt, QVariantAnimation
-from PySide6.QtGui import QHideEvent, QPainter, QPainterPath, QPaintEvent
-from PySide6.QtWidgets import QProgressBar, QWidget
+from math import cos, tau
 
-from vgforma_ui.components._base import set_props, themed
+from PySide6.QtCore import QEasingCurve, QRectF, Qt, QVariantAnimation
+from PySide6.QtGui import QHideEvent, QPainter, QPaintEvent
+from PySide6.QtWidgets import QProgressBar, QStyle, QWidget
+
+from vgforma_ui.components._base import check_choice, set_props, themed
 from vgforma_ui.theme.colors import to_qcolor
-from vgforma_ui.theme.tokens import ThemeSnapshot
+from vgforma_ui.theme.tokens import SIZES, ThemeSnapshot
+
+_RAIL_SPACE = {"sm": 1, "md": 2, "lg": 3}
 
 
 class ProgressBar(QProgressBar):
-    """Use the native range and value API, with range (0, 0) for unknown progress."""
+    """A rounded track with an optional trailing value. Use range (0, 0) for busy work."""
 
-    def __init__(self, parent: QWidget | None = None, *, label: str = "", show_text: bool = False) -> None:
+    def __init__(
+        self, parent: QWidget | None = None, *, label: str = "", show_text: bool = False, size: str = "sm",
+    ) -> None:
         super().__init__(parent)
-        set_props(self, vgf="progress")
+        self._size = check_choice("size", size, SIZES)
+        set_props(self, vgf="progress", vgf_size=self._size)
         self.setAccessibleName(label or self.tr("Progress"))
         self.setTextVisible(show_text)
-        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setAlignment(Qt.AlignmentFlag.AlignTrailing | Qt.AlignmentFlag.AlignVCenter)
         self._motion = QVariantAnimation(self)
         self._motion.setStartValue(0.0)
         self._motion.setEndValue(1.0)
         self._motion.setLoopCount(-1)
         self._motion.valueChanged.connect(self._repaint)
+        self._fill = QVariantAnimation(self)
+        self._fill.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._fill.valueChanged.connect(self._repaint)
+        self._target = 0.0
         self._apply_theme(themed(self))
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
@@ -32,6 +43,9 @@ class ProgressBar(QProgressBar):
             self._motion.stop()
         else:
             self._motion.setDuration(theme.motion("slow") * 6)
+        self._fill.setDuration(theme.motion("normal"))
+        if self._fill.duration() == 0:
+            self._fill.stop()
         self.update()
 
     def _repaint(self) -> None:
@@ -39,38 +53,63 @@ class ProgressBar(QProgressBar):
 
     def hideEvent(self, event: QHideEvent) -> None:
         self._motion.stop()
+        self._fill.stop()
         super().hideEvent(event)
 
     def _segment(self) -> tuple[float, float]:
         busy = self.minimum() == self.maximum() == 0
-        animate = busy and self.isVisible() and self.isEnabled() and self._theme.motion("slow") > 0
-        if animate and self._motion.state() != QVariantAnimation.State.Running:
+        animate = self.isVisible() and self.isEnabled() and self._theme.motion("slow") > 0
+        if busy and animate and self._motion.state() != QVariantAnimation.State.Running:
             self._motion.start()
-        elif not animate and self._motion.state() == QVariantAnimation.State.Running:
+        elif (not busy or not animate) and self._motion.state() == QVariantAnimation.State.Running:
             self._motion.stop()
         if busy:
+            self._target = 0.0
+            self._fill.stop()
             if not animate:
                 return .35, .3
             phase = float(self._motion.currentValue())
-            return (1 - abs(2 * phase - 1)) * .7, .3
+            return (1 - cos(phase * tau)) * .35, .3
+
         minimum, maximum, value = self.minimum(), self.maximum(), self.value()
         if value < minimum:
-            return 0.0, 0.0
-        return 0.0, (value - minimum) / (maximum - minimum) if maximum != minimum else 1.0
+            target = 0.0
+        else:
+            target = (value - minimum) / (maximum - minimum) if maximum != minimum else 1.0
+        running = self._fill.state() == QVariantAnimation.State.Running
+        if target != self._target:
+            start = float(self._fill.currentValue()) if running else self._target
+            advancing = target > self._target
+            self._target = target
+            self._fill.stop()
+            if animate and self._fill.duration() and advancing:
+                self._fill.setStartValue(start)
+                self._fill.setEndValue(target)
+                self._fill.start()
+        elif running and not animate:
+            self._fill.stop()
+        fraction = float(self._fill.currentValue()) if self._fill.state() == QVariantAnimation.State.Running else target
+        return 0.0, fraction
 
     def paintEvent(self, event: QPaintEvent) -> None:
         offset, fraction = self._segment()
         vertical = self.orientation() == Qt.Orientation.Vertical
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         reverse = self.invertedAppearance()
         text = self.text() if self.isTextVisible() else ""
+        if self.isTextVisible() and self.minimum() == self.maximum() == 0:
+            text = self.tr("Working…")
         theme = self._theme
         length = self.height() if vertical else self.width()
         breadth = self.width() if vertical else self.height()
-        thickness = min(breadth, max(1, theme.space(2), self.fontMetrics().height() if text else 0))
-        track = QRectF(0, (breadth - thickness) / 2, length, thickness)
-        track_radius = min(theme.radius("pill"), thickness / 2)
-        path = QPainterPath()
-        path.addRoundedRect(track, track_radius, track_radius)
+        thickness = min(breadth, max(1, theme.space(_RAIL_SPACE[self._size])))
+        gap = theme.space(2) if text else 0
+        metrics = self.fontMetrics()
+        label_width = min(max(metrics.horizontalAdvance(text), metrics.horizontalAdvance("100%")), length // 2)
+        label_width = label_width if text else 0
+        track_width = max(0, length - label_width - gap)
+        label_first = rtl and not vertical
+        track = QRectF(label_width + gap if label_first else 0, (breadth - thickness) / 2, track_width, thickness)
         with QPainter(self) as painter:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             if vertical:
@@ -79,19 +118,21 @@ class ProgressBar(QProgressBar):
                 painter.rotate(90 if clockwise else -90)
                 reverse ^= clockwise
             else:
-                reverse ^= self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+                reverse ^= rtl
             if reverse:
                 offset = 1 - offset - fraction
-            fill = QRectF(length * offset, track.y(), length * fraction, thickness)
             enabled = self.isEnabled()
-            painter.fillPath(path, to_qcolor(theme.color("elevated" if enabled else "disabled_bg")))
-            painter.setClipPath(path)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(to_qcolor(theme.color("border" if enabled else "disabled_bg")))
+            radius = min(theme.radius("pill"), thickness / 2, track_width / 2)
+            painter.drawRoundedRect(track, radius, radius)
+            if fraction > 0 and track_width > 0:
+                fill = QRectF(track.x() + track_width * offset, track.y(), track_width * fraction, thickness)
+                fill_radius = min(radius, fill.width() / 2)
+                painter.setBrush(to_qcolor(theme.color("accent" if enabled else "control_border")))
+                painter.drawRoundedRect(fill, fill_radius, fill_radius)
             if text:
+                label_rect = QRectF(0 if label_first else length - label_width, 0, label_width, breadth)
                 painter.setPen(to_qcolor(theme.color("text" if enabled else "disabled_text")))
-                painter.drawText(track, self.alignment() or Qt.AlignmentFlag.AlignCenter, text)
-            if fill.width() > 0:
-                painter.fillRect(fill, to_qcolor(theme.color("accent" if enabled else "control_border")))
-                if text:
-                    painter.setClipRect(fill, Qt.ClipOperation.IntersectClip)
-                    painter.setPen(to_qcolor(theme.color("accent_text" if enabled else "surface")))
-                    painter.drawText(track, self.alignment() or Qt.AlignmentFlag.AlignCenter, text)
+                align = QStyle.visualAlignment(self.layoutDirection(), self.alignment())
+                painter.drawText(label_rect, align, metrics.elidedText(text, Qt.TextElideMode.ElideRight, label_width))

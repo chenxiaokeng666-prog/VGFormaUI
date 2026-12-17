@@ -21,9 +21,12 @@ A component library for Python desktop applications, built on PySide6 (Qt 6).
 ## Progress and busy panels
 
 Use `ProgressBar(label="Export progress", show_text=True)` with Qt's `setRange` and `setValue`.
-Set the range to `(0, 0)` for indeterminate progress. Reduced motion makes the indicator static.
+Choose `size="sm"`, `"md"` or `"lg"` to set rail thickness. Values appear beside the rail.
+Set the range to `(0, 0)` for indeterminate progress. Reduced motion keeps the busy indicator still
+and applies determinate values immediately.
 
-Add `LoadingOverlay(content_widget)` to a layout in place of the content widget. On the GUI thread,
+Add `LoadingOverlay(content_widget, icon="download")` to a layout in place of the content widget.
+The icon is optional. On the GUI thread,
 call `begin("Exporting files", cancellable=True)` and report counts with `set_progress(done, maximum=total)`.
 Use `set_message(title, detail=step)` when the task changes steps. Connect `cancel_requested` to request
 cancellation and call `finish()` after the job completes, fails or acknowledges that request.

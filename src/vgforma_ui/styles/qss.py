@@ -139,8 +139,15 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
                          width=f"{side}px", height=f"{side}px"))
     out.append(_rule('QGroupBox[vgf="radio-group"]', color=c["text"]))
 
-    out.append(_rule('QWidget[vgf="loading-overlay"]', background_color=c["overlay"]))
+    scrim = to_qcolor(t.color("overlay"))
+    scrim.setAlphaF(scrim.alphaF() * (.7 if t.is_dark else .48))
+    out.append(_rule('QWidget[vgf="loading-overlay"]',
+                     background_color=f"rgba({scrim.red()}, {scrim.green()}, {scrim.blue()}, {scrim.alpha()})"))
     out.append(_rule('QScrollArea[vgf="loading-scroll"]', background="transparent"))
+    out.append(_rule('QFrame[vgf="loading-icon"]', background_color=c["selection"],
+                     border_radius=f"{t.radius('md')}px"))
+    out.append(_rule('QFrame[vgf="card"][vgf_loading_panel="true"]',
+                     border=f"{bw}px solid {c['control_border']}"))
 
     # Text
     out.append(_rule('QLabel[vgf="text"]', color=c["text"], background="transparent",
