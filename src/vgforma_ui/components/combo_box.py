@@ -3,11 +3,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import QModelIndex, QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import QEvent, QModelIndex, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
+    QFrame,
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
@@ -15,9 +16,18 @@ from PySide6.QtWidgets import (
 )
 
 from vgforma_ui.components._base import mark_scrollbars, set_props, themed
+from vgforma_ui.components._popup import paint_surface, place_popup, work_area
 from vgforma_ui.theme.colors import to_qcolor
+from vgforma_ui.theme.controls import ControlTokens
 from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
+
+
+def _surface_tokens(t: ControlTokens) -> ControlTokens:
+    colors = {"background": t.color("popup_background"), "border": t.color("popup_border"), "shadow": t.color("shadow")}
+    metrics = {"radius": t.metric("popup_radius"), "border_width": t.metric("border_width"),
+               "shadow_size": t.metric("shadow_size")}
+    return ControlTokens(colors, metrics)
 
 
 class _OptionDelegate(QStyledItemDelegate):
@@ -72,6 +82,7 @@ class ComboBox(QComboBox):
         if not label.strip():
             raise ValueError("ComboBox requires an accessible label")
         super().__init__(parent)
+        self._container: QWidget | None = None
         self.setAccessibleName(label)
         set_props(self, vgf="combo")
         view = self.view()
@@ -91,6 +102,70 @@ class ComboBox(QComboBox):
         self.view().scheduleDelayedItemsLayout()
         self.updateGeometry()
         self.update()
+
+    def showPopup(self) -> None:
+        container = self.view().window()
+        if container is self.window():  # a host replaced the view with something that is not a popup
+            super().showPopup()
+            return
+        if container is not self._container:
+            self._container = container
+            container.setWindowFlags(Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint
+                                     | Qt.WindowType.NoDropShadowWindowHint)
+            container.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+            container.installEventFilter(self)
+        # Qt's roll-down effect animates an opaque snapshot of the window, shadow margin included.
+        animate = QApplication.isEffectEnabled(Qt.UIEffect.UI_AnimateCombo)
+        QApplication.setEffectEnabled(Qt.UIEffect.UI_AnimateCombo, False)
+        try:
+            super().showPopup()
+        finally:
+            QApplication.setEffectEnabled(Qt.UIEffect.UI_AnimateCombo, animate)
+        if container.isVisible():
+            self._place_popup(container)
+
+    def _place_popup(self, container: QWidget) -> None:
+        t = current_theme().control("combo_box")
+        margin = t.metric("shadow_size")
+        edge = t.metric("border_width")
+        pad = t.metric("popup_padding")
+        if isinstance(container, QFrame):
+            container.setFrameShape(QFrame.Shape.NoFrame)
+        inset = QPoint(margin + edge, margin + edge + pad)
+        container.setContentsMargins(0, 0, 0, 0)
+        if container.layout() is not None:
+            container.layout().setContentsMargins(inset.x(), inset.y(), inset.x(), inset.y())
+        view = self.view()
+        rows = min(self.count(), self.maxVisibleItems())
+        content = sum(max(view.sizeHintForRow(row), t.metric("option_height")) for row in range(rows))
+        width = view.sizeHintForColumn(self.modelColumn()) + 2 * edge
+        if self.count() > rows:
+            width += view.verticalScrollBar().sizeHint().width()
+        anchor = QRect(self.mapToGlobal(QPoint(0, 0)), self.size())
+        work = work_area(anchor.center(), self)
+        size = QSize(max(self.width(), width), content + 2 * (edge + pad)).boundedTo(work.size())
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        corner = place_popup(anchor, size, work, t.metric("anchor_gap"), rtl)
+        container.setGeometry(QRect(corner - QPoint(margin, margin), size + QSize(2 * margin, 2 * margin)))
+        if container.layout() is not None:
+            container.layout().activate()
+        view.scrollTo(view.currentIndex())
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if watched is getattr(self, "_container", None):
+            kind = event.type()
+            if kind == QEvent.Type.Paint:
+                with QPainter(watched) as painter:
+                    tokens = _surface_tokens(current_theme().control("combo_box"))
+                    paint_surface(painter, QRectF(watched.rect()), tokens)
+                return True
+            if kind == QEvent.Type.MouseButtonPress:
+                margin = current_theme().control("combo_box").metric("shadow_size")
+                surface = watched.rect().adjusted(margin, margin, -margin, -margin)
+                if not surface.contains(event.position().toPoint()):
+                    self.hidePopup()
+                    return True
+        return super().eventFilter(watched, event)
 
     def paintEvent(self, event: QPaintEvent) -> None:
         if self.isEditable():

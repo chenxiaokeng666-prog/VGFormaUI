@@ -124,7 +124,7 @@ flexibility study's acceptance checks pass for all of them.
 ### Step 2: VGLense shell
 
 - [x] Menu / ContextMenu on `QMenu`, sharing the popup surface painting (4.21). Manual Narrator and scaling checks remain.
-- [ ] Themed ComboBox popup on the same surface (3.7).
+- [x] Themed ComboBox popup on the same surface (3.7). Manual checks are listed in ISSUES.
 - [ ] SegmentedControl / Tabs (4.24), StatusBar (4.25), LinkButton (4.30), Badge and status dot (4.15).
 - [ ] TitleBar with snap layouts and a native fallback (4.26).
 - [ ] Windows high-contrast detection and a high-contrast preset (7.3).

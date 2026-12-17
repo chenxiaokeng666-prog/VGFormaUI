@@ -228,11 +228,9 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
     # test_appearance.py and test_lifecycle.py together (popup, destruction, theme repolish).
     # Keep the frame in ComboBox.paintEvent and style only the popup here.
     combo = t.control("combo_box")
-    out.append(_rule('QListView[vgf="options"]', background_color=to_qss(combo.color("popup_background")),
-                     color=to_qss(combo.color("popup_foreground")),
-                     border=f"{combo.metric('border_width')}px solid {to_qss(combo.color('popup_border'))}",
-                     border_radius=f"{combo.metric('popup_radius')}px",
-                     padding=f"{combo.metric('popup_padding')}px 0px",
+    # The popup container paints the surface, border and shadow; the list on top of it stays clear.
+    out.append(_rule('QListView[vgf="options"]', background="transparent",
+                     color=to_qss(combo.color("popup_foreground")), border="none", padding=0,
                      font_size=f"{combo.metric('font_size')}px", outline=0))
     navigation = t.control("navigation_view")
     route = 'QToolButton[vgf="route"]'

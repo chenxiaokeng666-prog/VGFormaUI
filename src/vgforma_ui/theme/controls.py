@@ -83,7 +83,7 @@ CONTROL_COLORS = {
         "background": "surface", "foreground": "text", "border": "control_border", "hover": "elevated",
         "focus": "focus", "disabled_background": "disabled_bg", "disabled_foreground": "disabled_text",
         "disabled_border": "disabled_bg", "popup_background": "surface", "popup_foreground": "text",
-        "popup_border": "border", "option_hover": "elevated", "option_selected": "selection",
+        "popup_border": "border", "shadow": "text", "option_hover": "elevated", "option_selected": "selection",
         "option_selected_foreground": "selection_text", "option_marker": "accent",
     },
     "checkbox": _CHOICE_COLORS,
@@ -155,6 +155,7 @@ CONTROL_METRICS = {
         "border_width": ("border", "standard"), "focus_width": ("border", "emphasis"),
         "arrow_size": ("spacing", "1"), "popup_radius": ("radius", "lg"),
         "popup_padding": ("spacing", "1"), "option_radius": ("radius", "sm"),
+        "anchor_gap": ("spacing", "1"), "shadow_size": ("spacing", "3"),
         "option_height": ("control_height", "md"), "option_padding": ("spacing", "3"),
         "option_inset": ("spacing", "1"), "option_extra_width": ("spacing", "6"),
     },
@@ -467,7 +468,7 @@ def resolve_controls(theme: ThemeSnapshot) -> Mapping[str, ControlTokens]:
                 colors["selected_indicator"] = str(fields["selected_border"])
         if kind == "icon_button":
             colors["background"] = "#00000000"
-        if kind in ("popup", "menu"):
+        if kind in ("popup", "menu", "combo_box"):
             # No semantic role is a shadow colour.
             colors["shadow"] = "#00000050" if theme.is_dark else "#00000024"
         if kind == "settings_expander":

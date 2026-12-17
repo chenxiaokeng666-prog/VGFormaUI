@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- ComboBox opens its options on the same rounded, shadowed surface as Menu, with screen-edge placement. New
+  `combo_box` tokens: `shadow`, `shadow_size`, `anchor_gap`.
 - Add `Menu`: a themed `QMenu` with icons, shortcuts, checkable items, submenus and context-menu attachment.
 - Fix Tooltip closing when an unrelated window deactivated.
 - Button, TextInput and Card resolve through `ThemeSnapshot.control()`. Themes can set per-variant Button state

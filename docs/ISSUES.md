@@ -69,7 +69,7 @@ verified it (read, test, render). Don't reuse or renumber IDs.
 | 3.4 | Edge-to-edge navigation rail; animated collapse and active indicator | P2 | Partial. Animated selection marker done, instant with reduced motion. Edge-to-edge rail and animated collapse remain | Step 1 working tree over 84006c8 |
 | 3.5 | Tooltip fade in and out (respecting reduced motion); optional title and shortcut line | P3 | Open | 8d75881 |
 | 3.6 | Page transitions in NavigationView | P3 | Open | 8d75881 |
-| 3.7 | Themed ComboBox popup on the shared surface (2.11), consistent with menus | P2 | Open | 8d75881 |
+| 3.7 | Themed ComboBox popup on the shared surface (2.11), consistent with menus | P2 | Partial. Built and tested on Qt's native container; spec in docs/specs/combo-box-popup.md. Left: manual Narrator pass, 150% / 200% scaling, and opening near screen edges by hand on a real screen | working tree over 4d64c94 |
 
 ## 4. Missing components
 
