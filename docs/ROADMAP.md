@@ -141,7 +141,8 @@ today's screenshot, checked with the Windows renderer in light and dark.
 
 ### Step 3: feedback, dialogs and inputs
 
-- [ ] InfoBar, Toast, ProgressRing, EmptyState (4.12–4.16).
+- [x] InfoBar and Toast (4.13, 4.14). Manual Narrator and scaling checks remain.
+- [ ] ProgressRing, EmptyState (4.12, 4.16).
 - [ ] ContentDialog and ConfirmDialog with typed confirmation for risky actions (4.19, 4.20).
 - [ ] SearchBox (4.1), TextArea (4.3), DropZone (4.9), PasswordInput (4.2), public ScrollArea (4.33).
 - [ ] Hero surface with a token-driven gradient (4.38).

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `InfoBar`, an inline message with a tone, an optional action and a close button.
+- Add `Toaster` and `Toast`: queued notifications in a corner of a window. They dismiss themselves unless they have
+  an action or report an error, and wait while the pointer or focus is on them.
 - Add `SettingsSection`: a heading and one card of `SettingsRow`s with hairlines between them. `SettingsRow` gains
   `icon_style="tile"` and `set_description()`, and row descriptions now use the caption text size.
 - `Switch` gains `state_text=True`, which shows On or Off and keeps the label as the accessible name.

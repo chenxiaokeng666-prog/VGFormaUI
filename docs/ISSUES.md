@@ -90,8 +90,8 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 4.10 | TagInput / chips | Inputs | P3 | Open |
 | 4.11 | LoadingOverlay: show delay, minimum display time, step list, throttled announcements | Feedback | P1 | Done. Show delay, 300 ms default minimum after reveal (no longer blocking the next task, see 1.17), named steps and coalesced announcements | Working tree over 8d75881 |
 | 4.12 | ProgressRing (spinner) | Feedback | P1 | Open |
-| 4.13 | InfoBar (info, success, warning, error, with an action) | Feedback | P1 | Open |
-| 4.14 | Toast (queued, auto-dismiss, announced) | Feedback | P1 | Open |
+| 4.13 | InfoBar (info, success, warning, error, with an action) | Feedback | P1 | Partial. `InfoBar` with four tones, an optional action and dismissal, tests and a gallery page; spec in docs/specs/info-bar-and-toast.md. Left: manual Narrator pass and 150% / 200% scaling |
+| 4.14 | Toast (queued, auto-dismiss, announced) | Feedback | P1 | Partial. `Toaster` and `Toast`: queue, six positions, countdown paused by hover and focus, errors and actions stay until dismissed; spec in docs/specs/info-bar-and-toast.md. Left: manual Narrator pass and 150% / 200% scaling |
 | 4.15 | Badge / InfoBadge / status dot | Feedback | P1 | Partial. `Badge` with soft, solid and dot variants, six tones and counts, tests and a gallery page; spec in docs/specs/badge.md. Left: manual Narrator pass and 150% / 200% scaling |
 | 4.16 | EmptyState | Feedback | P1 | Open |
 | 4.17 | Skeleton placeholders | Feedback | P2 | Open |

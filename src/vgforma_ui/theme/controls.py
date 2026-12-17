@@ -146,6 +146,13 @@ CONTROL_COLORS = {
         "danger": "danger", "foreground": "text", "disabled_background": "disabled_bg",
         "disabled_foreground": "disabled_text",
     },
+    "info_bar": {
+        "background": "surface", "info": "info", "success": "success", "warning": "warning", "danger": "danger",
+    },
+    "toast": {
+        "background": "elevated", "border": "control_border",
+        "info": "info", "success": "success", "warning": "warning", "danger": "danger",
+    },
     "title_bar": {
         "background": "surface", "border": "border", "foreground": "text", "inactive_foreground": "muted_text",
         "glyph": "text", "hover": "elevated", "pressed": "border", "close_hover": "danger",
@@ -290,6 +297,16 @@ CONTROL_METRICS = {
         "padding": ("spacing", "2"), "gap": ("spacing", "2"), "dot_size": ("spacing", "2"),
         "font_size": ("font_size", "sm"), "font_weight": Fixed(600, "font_size"), "soft_opacity": Fixed(16, "spacing"),
     },
+    "info_bar": {
+        "radius": ("radius", "md"), "border_width": ("border", "standard"),
+        "padding": ("spacing", "2"), "gap": ("spacing", "3"), "icon_size": ("font_size", "lg"),
+        "tint_opacity": Fixed(8, "spacing"), "border_opacity": Fixed(40, "spacing"),
+    },
+    "toast": {
+        "radius": ("radius", "lg"), "border_width": ("border", "standard"),
+        "padding": ("spacing", "2"), "gap": ("spacing", "3"), "icon_size": ("font_size", "lg"),
+        "width": From("font_size", "base", times=26), "margin": ("spacing", "4"), "stack_gap": ("spacing", "2"),
+    },
     "title_bar": {
         "height": ("control_height", "lg"), "button_width": From("control_height", "md", plus=("spacing", "3")),
         "border_width": Fixed(1, "border"), "glyph_size": Fixed(10, "spacing"), "glyph_width": Fixed(1, "border"),
@@ -353,13 +370,16 @@ CONTROL_METRIC_BOUNDS = {
     ("badge", "font_weight"): (100, 900),
     ("badge", "soft_opacity"): (0, 100),
     ("settings_section", "tile_opacity"): (0, 100),
+    ("info_bar", "tint_opacity"): (0, 100),
+    ("info_bar", "border_opacity"): (0, 100),
+    ("toast", "width"): (120, 4096),
 }
 ControlKind = Literal[
     "combo_box", "checkbox", "radio_group", "switch", "slider", "progress_bar", "loading_overlay",
     "tooltip", "navigation_view", "icon_button", "settings_expander", "accent_picker", "virtual_list",
     "text", "separator", "icon", "scrollbar", "input", "card", "popup", "menu",
     "segmented_control", "status_bar", "link_button",
-    "badge", "title_bar", "settings_section",
+    "badge", "title_bar", "settings_section", "info_bar", "toast",
 ]
 
 
@@ -556,6 +576,8 @@ def resolve_controls(theme: ThemeSnapshot) -> Mapping[str, ControlTokens]:
                 colors["selected_indicator"] = str(fields["selected_border"])
         if kind == "icon_button":
             colors["background"] = "#00000000"
+        if kind == "info_bar" and (theme.high_contrast or theme.theme_id == "high-contrast"):
+            metrics["border_opacity"] = 100
         if kind in ("popup", "menu", "combo_box"):
             # No semantic role is a shadow colour.
             colors["shadow"] = "#00000050" if theme.is_dark else "#00000024"

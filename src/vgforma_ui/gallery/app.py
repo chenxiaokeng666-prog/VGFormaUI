@@ -26,6 +26,7 @@ from vgforma_ui import (
     FormField,
     Icon,
     IconButton,
+    InfoBar,
     LinkButton,
     LoadingOverlay,
     Menu,
@@ -47,6 +48,7 @@ from vgforma_ui import (
     TextInput,
     ThemeManager,
     TitleBar,
+    Toaster,
     Tooltip,
     VirtualList,
     set_window_mica,
@@ -87,6 +89,59 @@ def _scroll(widget: QWidget) -> QScrollArea:
     area.viewport().setAutoFillBackground(False)
     widget.setAutoFillBackground(False)
     return area
+
+
+def notifications_page() -> QWidget:
+    bars = (
+        InfoBar(tr("Indexing is paused"), message=tr("New photos will be picked up when you resume."),
+                action=tr("Resume")),
+        InfoBar(tr("Backup finished"), tone="success"),
+        InfoBar(tr("This folder is offline"), tone="warning", action=tr("Try again"),
+                message=tr("Reconnect the drive to search the photos in it.")),
+        InfoBar(tr("Could not read 3 files"), tone="danger", closable=False,
+                message=tr("They may be open in another program. The rest of the folder was indexed.")),
+    )
+    restore = Button(tr("Show dismissed bars"), variant="outline")
+    restore.clicked.connect(lambda: [bar.show() for bar in bars if bar.isHidden()])
+    page = Column(
+        Text(tr("Notifications"), variant="title"),
+        Text(tr("An InfoBar is part of the page and stays until it is dismissed."), variant="muted"),
+        Column(*bars, gap=2), Row(restore, Spacer()),
+        Text(tr("Toasts"), variant="heading"),
+        Text(tr("A toast appears in a corner for something that just happened. It waits while the pointer is over "
+                "it, and stays if it has an action or reports an error."), variant="muted"),
+        gap=4,
+    )
+    toasters: list[Toaster] = []
+
+    def toaster() -> Toaster:
+        # Created on first use, once the page is in a window: toasts belong to the window, not the scrolling page.
+        if not toasters:
+            window = page.window()
+            toasters.append(Toaster(window.centralWidget() if isinstance(window, QMainWindow) else window))
+        return toasters[0]
+
+    samples = (
+        ("Information", {"title": "Update downloaded", "message": "It installs the next time you start the app."}),
+        ("Success", {"title": "Backup finished", "tone": "success"}),
+        ("Warning", {"title": "Disk is almost full", "tone": "warning", "message": "4 GB left on drive D."}),
+        ("Error", {"title": "Upload failed", "tone": "danger", "message": "Check the connection and try again."}),
+        ("With Undo", {"title": "3 photos moved", "tone": "success", "action": "Undo"}),
+    )
+    row = Row(gap=2)
+    for label, options in samples:
+        button = Button(tr(label), variant="outline")
+
+        def raise_toast(_checked: bool = False, options=options) -> None:
+            texts = {key: tr(value) if key != "tone" else value for key, value in options.items()}
+            toaster().show_toast(texts.pop("title"), **texts)
+
+        button.clicked.connect(raise_toast)
+        row.add(button)
+    row.add(Spacer())
+    page.add(row)
+    page.add(Spacer())
+    return page
 
 
 def buttons_page() -> QWidget:
@@ -549,6 +604,7 @@ class GalleryWindow(QMainWindow):
             ("Text", "text", text_page()), ("Menus", "more", menus_page()),
             ("Tabs", "list", tabs_page()), ("Status", "info", status_page()), ("Badges", "tag", badges_page()),
             ("Title bar", "monitor", title_bar_page()),
+            ("Notifications", "bell", notifications_page()),
         ):
             nav.add_page(name.lower(), tr(name), _scroll(page), icon=icon)
         nav.add_section(tr("Examples"))
