@@ -26,6 +26,7 @@ from vgforma_ui import (
     ComboBox,
     ConfirmDialog,
     ContentDialog,
+    DropZone,
     EmptyState,
     FormField,
     Icon,
@@ -610,6 +611,38 @@ def search_page() -> QWidget:
     )
 
 
+def drop_page() -> QWidget:
+    photos = DropZone(tr("Drop photos here"), message=tr("PNG or JPG, up to 3 files. Ctrl+V pastes too."),
+                      button_text=tr("Choose photos"), icon="image", extensions=(".png", ".jpg", ".jpeg"),
+                      max_items=3)
+    taken = Text(tr("Nothing added yet."), variant="muted")
+    refused = Text(tr("Nothing refused."), variant="muted")
+
+    def names(paths: list[str]) -> str:
+        return ", ".join(path.replace("\\", "/").rsplit("/", 1)[-1] or tr("a web link") for path in paths)
+
+    photos.paths_selected.connect(lambda p: taken.setText(tr("paths_selected: {}").format(names(p))))
+    photos.paths_rejected.connect(lambda p: refused.setText(tr("paths_rejected: {}").format(names(p))))
+    photos.image_pasted.connect(
+        lambda image: taken.setText(tr("image_pasted: {} x {}").format(image.width(), image.height())))
+
+    folder = DropZone(tr("Drop a folder to add it to the library"), accept="folders",
+                      button_text=tr("Choose folder"), icon="folder-add", max_items=1)
+    off = DropZone(tr("Adding photos is unavailable"), message=tr("Finish indexing first."))
+    off.setEnabled(False)
+    return Column(
+        Text(tr("Drop zone"), variant="title"),
+        Text(tr("Files or folders by drag and drop, a dialog or the clipboard. The app gets paths."), variant="muted"),
+        Card(Text(tr("Photos"), variant="heading"),
+             Text(tr("Drag a PDF over it to see a refusal, or more than three photos to see the limit."),
+                  variant="muted"),
+             photos, taken, refused),
+        Card(Text(tr("Folder"), variant="heading"), folder),
+        Card(Text(tr("Disabled"), variant="heading"), off),
+        Spacer(), gap=4,
+    )
+
+
 def inputs_page() -> QWidget:
     name = TextInput(placeholder=tr("e.g. Spring collection"), clearable=True)
     code = TextInput(placeholder=tr("D-000123"))
@@ -897,6 +930,7 @@ class GalleryWindow(QMainWindow):
             ("Icons", "grid", icons_page()),
             ("Buttons", "button", buttons_page()), ("Links", "link", links_page()), ("Inputs", "input", inputs_page()),
             ("Search", "search", search_page()),
+            ("Drop zone", "upload", drop_page()),
             ("Switches", "switch", switches_page(theme)), ("Sliders", "sliders", sliders_page()),
             ("Choices", "success", choices_page()), ("Progress", "clock", progress_page()),
             ("Text", "text", text_page()), ("Menus", "more", menus_page()),

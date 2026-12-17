@@ -86,7 +86,7 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 4.6 | DatePicker, TimePicker, Calendar | Inputs | P2 | Open |
 | 4.7 | ColorPicker | Inputs | P3 | Open |
 | 4.8 | FilePicker / FolderPicker / PathInput | Inputs | P2 | Open |
-| 4.9 | DropZone (drag and drop files) | Inputs | P1 | Open |
+| 4.9 | DropZone: files or folders by drag and drop, a dialog or the clipboard. Built to [the spec](specs/drop-zone.md); rendered in Mist light, Mist dark and high contrast. Open: a real drag from Explorer, Narrator, 150% and 200% scaling | Inputs | P1 | Partial |
 | 4.10 | TagInput / chips | Inputs | P3 | Open |
 | 4.11 | LoadingOverlay: show delay, minimum display time, step list, throttled announcements | Feedback | P1 | Done. Show delay, 300 ms default minimum after reveal (no longer blocking the next task, see 1.17), named steps and coalesced announcements | Working tree over 8d75881 |
 | 4.12 | ProgressRing (spinner) | Feedback | P1 | Partial. `ProgressRing` with three sizes, busy and determinate, on the ProgressBar motion rules, tests and gallery; spec in docs/specs/progress-ring-and-empty-state.md. Left: manual Narrator pass and 150% / 200% scaling |

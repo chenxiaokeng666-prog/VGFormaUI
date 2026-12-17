@@ -185,6 +185,10 @@ CONTROL_COLORS = {
         "disabled_background": "disabled_bg", "disabled_foreground": "disabled_text", "disabled_border": "disabled_bg",
         "selection_background": "selection", "selection_foreground": "selection_text",
     },
+    "drop_zone": {
+        "background": "surface", "border": "control_border", "hover_border": "accent", "accent": "accent",
+        "danger": "danger", "icon": "accent", "disabled_background": "disabled_bg", "disabled_border": "disabled_text",
+    },
     "card": {"background": "surface", "raised": "elevated", "border": "border"},
     "scrollbar": {
         "track": "surface", "handle": "control_border", "hover": "muted_text", "pressed": "text",
@@ -373,6 +377,11 @@ CONTROL_METRICS = {
         "font_size_sm": ("font_size", "sm"), "font_size_md": ("font_size", "base"), "font_size_lg": ("font_size", "lg"),
         "icon_size_sm": ("font_size", "base"), "icon_size_md": ("font_size", "lg"), "icon_size_lg": ("font_size", "xl"),
     },
+    "drop_zone": {
+        "radius": ("radius", "lg"), "border_width": ("border", "standard"), "active_width": ("border", "emphasis"),
+        "padding": ("spacing", "6"), "gap": ("spacing", "2"), "icon_size": ("font_size", "2xl"),
+        "tint_opacity": Fixed(4, "spacing"), "active_opacity": Fixed(12, "spacing"),
+    },
     "card": {
         "radius": ("radius", "lg"), "border_width": ("border", "standard"),
         "gap": ("spacing", "3"), "body_gap": ("spacing", "2"),
@@ -418,6 +427,8 @@ CONTROL_METRIC_BOUNDS = {
     ("badge", "soft_opacity"): (0, 100),
     ("settings_section", "tile_opacity"): (0, 100),
     ("info_bar", "tint_opacity"): (0, 100),
+    ("drop_zone", "tint_opacity"): (0, 100),
+    ("drop_zone", "active_opacity"): (0, 100),
     ("info_bar", "border_opacity"): (0, 100),
     ("toast", "width"): (120, 4096),
     ("dialog", "width"): (160, 4096),
@@ -429,6 +440,7 @@ ControlKind = Literal[
     "text", "separator", "icon", "scrollbar", "input", "card", "popup", "menu",
     "segmented_control", "status_bar", "link_button",
     "badge", "title_bar", "settings_section", "info_bar", "toast", "dialog", "search_box",
+    "drop_zone",
 ]
 
 

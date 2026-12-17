@@ -83,6 +83,7 @@ FACTORIES = {
     "ComboBox": lambda **k: ui.ComboBox("Folder", **k),
     "ConfirmDialog": lambda **k: ui.ConfirmDialog("Delete?", confirm_text="Delete", **k),
     "ContentDialog": lambda **k: ui.ContentDialog("Title", message="Message", **k),
+    "DropZone": lambda **k: ui.DropZone("Drop files here", **k),
     "EmptyState": lambda **k: ui.EmptyState("Nothing here", icon="search", **k),
     "Icon": lambda **k: ui.Icon("search", **k),
     "IconButton": lambda **k: ui.IconButton("search", "Search", **k),

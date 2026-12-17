@@ -125,6 +125,13 @@ SPECS: dict[str, Spec] = {
         "dialog", surface=True, colors=_f(background="background", border="border"),
         sizes=_f(radius="radius", border_width="border_width", padding="padding", gap="gap"),
     ),
+    "DropZone": Spec(
+        "drop_zone", surface=True,
+        colors=_f(background="background", border="border", fill="accent icon hover_border"),
+        sizes=_f(radius="radius", border_width="border_width", padding="padding", gap="gap"),
+        states={"hover": _f(border="hover_border"),
+                "disabled": _f(background="disabled_background", border="disabled_border")},
+    ),
     "EmptyState": Spec(
         "empty_state", colors=_f(fill="icon circle"), sizes=_f(padding="padding", gap="action_gap"),
     ),

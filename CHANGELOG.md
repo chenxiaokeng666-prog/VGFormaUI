@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `DropZone`: take files or folders by drag and drop, a file dialog or the clipboard, filtered by extension and
+  count. It says why something was refused, and can take drops over another widget such as the whole window.
 - Add `SearchBox`: a search field with a debounced `query_changed`, `search_requested` for Enter and an optional
   Search button, a clear button, and room for a mode chip and icon actions inside the field.
 - Every component takes `style=` and `look=`, including inputs, switches, sliders, tabs, menus, dialogs and

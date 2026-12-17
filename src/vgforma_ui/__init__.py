@@ -13,6 +13,7 @@ from vgforma_ui.components.card import Card, FormField
 from vgforma_ui.components.choice import Checkbox, RadioGroup
 from vgforma_ui.components.combo_box import ComboBox
 from vgforma_ui.components.dialog import ConfirmDialog, ContentDialog
+from vgforma_ui.components.drop_zone import DropZone
 from vgforma_ui.components.empty_state import EmptyState
 from vgforma_ui.components.icons import ICONS, Icon, IconButton, themed_icon
 from vgforma_ui.components.info_bar import InfoBar
@@ -59,6 +60,7 @@ __all__ = [
     "ContentDialog",
     "FormField",
     "Gap",
+    "DropZone",
     "EmptyState",
     "Icon",
     "IconButton",
