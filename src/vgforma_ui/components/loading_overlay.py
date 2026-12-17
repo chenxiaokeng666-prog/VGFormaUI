@@ -8,13 +8,14 @@ from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent, QKeySequenc
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
 from shiboken6 import isValid
 
-from vgforma_ui.components._base import repolish, set_props, themed
+from vgforma_ui.components._base import mark_scrollbars, repolish, set_props, themed
 from vgforma_ui.components.button import Button
 from vgforma_ui.components.card import Card
 from vgforma_ui.components.icons import Icon
 from vgforma_ui.components.progress import ProgressBar
 from vgforma_ui.components.text import Text
 from vgforma_ui.layouts.boxes import Column, Row, Spacer
+from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
@@ -29,16 +30,22 @@ class LoadingOverlay(QWidget):
 
     def __init__(
         self, content: QWidget, parent: QWidget | None = None, *, icon: str | None = None,
-        show_delay_ms: int = 180,
+        show_delay_ms: int | None = None, minimum_visible_ms: int | None = None,
     ) -> None:
-        if not 0 <= show_delay_ms <= 2_147_483_647:
-            raise ValueError("Invalid loading overlay delay")
+        if not all(value is None or 0 <= value <= 2_147_483_647 for value in (show_delay_ms, minimum_visible_ms)):
+            raise ValueError("Invalid loading overlay duration")
         super().__init__(parent)
+        self._show_delay_ms = show_delay_ms
+        self._minimum_visible_ms = minimum_visible_ms
         self._show_timer = QTimer(self)
         self._show_timer.setSingleShot(True)
         self._show_timer.setTimerType(Qt.TimerType.PreciseTimer)
-        self._show_timer.setInterval(show_delay_ms)
         self._show_timer.timeout.connect(self._reveal)
+        self._visible_timer = QTimer(self)
+        self._visible_timer.setSingleShot(True)
+        self._visible_timer.setTimerType(Qt.TimerType.PreciseTimer)
+        self._visible_timer.timeout.connect(self._complete_pending_finish)
+        self._finish_pending = False
         self._announce_timer = QTimer(self)
         self._announce_timer.setSingleShot(True)
         self._announce_timer.setInterval(900)
@@ -69,6 +76,7 @@ class LoadingOverlay(QWidget):
         scroll.setWidgetResizable(True)
         scroll.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         set_props(scroll, vgf="loading-scroll")
+        mark_scrollbars(scroll)
         self._scroller = scroll
         cover_layout.addWidget(scroll)
         body = QWidget()
@@ -79,6 +87,8 @@ class LoadingOverlay(QWidget):
         self._heading = Text("", variant="heading")
         self._detail = Text("", variant="muted")
         self._status = Text(self.tr("Cancelling…"), variant="muted")
+        for widget, part in ((self._heading, "title"), (self._detail, "detail"), (self._status, "status")):
+            set_props(widget, vgf_loading_part=part)
         status_policy = self._status.sizePolicy()
         status_policy.setRetainSizeWhenHidden(True)
         self._status.setSizePolicy(status_policy)
@@ -96,7 +106,9 @@ class LoadingOverlay(QWidget):
             set_props(badge, vgf="loading-icon")
             badge_layout = QVBoxLayout(badge)
             badge_layout.setContentsMargins(0, 0, 0, 0)
-            badge_layout.addWidget(Icon(icon, role="accent_text"), alignment=Qt.AlignmentFlag.AlignCenter)
+            badge_layout.addWidget(
+                Icon(icon, role="loading_overlay.badge_foreground"), alignment=Qt.AlignmentFlag.AlignCenter,
+            )
             self._badge = badge
             header = Row(badge, title, gap=3, align="center")
             header.box().setStretch(1, 1)
@@ -125,7 +137,11 @@ class LoadingOverlay(QWidget):
     def begin(
         self, message: str, *, detail: str = "", cancellable: bool = False, steps: Sequence[str] = (),
     ) -> None:
-        """Block panel input immediately and reveal the overlay after the configured delay."""
+        """Block panel input immediately and reveal the overlay after the configured delay.
+
+        A call while the previous task's overlay is still held for its display minimum
+        continues on the visible overlay without hiding it in between.
+        """
         if self._busy:
             raise RuntimeError("LoadingOverlay already has an active operation")
         if isinstance(steps, str):
@@ -133,12 +149,24 @@ class LoadingOverlay(QWidget):
         labels = tuple(steps)
         if any(not step.strip() for step in labels):
             raise ValueError("Step labels must be nonempty")
+        continuing = self._finish_pending
         self._busy = True
         self._cancelling = False
-        self._was_disabled = self._content.testAttribute(Qt.WidgetAttribute.WA_ForceDisabled)
-        focus = QApplication.focusWidget()
-        in_content = focus is self._content or (focus is not None and self._content.isAncestorOf(focus))
-        self._restore_focus = focus if in_content else None
+        t = current_theme().control("loading_overlay")
+        delay = t.metric("show_delay") if self._show_delay_ms is None else self._show_delay_ms
+        minimum = t.metric("minimum_visible") if self._minimum_visible_ms is None else self._minimum_visible_ms
+        self._show_timer.setInterval(delay)
+        self._visible_timer.setInterval(minimum)
+        in_content = False
+        if continuing:
+            # Keep the disabled state and focus target saved by the task that first covered the panel.
+            self._visible_timer.stop()
+            self._finish_pending = False
+        else:
+            self._was_disabled = self._content.testAttribute(Qt.WidgetAttribute.WA_ForceDisabled)
+            focus = QApplication.focusWidget()
+            in_content = focus is self._content or (focus is not None and self._content.isAncestorOf(focus))
+            self._restore_focus = focus if in_content else None
         self._last_announcement = ""
         self._set_steps(labels)
         self.set_message(message, detail=detail)
@@ -151,7 +179,12 @@ class LoadingOverlay(QWidget):
         if in_content:
             self.setFocus(Qt.FocusReason.OtherFocusReason)
         self._content.setEnabled(False)
-        if self._show_timer.interval() == 0:
+        if continuing:
+            focus = QApplication.focusWidget()
+            if focus is not None and (focus is self._cover or self._cover.isAncestorOf(focus)):
+                self.setFocus(Qt.FocusReason.OtherFocusReason)
+            self._reveal()
+        elif self._show_timer.interval() == 0:
             self._reveal()
         else:
             self._show_timer.start()
@@ -163,6 +196,8 @@ class LoadingOverlay(QWidget):
         self._cover.setGeometry(self.rect())
         self._cover.show()
         self._cover.raise_()
+        if self._cover.isVisible() and self._visible_timer.interval():
+            self._visible_timer.start()
         self._scroller.verticalScrollBar().setValue(0)
         self._scroller.horizontalScrollBar().setValue(0)
         cancellable = not self._cancel.isHidden() and self._cancel.isEnabled()
@@ -266,13 +301,34 @@ class LoadingOverlay(QWidget):
         self.cancel_requested.emit()
 
     def finish(self) -> None:
+        """Complete the task at once. A visible overlay may stay until its display minimum.
+
+        ``is_busy()`` is false straight after this call, so the next ``begin()`` can follow immediately.
+        """
         if not self._busy:
             return
-        focus = QApplication.focusWidget()
-        in_cover = focus in (self, self._cover) or (focus is not None and self._cover.isAncestorOf(focus))
         self._show_timer.stop()
         self._announce_timer.stop()
         self._pending_announcement = ""
+        if self._visible_timer.isActive() and self._cover.isVisible():
+            self._finish_pending = True
+            self._busy = self._cancelling = False
+            if self._cancel.hasFocus():
+                self._cover.setFocus(Qt.FocusReason.OtherFocusReason)
+            self._cancel.setEnabled(False)
+            self._cancel_shortcut.setEnabled(False)
+        else:
+            self._dismiss()
+
+    def _complete_pending_finish(self) -> None:
+        if self._finish_pending:
+            self._dismiss()
+
+    def _dismiss(self) -> None:
+        focus = QApplication.focusWidget()
+        in_cover = focus in (self, self._cover) or (focus is not None and self._cover.isAncestorOf(focus))
+        self._visible_timer.stop()
+        self._finish_pending = False
         self._busy = self._cancelling = False
         self._cancel_shortcut.setEnabled(False)
         self._content.setEnabled(not self._was_disabled)
@@ -288,7 +344,7 @@ class LoadingOverlay(QWidget):
         super().resizeEvent(event)
 
     def _queue_announcement(self, message: str) -> None:
-        if not self._cover.isVisible() or self._cancelling:
+        if not self._cover.isVisible() or self._cancelling or self._finish_pending:
             return
         self._pending_announcement = message
         if not self._announce_timer.isActive():
@@ -304,10 +360,13 @@ class LoadingOverlay(QWidget):
             QAccessible.updateAccessibility(QAccessibleAnnouncementEvent(self._cover, message))
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        margin = theme.space(3)
-        self._cover_layout.setContentsMargins(margin, theme.space(2), margin, theme.space(2))
-        self._panel.setMaximumWidth(theme.font_size("base") * 32)
-        self._panel.body_layout().setSpacing(theme.space(3))
+        t = theme.control("loading_overlay")
+        horizontal, vertical = t.metric("horizontal_padding"), t.metric("vertical_padding")
+        self._cover_layout.setContentsMargins(horizontal, vertical, horizontal, vertical)
+        self._panel.setMaximumWidth(t.metric("panel_width"))
+        padding = t.metric("panel_padding")
+        self._panel.layout().setContentsMargins(padding, padding, padding, padding)
+        self._panel.body_layout().setSpacing(t.metric("panel_gap"))
         if self._badge is not None:
-            edge = max(theme.control_height("md"), theme.font_size("xl"))
+            edge = t.metric("badge_size")
             self._badge.setFixedSize(edge, edge)

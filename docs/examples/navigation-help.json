@@ -1,0 +1,27 @@
+{
+  "schema_version": 2,
+  "id": "navigation-help",
+  "extends": "mist",
+  "components": {
+    "tooltip": {
+      "background": "@surface",
+      "border": "@accent",
+      "radius": 10,
+      "horizontal_padding": 14,
+      "vertical_padding": 9,
+      "maximum_width": 240,
+      "delay": 300
+    },
+    "navigation_view": {
+      "sidebar_background": "@elevated",
+      "icon": "@accent",
+      "selected_indicator": "@success",
+      "sidebar_width": 224,
+      "compact_width": 58,
+      "route_radius": 9,
+      "route_gap": 5,
+      "route_height": 34,
+      "layout_gap": 18
+    }
+  }
+}

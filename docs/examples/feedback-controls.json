@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "id": "feedback-controls",
+  "extends": "mist",
+  "components": {
+    "slider": {
+      "fill": "#8755BC",
+      "hover": "#9865CC",
+      "pressed": "#794CAA",
+      "track_width": 6
+    },
+    "progress_bar": {
+      "fill": "@success",
+      "rail": "@border",
+      "thickness_sm": 6,
+      "fill_duration": 140
+    },
+    "loading_overlay": {
+      "scrim": "#0B16385C",
+      "panel_background": "@surface",
+      "panel_border": "@accent",
+      "panel_radius": 16,
+      "panel_width": 410,
+      "badge_background": "#5C4BA4",
+      "badge_foreground": "#FFFFFF",
+      "show_delay": 120,
+      "minimum_visible": 360
+    }
+  }
+}

@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- Add component tokens for Text variants, Separator thickness and color, and standalone Icon styling.
+
+- Keep the SettingsExpander outline above header and content fills so rounded corners stay continuous.
+
+- Add resolved IconButton, SettingsExpander, AccentPicker and VirtualList component tokens.
+
+- Add NavigationView and Tooltip tokens for colors, state styling, layout and hint timing.
+
+- Add resolved Slider, ProgressBar and LoadingOverlay tokens for color, geometry and timing.
+
+- Add resolved component tokens for ComboBox, Checkbox, RadioGroup and Switch, with a gallery example theme.
+
+- Align ComboBox with input theme tokens and preserve alpha in painted and derived colors.
+- Refine radio group headings, library scrollbars and rounded VirtualList interaction states.
+- Fix the loading spinner's fallback ink, TextInput size repolish and hover-to-focus Tooltip behavior.
+- Move animation control outside progress painting and add a configurable loading overlay minimum display time. `finish()` ends the task at once, so the next
+  `begin()` can follow immediately and continues on the overlay still held on screen.
+
+- Declare Python 3.14 support and add a Windows gallery verification entry point for source
+  and PyInstaller one-folder builds.
+
 - Align stacked progress rails, improve rail contrast and use a higher-contrast loading icon tile.
 - Add a configurable loading overlay show delay, optional named steps and coalesced announcements.
 

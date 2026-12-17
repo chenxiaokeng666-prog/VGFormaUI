@@ -42,24 +42,27 @@ class _Swatch(QRadioButton):
     def paintEvent(self, event: QPaintEvent) -> None:
         t = current_theme()
         colors = accent_colors(self.text(), t.mode)
+        style = t.control("accent_picker")
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if not self.isEnabled():
-            painter.setOpacity(0.5)
+            painter.setOpacity(style.metric("disabled_opacity") / 100)
         frame = QRectF(self.rect())
-        inset = t.border("emphasis")
-        if self.hasFocus():
-            painter.setPen(QPen(to_qcolor(t.color("text")), inset))
-            painter.drawRoundedRect(frame.adjusted(inset / 2, inset / 2, -inset / 2, -inset / 2),
-                                    t.radius("sm"), t.radius("sm"))
-        pad = inset * 1.5
+        radius = style.metric("radius")
+        focus_width = style.metric("focus_width")
+        if self.hasFocus() and focus_width:
+            inset = focus_width / 2
+            painter.setPen(QPen(to_qcolor(style.color("focus")), focus_width))
+            painter.drawRoundedRect(frame.adjusted(inset, inset, -inset, -inset), radius, radius)
+        pad = min(style.metric("swatch_inset"), (min(self.width(), self.height()) - 1) / 2)
         box = frame.adjusted(pad, pad, -pad, -pad)
         state = "accent_pressed" if self.isDown() else "accent_hover" if self.underMouse() else "accent"
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(to_qcolor(colors[state]))
-        painter.drawRoundedRect(box, t.radius("sm"), t.radius("sm"))
+        painter.drawRoundedRect(box, radius, radius)
         if self.isChecked():
-            pen = QPen(to_qcolor(colors["accent_text"]), inset)
+            # A zero-width pen is a cosmetic hairline and keeps the check visible.
+            pen = QPen(to_qcolor(colors["accent_text"]), style.metric("check_width"))
             pen.setCapStyle(Qt.PenCapStyle.RoundCap)
             painter.setPen(pen)
             painter.translate(box.center())
@@ -120,7 +123,9 @@ class AccentPicker(QWidget):
             self._group.blockSignals(blocked)
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        size = theme.control_height("lg")
+        style = theme.control("accent_picker")
+        size = style.metric("size")
+        self.layout().setSpacing(style.metric("gap"))
         for button in self._group.buttons():
             button.setFixedSize(size, size)
             button.update()

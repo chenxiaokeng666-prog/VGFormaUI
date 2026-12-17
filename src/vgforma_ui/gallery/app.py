@@ -46,6 +46,7 @@ from vgforma_ui import (
     set_window_mica,
     themed_icon,
 )
+from vgforma_ui.components._base import mark_scrollbars
 from vgforma_ui.data.provider import ListItem
 
 
@@ -71,6 +72,8 @@ class _SyntheticDesigns:
 
 def _scroll(widget: QWidget) -> QScrollArea:
     area = QScrollArea()
+    area.setProperty("vgf", "gallery-scroll")
+    mark_scrollbars(area)
     area.setWidgetResizable(True)
     area.setFrameShape(QScrollArea.Shape.NoFrame)
     area.setWidget(widget)
@@ -443,6 +446,13 @@ class GalleryWindow(QMainWindow):
         preview.clicked.connect(show_preview)
         return Column(
             Text(tr("Customize"), variant="title"),
+            Card(
+                SettingsRow(tr("Default list"), ComboBox(tr("Default list"), [tr("Recent"), tr("All files")])),
+                Checkbox(tr("Include archived files"), state=Qt.CheckState.Checked),
+                RadioGroup(tr("Sort by"), [("name", tr("Name")), ("date", tr("Date"))]),
+                Switch(tr("Show file previews"), checked=True),
+                header=tr("Control styling"),
+            ),
             SettingsCard(tr("Interface density"), self._density, icon="sliders",
                          description=tr("Adjust spacing and control heights across the gallery.")),
             Card(samples, status, header=tr("Button tones and shapes")),

@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Literal
 
+from vgforma_ui.theme.controls import ControlKind, ControlTokens, resolve_controls
+
 Mode = Literal["light", "dark"]
 ModeSetting = Literal["light", "dark", "system"]
 Size = Literal["sm", "md", "lg"]
@@ -81,6 +83,7 @@ class ThemeSnapshot:
     density: str = "normal"
     button_weight: int = 600
     easing: str = "OutCubic"
+    _controls: Mapping[str, ControlTokens] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "colors", MappingProxyType(dict(self.colors)))
@@ -89,6 +92,11 @@ class ThemeSnapshot:
         object.__setattr__(self, "components", MappingProxyType({
             key: MappingProxyType(dict(values)) for key, values in self.components.items()
         }))
+        object.__setattr__(self, "_controls", resolve_controls(self))
+
+    def control(self, kind: ControlKind) -> ControlTokens:
+        """Return the fully resolved colors and metrics for one control."""
+        return self._controls[kind]
 
     # Short accessors so components read tokens, never literals.
     def color(self, key: str) -> str:

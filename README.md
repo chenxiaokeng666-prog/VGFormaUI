@@ -29,7 +29,10 @@ and applies determinate values immediately.
 
 Add `LoadingOverlay(content_widget, icon="download")` to a layout in place of the content widget.
 The icon is optional. The overlay blocks panel input immediately and appears after 180 ms by default.
-Pass `show_delay_ms=0` to show it immediately. On the GUI thread, call
+Pass `show_delay_ms=0` to show it immediately. Once visible, the overlay stays up for at least
+300 ms by default. Pass `minimum_visible_ms=0` to dismiss as soon as the task finishes.
+Schema 2 themes can set these timings for overlays that use the constructor defaults.
+On the GUI thread, call
 `begin("Exporting files", cancellable=True, steps=("Prepare", "Write"))` and report counts with
 `set_progress(done, maximum=total)`. Use `set_step(2, detail="Writing files")` for named steps, or
 `set_message(title, detail=detail)` for tasks with free-form status. Connect `cancel_requested` to request
@@ -173,11 +176,12 @@ sys.exit(app.exec())
 py -3.14 -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"
 .venv\Scripts\python -m pytest
-.venv\Scripts\python -m ruff check src tests
+.venv\Scripts\python -m ruff check src tests tools
 .venv\Scripts\python -m vgforma_ui.gallery
 ```
 
-Supported now: Windows x64, Python 3.14, PySide6-Essentials 6.12. Other versions and platforms aren't tested yet.
+Tested on Windows x64 with Python 3.14 and PySide6-Essentials 6.12. See the
+[Windows verification guide](docs/VERIFICATION.md) for native gallery captures and the PyInstaller one-folder build.
 
 ## Licence
 

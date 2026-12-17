@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QEasingCurve, QPointF, Qt, QVariantAnimation, Signal
-from PySide6.QtGui import QHideEvent, QPainter, QPaintEvent, QPen
+from PySide6.QtGui import QHideEvent, QPainter, QPaintEvent, QPen, QResizeEvent
 from PySide6.QtWidgets import QApplication, QFrame, QLayout, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from vgforma_ui.components._base import set_props, themed
@@ -50,17 +50,20 @@ class _Disclosure(QPushButton):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
-        t = current_theme()
-        offset = t.space(5)
+        t = current_theme().control("settings_expander")
+        width = t.metric("indicator_width")
+        if not width:
+            return
+        offset = t.metric("indicator_offset")
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.translate(offset if rtl else self.width() - offset, self.height() / 2)
         painter.rotate(180 * self.progress)
-        pen = QPen(to_qcolor(t.color("text" if self.isEnabled() else "disabled_text")), t.border("standard"))
+        pen = QPen(to_qcolor(t.color("indicator" if self.isEnabled() else "disabled_indicator")), width)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setPen(pen)
-        r = t.space(1)
+        r = t.metric("indicator_extent")
         painter.drawPolyline([QPointF(-r, -r / 2), QPointF(0, r / 2), QPointF(r, -r / 2)])
         painter.end()
 
@@ -74,7 +77,7 @@ class SettingsExpander(QFrame):
         if not title.strip():
             raise ValueError("SettingsExpander requires a title")
         super().__init__(parent)
-        set_props(self, vgf="card")
+        set_props(self, vgf="card", vgf_settings_expander="true")
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.header = _Disclosure(title, self)
         set_props(self.header, vgf="disclosure")
@@ -92,9 +95,18 @@ class SettingsExpander(QFrame):
         inner.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         inner.setContentsMargins(0, 0, 0, 0)
         inner.setSpacing(0)
-        inner.addWidget(Separator())
+        self._separator = Separator()
+        set_props(self._separator, vgf_expander_separator="true")
+        inner.addWidget(self._separator)
         inner.addWidget(content)
         outer.addWidget(self._clip)
+        # Paint the outline after the header and body so neither can cover its rounded edge.
+        self._outline = QFrame(self)
+        set_props(self._outline, vgf="settings-expander-outline")
+        self._outline.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._outline.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        self._outline.setGeometry(self.rect())
+        self._outline.raise_()
         self._animation = QVariantAnimation(self)
         self._animation.valueChanged.connect(self._reveal)
         self._animation.finished.connect(self._settle)
@@ -110,8 +122,10 @@ class SettingsExpander(QFrame):
 
     def _apply_theme(self, t: ThemeSnapshot) -> None:
         self._animation.setEasingCurve(QEasingCurve.Type[t.easing])
-        self.header.setMinimumHeight(t.control_height("lg") + t.space(2))
-        if not t.motion():
+        style = t.control("settings_expander")
+        self.header.setMinimumHeight(style.metric("header_height"))
+        self._separator.setFixedHeight(style.metric("separator_width"))
+        if not style.metric("motion"):
             self._settle()
 
     def _toggle(self, expanded: bool) -> None:
@@ -119,7 +133,7 @@ class SettingsExpander(QFrame):
         focus = QApplication.focusWidget()
         if not expanded and focus and self._clip.isAncestorOf(focus):
             self.header.setFocus()
-        duration = current_theme().motion()
+        duration = current_theme().control("settings_expander").metric("motion")
         if self.isVisible() and duration:
             self._clip.show()
             self._reveal(self.header.progress)
@@ -145,6 +159,10 @@ class SettingsExpander(QFrame):
         self._clip.setMinimumHeight(0)
         self._clip.setMaximumHeight(self.maximumHeight())
         self.updateGeometry()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        self._outline.setGeometry(self.rect())
+        super().resizeEvent(event)
 
     def hideEvent(self, event: QHideEvent) -> None:
         self._settle()

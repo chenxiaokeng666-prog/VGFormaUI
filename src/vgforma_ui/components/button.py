@@ -209,7 +209,7 @@ class Button(QPushButton):
         t = current_theme()
         d = max(10.0, min(self.height(), self.width()) * 0.45)
         rect = QRectF((self.width() - d) / 2, (self.height() - d) / 2, d, d)
-        color = to_qcolor(button_ink(t, self._variant, self._tone))
+        color = to_qcolor(button_ink(t, str(self.property("variant")), self._tone))
         pen = QPen(color, 2)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)

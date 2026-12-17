@@ -15,16 +15,18 @@ _KEYBOARD_FOCUS = (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusRea
 class Tooltip(QObject):
     """Attach a plain-text hint. Use one per widget and label the control separately.
 
-    The delay is measured in milliseconds. The owner controls the tooltip lifetime.
+    The delay is measured in milliseconds. A constructor delay overrides the theme.
+    The owner controls the tooltip lifetime.
     """
 
-    def __init__(self, owner: QWidget, text: str, *, delay: int = 550) -> None:
-        if not 0 <= delay <= 2_147_483_647:
+    def __init__(self, owner: QWidget, text: str, *, delay: int | None = None) -> None:
+        if delay is not None and not 0 <= delay <= 2_147_483_647:
             raise ValueError("Invalid tooltip delay")
         if owner.findChild(Tooltip, options=Qt.FindChildOption.FindDirectChildrenOnly) is not None:
             raise ValueError("Widget already has a Tooltip")
         super().__init__(owner)
         self._owner = owner
+        self._delay = delay
         self._app = QApplication.instance()
         self._bubble = QLabel(owner, Qt.WindowType.ToolTip | Qt.WindowType.WindowTransparentForInput)
         self._bubble.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
@@ -34,7 +36,6 @@ class Tooltip(QObject):
         set_props(self._bubble, vgf="tooltip")
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
-        self._timer.setInterval(delay)
         self._timer.timeout.connect(self._show)
         self._listening = False
         self._via_focus = False
@@ -61,11 +62,17 @@ class Tooltip(QObject):
             self._listening = False
 
     def _schedule(self, *, focus: bool) -> None:
-        if not self._listening and self._bubble.text() and self._owner.isVisible():
+        if self._listening:
+            self._via_focus = self._via_focus or focus
+            return
+        if self._bubble.text() and self._owner.isVisible():
             self._via_focus = focus
             self._app.installEventFilter(self)
             self._listening = True
-            self._timer.start()
+            delay = self._delay
+            if delay is None:
+                delay = current_theme().control("tooltip").metric("delay")
+            self._timer.start(delay)
 
     def _show(self) -> None:
         if self._owner.isVisible():
@@ -85,17 +92,19 @@ class Tooltip(QObject):
         work = screen.availableGeometry()
         bubble = self._bubble
         bubble.ensurePolished()
-        margin = theme.space(3)
-        bubble.setContentsMargins(margin, theme.space(2), margin, theme.space(2))
-        width = min(bubble.sizeHint().width(), theme.font_size("base") * 28, work.width())
+        t = theme.control("tooltip")
+        horizontal, vertical = t.metric("horizontal_padding"), t.metric("vertical_padding")
+        bubble.setContentsMargins(horizontal, vertical, horizontal, vertical)
+        width = min(bubble.sizeHint().width(), t.metric("maximum_width"), work.width())
         height = min(bubble.heightForWidth(width), work.height())
         bubble.resize(width, height)
         x = origin.x()
         if owner.layoutDirection() == Qt.LayoutDirection.RightToLeft:
             x += owner.width() - width
-        y = origin.y() + owner.height() + theme.space(1)
+        gap = t.metric("anchor_gap")
+        y = origin.y() + owner.height() + gap
         if y + height > work.bottom() + 1:
-            y = origin.y() - height - theme.space(1)
+            y = origin.y() - height - gap
         bubble.move(max(work.left(), min(x, work.right() + 1 - width)),
                     max(work.top(), min(y, work.bottom() + 1 - height)))
 

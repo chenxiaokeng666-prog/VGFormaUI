@@ -1,0 +1,36 @@
+{
+  "schema_version": 2,
+  "id": "settings-list",
+  "extends": "mist",
+  "components": {
+    "icon_button": {
+      "size": 38,
+      "radius": 10,
+      "background": "@elevated",
+      "icon": "@accent"
+    },
+    "settings_expander": {
+      "panel_radius": 14,
+      "panel_border": "@accent",
+      "header_background": "@elevated",
+      "indicator": "@accent",
+      "separator": "@accent",
+      "motion": 140
+    },
+    "accent_picker": {
+      "size": 38,
+      "radius": 8,
+      "gap": 3,
+      "focus": "@accent"
+    },
+    "virtual_list": {
+      "border": "@accent",
+      "row_height": 52,
+      "row_radius": 10,
+      "row_inset": 6,
+      "horizontal_padding": 16,
+      "selected_background": "@selection",
+      "focus": "@accent"
+    }
+  }
+}

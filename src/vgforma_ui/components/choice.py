@@ -23,46 +23,62 @@ from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
 def _paint_indicator(widget: QCheckBox | QRadioButton) -> None:
-    if ThemeManager.instance() is None:
-        return
     option = QStyleOptionButton()
     widget.initStyleOption(option)
     radio = isinstance(widget, QRadioButton)
     element = QStyle.SubElement.SE_RadioButtonIndicator if radio else QStyle.SubElement.SE_CheckBoxIndicator
     rect = QRectF(widget.style().subElementRect(element, option, widget))
-    theme = current_theme()
+    theme = current_theme().control("radio_group" if radio else "checkbox")
     state = option.state
     selected = bool(state & (QStyle.StateFlag.State_On | QStyle.StateFlag.State_NoChange))
     enabled = widget.isEnabled()
-    edge = "accent" if selected else "control_border"
-    fill = "accent" if selected else "surface"
+    edge = "checked_background" if selected else "border"
+    fill = "checked_background" if selected else "background"
     if enabled and state & QStyle.StateFlag.State_Sunken:
-        fill = "accent_pressed" if selected else "elevated"
+        fill = "checked_pressed" if selected else "pressed"
     elif enabled and state & QStyle.StateFlag.State_MouseOver:
-        fill = "accent_hover" if selected else "elevated"
+        fill = "checked_hover" if selected else "hover"
     if not enabled:
-        edge, fill = "disabled_text", "disabled_bg"
-    stroke = theme.border("standard")
+        edge, fill = "disabled_border", "disabled_background"
+    stroke = theme.metric("border_width")
     bounds = rect.adjusted(stroke / 2, stroke / 2, -stroke / 2, -stroke / 2)
     with QPainter(widget) as painter:
+        if ThemeManager.instance() is None:
+            style = widget.style()
+            contents = (QStyle.SubElement.SE_RadioButtonContents if radio
+                        else QStyle.SubElement.SE_CheckBoxContents)
+            control = QStyle.ControlElement.CE_RadioButtonLabel if radio else QStyle.ControlElement.CE_CheckBoxLabel
+            label = QStyleOptionButton(option)
+            label.rect = style.subElementRect(contents, option, widget)
+            label.palette.setColor(label.palette.ColorRole.WindowText,
+                                   to_qcolor(theme.color("foreground" if enabled else "disabled_foreground")))
+            style.drawControl(control, label, painter, widget)
+            if widget.hasFocus():
+                thickness = theme.metric("focus_width")
+                inset = thickness / 2
+                if thickness:
+                    painter.setPen(QPen(to_qcolor(theme.color("focus")), thickness))
+                    painter.setBrush(Qt.BrushStyle.NoBrush)
+                    painter.drawRoundedRect(QRectF(widget.rect()).adjusted(inset, inset, -inset, -inset),
+                                            theme.metric("focus_radius"), theme.metric("focus_radius"))
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(QPen(to_qcolor(theme.color(edge)), stroke) if stroke else Qt.PenStyle.NoPen)
         painter.setBrush(to_qcolor(theme.color(fill)))
         if radio:
             painter.drawEllipse(bounds)
         else:
-            radius = min(theme.radius("sm"), bounds.height() / 2)
+            radius = min(theme.metric("radius"), bounds.height() / 2)
             painter.drawRoundedRect(bounds, radius, radius)
         if not selected:
             return
-        ink = to_qcolor(theme.color("accent_text" if enabled else "disabled_text"))
+        ink = to_qcolor(theme.color("checked_foreground" if enabled else "disabled_foreground"))
         x, y, side = rect.x(), rect.y(), rect.width()
         if radio:
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(ink)
             painter.drawEllipse(QRectF(x + side * .3, y + side * .3, side * .4, side * .4))
         else:
-            pen = QPen(ink, max(1, theme.border("emphasis")))
+            pen = QPen(ink, max(1, theme.metric("focus_width")))
             pen.setCapStyle(Qt.PenCapStyle.RoundCap)
             painter.setPen(pen)
             if state & QStyle.StateFlag.State_NoChange:
@@ -89,13 +105,15 @@ class Checkbox(QCheckBox):
         self.setCheckState(state)
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        super().paintEvent(event)
+        if ThemeManager.instance() is not None:
+            super().paintEvent(event)
         _paint_indicator(self)
 
 
 class _RadioButton(QRadioButton):
     def paintEvent(self, event: QPaintEvent) -> None:
-        super().paintEvent(event)
+        if ThemeManager.instance() is not None:
+            super().paintEvent(event)
         _paint_indicator(self)
 
 
@@ -144,5 +162,7 @@ class RadioGroup(QGroupBox):
             self.selection_changed.emit(self._keys[index])
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        self._layout.setSpacing(theme.space(1))
-        self._layout.setContentsMargins(theme.space(2), theme.space(2), theme.space(2), theme.space(2))
+        t = theme.control("radio_group")
+        self._layout.setSpacing(t.metric("group_gap"))
+        padding = t.metric("group_padding")
+        self._layout.setContentsMargins(padding, padding, padding, padding)

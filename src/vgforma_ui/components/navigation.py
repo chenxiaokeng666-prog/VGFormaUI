@@ -5,7 +5,7 @@ from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QButtonGroup, QScrollArea, QSizePolicy, QStackedWidget, QToolButton, QVBoxLayout, QWidget
 
-from vgforma_ui.components._base import set_props, themed
+from vgforma_ui.components._base import mark_scrollbars, set_props, themed
 from vgforma_ui.components.icons import IconButton, themed_icon
 from vgforma_ui.components.text import Text
 from vgforma_ui.layouts.boxes import Column, Row
@@ -33,6 +33,7 @@ class NavigationView(QWidget):
         self._links.box().setAlignment(Qt.AlignmentFlag.AlignTop)
         scroll = QScrollArea()
         set_props(scroll, vgf="navigation-scroll")
+        mark_scrollbars(scroll)
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -40,20 +41,25 @@ class NavigationView(QWidget):
         scroll.viewport().setAutoFillBackground(False)
         self._links.setAutoFillBackground(False)
         brand = Text(title, variant="heading")
+        set_props(brand, vgf_navigation_label="title")
         self._labels.append(brand)
-        self._sidebar = Column(Row(self.toggle, brand, align="center"), gap=2)
+        self._header = Row(self.toggle, brand, align="center")
+        self._sidebar = Column(self._header, gap=2)
+        set_props(self._sidebar, vgf="navigation-sidebar")
+        self._sidebar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self._sidebar.add(scroll, 1)
-        body = Row(self._sidebar, gap=6)
-        body.add(self.stack, 1)
+        self._body = Row(self._sidebar, gap=6)
+        self._body.add(self.stack, 1)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(body)
+        layout.addWidget(self._body)
         self._group.idClicked.connect(self.stack.setCurrentIndex)
         self.stack.currentChanged.connect(self._changed)
         self._apply_theme(themed(self))
 
     def add_section(self, title: str) -> None:
         label = Text(title, variant="caption")
+        set_props(label, vgf_navigation_label="section")
         self._links.add(label)
         self._labels.append(label)
         label.setVisible(not self._compact)
@@ -61,7 +67,7 @@ class NavigationView(QWidget):
     def add_page(self, key: str, label: str, page: QWidget, *, icon: str | QIcon, footer: bool = False) -> None:
         if not key.strip() or key in self._keys or not label.strip() or self.stack.indexOf(page) >= 0:
             raise ValueError("Each page requires a unique key, visible label and distinct widget")
-        image = themed_icon(icon) if isinstance(icon, str) else icon
+        image = themed_icon(icon, role="navigation_view.icon") if isinstance(icon, str) else icon
         if image.isNull():
             raise ValueError("A navigation page requires an icon")
         button = QToolButton()
@@ -124,17 +130,20 @@ class NavigationView(QWidget):
         return Qt.ToolButtonStyle.ToolButtonTextBesideIcon
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        self._theme = theme
+        self._tokens = theme.control("navigation_view")
+        self._body.box().setSpacing(self._tokens.metric("layout_gap"))
+        self._sidebar.box().setSpacing(self._tokens.metric("sidebar_gap"))
+        self._header.box().setSpacing(self._tokens.metric("header_gap"))
+        self._links.box().setSpacing(self._tokens.metric("route_gap"))
         self._resize_sidebar()
         for button in self._group.buttons():
             self._size_button(button)
 
     def _resize_sidebar(self) -> None:
-        t = self._theme
-        self._sidebar.setFixedWidth(t.control_height("lg") + t.space(3) if self._compact else t.font_size() * 14)
+        self._sidebar.setFixedWidth(self._tokens.metric("compact_width" if self._compact else "sidebar_width"))
 
     def _size_button(self, button: QToolButton) -> None:
-        t = self._theme
-        button.setMinimumHeight(t.control_height())
-        button.setIconSize(QSize(t.font_size("lg"), t.font_size("lg")))
+        button.setMinimumHeight(self._tokens.metric("route_height"))
+        size = self._tokens.metric("route_icon_size")
+        button.setIconSize(QSize(size, size))
         button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)

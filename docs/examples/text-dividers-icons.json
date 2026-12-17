@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "id": "text-dividers-icons",
+  "extends": "mist",
+  "components": {
+    "text": {
+      "display_size": 36,
+      "display_weight": 700,
+      "title_foreground": "@accent",
+      "title_weight": 700,
+      "heading_size": 19,
+      "caption_size": 13
+    },
+    "separator": {
+      "color": "@control_border",
+      "thickness": 2
+    },
+    "icon": {
+      "foreground": "@accent",
+      "disabled_foreground": "@muted_text",
+      "size": 22
+    }
+  }
+}

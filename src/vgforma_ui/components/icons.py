@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from typing import cast
 
 from PySide6.QtCore import QByteArray, QEvent, QRectF, QSize, Qt
 from PySide6.QtGui import QAction, QIcon, QIconEngine, QPainter, QPaintEvent, QPixmap
@@ -10,6 +11,7 @@ from PySide6.QtWidgets import QToolButton, QWidget
 
 from vgforma_ui.components._base import set_props, themed
 from vgforma_ui.theme.colors import to_qcolor
+from vgforma_ui.theme.controls import ControlKind
 from vgforma_ui.theme.manager import ThemeManager, current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
@@ -50,18 +52,27 @@ def _svg(path: str, color: str) -> bytes:
             'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>').encode()
 
 
+def _role_color(theme: ThemeSnapshot, role: str) -> str:
+    kind, separator, field = role.partition(".")
+    if separator:
+        return theme.control(cast(ControlKind, kind)).color(field)
+    return theme.color(role)
+
+
 class _Engine(QIconEngine):
-    def __init__(self, name: str, role: str, rtl: bool, path: str) -> None:
+    def __init__(self, name: str, role: str, rtl: bool, path: str, disabled_role: str) -> None:
         super().__init__()
         self.path = path
         self.name_key, self.role, self.rtl = name, role, rtl
+        self.disabled_role = disabled_role
 
     def clone(self) -> QIconEngine:
-        return _Engine(self.name_key, self.role, self.rtl, self.path)
+        return _Engine(self.name_key, self.role, self.rtl, self.path, self.disabled_role)
 
     def paint(self, painter, rect, mode, state):
         t = current_theme()
-        color = t.color("disabled_text" if mode == QIcon.Mode.Disabled else self.role)
+        role = self.disabled_role if mode == QIcon.Mode.Disabled else self.role
+        color = _role_color(t, role)
         renderer = QSvgRenderer(QByteArray(_svg(self.path, color)))
         painter.save()
         if self.rtl and self.name_key in ("back", "forward"):
@@ -84,29 +95,38 @@ class _Engine(QIconEngine):
 
 def themed_icon(name: str, *, role: str = "text", rtl: bool = False) -> QIcon:
     """Return a scalable QIcon for Qt actions and widgets."""
+    disabled_role = "icon_button.disabled_icon" if role == "icon_button.icon" else "disabled_text"
+    return _make_icon(name, role, rtl=rtl, disabled_role=disabled_role)
+
+
+def _make_icon(name: str, role: str, *, rtl: bool, disabled_role: str) -> QIcon:
     manager = ThemeManager.instance()
     path = _PATHS.get(name) or (manager.icon_path(name) if manager else None)
     if path is None:
         raise ValueError(f"Unknown icon {name!r}")
-    if role not in current_theme().colors:
-        raise ValueError(f"Unknown colour role {role!r}")
-    return QIcon(_Engine(name, role, rtl, path))
+    try:
+        _role_color(current_theme(), role)
+    except KeyError as exc:
+        raise ValueError(f"Unknown colour role {role!r}") from exc
+    return QIcon(_Engine(name, role, rtl, path, disabled_role))
 
 
 class Icon(QWidget):
     """Decorative icon. Supply accessible_name when the graphic conveys information."""
 
-    def __init__(self, name: str, parent: QWidget | None = None, *, role: str = "text",
+    def __init__(self, name: str, parent: QWidget | None = None, *, role: str | None = None,
                  accessible_name: str = "") -> None:
         super().__init__(parent)
         self._name = name
-        self._icon = themed_icon(name, role=role)
+        foreground = "icon.foreground" if role is None else role
+        self._icon = _make_icon(name, foreground, rtl=False, disabled_role="icon.disabled_foreground")
         self.setAccessibleName(accessible_name)
         set_props(self, vgf="icon")
         self._apply_theme(themed(self))
 
     def _apply_theme(self, t: ThemeSnapshot) -> None:
-        self.setFixedSize(QSize(t.font_size("xl"), t.font_size("xl")))
+        size = t.control("icon").metric("size")
+        self.setFixedSize(QSize(size, size))
         self.update()
 
     def paintEvent(self, event: QPaintEvent) -> None:
@@ -129,7 +149,7 @@ class IconButton(QToolButton):
             action = icon
         else:
             rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
-            image = themed_icon(icon, rtl=rtl) if isinstance(icon, str) else icon
+            image = themed_icon(icon, role="icon_button.icon", rtl=rtl) if isinstance(icon, str) else icon
             action = QAction(image, accessible_name, self)
         if action.icon().isNull():
             raise ValueError("IconButton requires an icon")
@@ -142,9 +162,10 @@ class IconButton(QToolButton):
         self._apply_theme(themed(self))
 
     def _apply_theme(self, t: ThemeSnapshot) -> None:
-        side = t.control_height()
+        style = t.control("icon_button")
+        side = style.metric("size")
         self.setFixedSize(side, side)
-        extent = min(t.font_size("xl"), side - t.border("emphasis") * 2)
+        extent = min(style.metric("icon_size"), max(1, side - style.metric("focus_width") * 2))
         self.setIconSize(QSize(extent, extent))
         # The icon engine resolves colours on paint. Replacing QAction.icon on theme
         # changes would also reset a button disabled locally to its action's enabled state.
@@ -154,4 +175,4 @@ class IconButton(QToolButton):
         super().changeEvent(event)
         if event.type() == QEvent.Type.LayoutDirectionChange and getattr(self, "_name", None) in ("back", "forward"):
             rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
-            self.setIcon(themed_icon(self._name, rtl=rtl))
+            self.setIcon(themed_icon(self._name, role="icon_button.icon", rtl=rtl))

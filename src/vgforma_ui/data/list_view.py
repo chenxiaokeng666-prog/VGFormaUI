@@ -10,11 +10,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from PySide6.QtCore import QAbstractListModel, QModelIndex, QPersistentModelIndex, QRect, QSize, Qt, Signal
-from PySide6.QtGui import QFont, QFontMetrics, QPainter
+from PySide6.QtCore import QAbstractListModel, QModelIndex, QPersistentModelIndex, QRect, QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import QAbstractItemView, QListView, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QWidget
 
-from vgforma_ui.components._base import set_props, themed
+from vgforma_ui.components._base import mark_scrollbars, set_props, themed
 from vgforma_ui.data.provider import ListItem, ListProvider
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.manager import current_theme
@@ -99,26 +99,30 @@ class ListItemDelegate(QStyledItemDelegate):
     """Paints title and optional subtitle with theme colours."""
 
     def sizeHint(self, option: QStyleOptionViewItem, index: _Index) -> QSize:
-        t = current_theme()
+        t = current_theme().control("virtual_list")
         lines = 2 if index.data(SubtitleRole) else 1
         fm = QFontMetrics(option.font)
-        return QSize(0, max(t.control_height("md"), lines * fm.height() + t.space(2) * 2))
+        return QSize(0, max(t.metric("row_height"), lines * fm.height() + t.metric("vertical_padding") * 2))
 
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: _Index) -> None:
-        t = current_theme()
+        t = current_theme().control("virtual_list")
         painter.save()
         rect = option.rect  # type: ignore[attr-defined]
         state = option.state  # type: ignore[attr-defined]
         selected = bool(state & QStyle.StateFlag.State_Selected)
-        if selected:
-            painter.fillRect(rect, to_qcolor(t.color("selection")))
-        elif state & QStyle.StateFlag.State_MouseOver:
-            painter.fillRect(rect, to_qcolor(t.color("elevated")))
-        pad = t.space(3)
+        inset = min(t.metric("row_inset"), max(0, (rect.width() - 1) / 2), max(0, rect.height() - 1))
+        shape = QRectF(rect).adjusted(inset, inset / 2, -inset, -inset / 2)
+        radius = t.metric("row_radius")
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if selected or state & QStyle.StateFlag.State_MouseOver:
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(to_qcolor(t.color("selected_background" if selected else "hover")))
+            painter.drawRoundedRect(shape, radius, radius)
+        pad = t.metric("horizontal_padding")
         inner = rect.adjusted(pad, 0, -pad, 0)
         title = index.data(Qt.ItemDataRole.DisplayRole) or ""
         subtitle = index.data(SubtitleRole) or ""
-        fg = to_qcolor(t.color("selection_text" if selected else "text"))
+        fg = to_qcolor(t.color("selected_foreground" if selected else "foreground"))
         font = QFont(option.font)  # type: ignore[attr-defined]
         fm = QFontMetrics(font)
         if subtitle:
@@ -128,7 +132,7 @@ class ListItemDelegate(QStyledItemDelegate):
             painter.setPen(fg)
             painter.drawText(top, Qt.AlignmentFlag.AlignVCenter, fm.elidedText(title, Qt.TextElideMode.ElideRight,
                                                                                top.width()))
-            painter.setPen(to_qcolor(t.color("selection_text" if selected else "muted_text")))
+            painter.setPen(to_qcolor(t.color("selected_foreground" if selected else "subtitle")))
             painter.drawText(bottom, Qt.AlignmentFlag.AlignVCenter,
                              fm.elidedText(subtitle, Qt.TextElideMode.ElideRight, bottom.width()))
         else:
@@ -136,8 +140,12 @@ class ListItemDelegate(QStyledItemDelegate):
             painter.drawText(inner, Qt.AlignmentFlag.AlignVCenter,
                              fm.elidedText(title, Qt.TextElideMode.ElideRight, inner.width()))
         if state & QStyle.StateFlag.State_HasFocus:
-            painter.setPen(to_qcolor(t.color("focus")))
-            painter.drawRect(rect.adjusted(1, 1, -2, -2))
+            width = t.metric("focus_width")
+            inset = width / 2
+            if width:
+                painter.setPen(QPen(to_qcolor(t.color("focus")), width))
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.drawRoundedRect(shape.adjusted(inset, inset, -inset, -inset), radius, radius)
         painter.restore()
 
 
@@ -156,6 +164,7 @@ class VirtualList(QListView):
     ) -> None:
         super().__init__(parent)
         set_props(self, vgf="list")
+        mark_scrollbars(self)
         self._model = LazyListModel(provider, page_size=page_size, parent=self)
         self.setModel(self._model)
         self.setItemDelegate(ListItemDelegate(self))

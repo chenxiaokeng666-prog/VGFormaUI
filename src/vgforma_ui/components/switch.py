@@ -36,7 +36,7 @@ class Switch(QCheckBox):
         self._move_thumb(float(self.isChecked()))
 
     def _toggle(self, checked: bool) -> None:
-        duration = current_theme().motion()
+        duration = current_theme().control("switch").metric("motion")
         if not duration or not self.isVisible():
             self._settle()
             return
@@ -50,7 +50,7 @@ class Switch(QCheckBox):
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
         self._slide.setEasingCurve(QEasingCurve.Type[theme.easing])
-        if not theme.motion():
+        if not theme.control("switch").metric("motion"):
             self._settle()
         self.updateGeometry()
         self.update()
@@ -63,35 +63,40 @@ class Switch(QCheckBox):
         return self.rect().contains(pos)
 
     def sizeHint(self) -> QSize:
-        t = current_theme()
+        t = current_theme().control("switch")
         label = self.fontMetrics().size(Qt.TextFlag.TextShowMnemonic, self.text())
-        return QSize(label.width() + t.control_height("md") + t.space(3) + 2 * t.space(1),
-                     max(t.control_height("md"), label.height() + 2 * t.space(1)))
+        return QSize(label.width() + t.metric("width") + t.metric("gap") + 2 * t.metric("padding"),
+                     max(t.metric("height"), label.height() + 2 * t.metric("padding"), round(t.metric("width") * .55)))
 
     def minimumSizeHint(self) -> QSize:
         return self.sizeHint()
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme()
+        t = current_theme().control("switch")
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
-        pad = t.space(1)
-        width = t.control_height("md")
+        pad = t.metric("padding")
+        width = t.metric("width")
         height = width * 0.55
         x = self.width() - width - pad if rtl else pad
         track = QRectF(x, (self.height() - height) / 2, width, height)
         active = self.isChecked()
-        fill, thumb, edge = "surface", "muted_text", "control_border"
+        fill, thumb, edge = "background", "thumb", "border"
         if active:
-            fill = "accent_pressed" if self.isDown() else "accent_hover" if self.underMouse() else "accent"
-            thumb, edge = "accent_text", fill
+            fill = (
+                "checked_pressed" if self.isDown()
+                else "checked_hover" if self.underMouse()
+                else "checked_background"
+            )
+            thumb, edge = "checked_foreground", fill
         elif self.isDown() or self.underMouse():
-            fill, thumb = "elevated", "text"
+            fill, thumb = "pressed" if self.isDown() else "hover", "active_thumb"
         if not self.isEnabled():
-            fill, thumb, edge = "disabled_bg", "disabled_text", "disabled_text"
+            fill, thumb, edge = "disabled_background", "disabled_foreground", "disabled_border"
 
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(QPen(to_qcolor(t.color(edge)), t.border("standard")))
+        stroke = t.metric("border_width")
+        painter.setPen(QPen(to_qcolor(t.color(edge)), stroke) if stroke else Qt.PenStyle.NoPen)
         painter.setBrush(to_qcolor(t.color(fill)))
         painter.drawRoundedRect(track, height / 2, height / 2)
         position = self._position if self._slide.state() == QVariantAnimation.State.Running else float(active)
@@ -103,15 +108,14 @@ class Switch(QCheckBox):
         painter.setBrush(to_qcolor(t.color(thumb)))
         painter.drawEllipse(center, radius, radius)
 
-        offset = width + pad + t.space(3)
+        offset = width + pad + t.metric("gap")
         label = self.rect().adjusted(pad if rtl else offset, 0, -offset if rtl else -pad, 0)
-        painter.setPen(to_qcolor(t.color("text" if self.isEnabled() else "disabled_text")))
+        painter.setPen(to_qcolor(t.color("foreground" if self.isEnabled() else "disabled_foreground")))
         flags = Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeading
         painter.drawText(label, int(flags) | int(Qt.TextFlag.TextShowMnemonic), self.text())
-        if self.hasFocus():
-            ring = t.border("emphasis")
+        if self.hasFocus() and (ring := t.metric("focus_width")):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QPen(to_qcolor(t.color("focus")), ring))
             frame = QRectF(self.rect()).adjusted(ring, ring, -ring, -ring)
-            painter.drawRoundedRect(frame, t.radius("sm"), t.radius("sm"))
+            painter.drawRoundedRect(frame, t.metric("focus_radius"), t.metric("focus_radius"))
         painter.end()

@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from vgforma_ui.theme.colors import is_hex_color
+from vgforma_ui.theme.controls import CONTROL_COLORS, CONTROL_METRIC_BOUNDS, CONTROL_METRICS
 from vgforma_ui.theme.tokens import COLOR_KEYS, METRIC_BOUNDS
 
 DENSITIES = {"compact": 0.8, "normal": 1.0, "comfortable": 1.15}
@@ -15,6 +16,7 @@ _FIELDS = {
     "button": {"background", "foreground", "border", "hover", "pressed", "radius"},
     "input": {"background", "foreground", "border", "radius"},
     "card": {"background", "raised", "border", "radius"},
+    **{kind: set(colors) | set(CONTROL_METRICS[kind]) for kind, colors in CONTROL_COLORS.items()},
 }
 
 
@@ -78,9 +80,12 @@ def validate_extensions(doc: Mapping[str, Any]) -> None:
             for key, value in _items(fields, base).items():
                 if key not in _FIELDS[kind]:
                     raise ThemeError("unknown component field", f"{base}.{key}")
-                if key == "radius":
-                    if type(value) is not int or not 0 <= value <= 999:
-                        raise ThemeError("invalid radius", f"{base}.radius")
+                metric = CONTROL_METRICS.get(kind, {}).get(key)
+                if metric is not None or key == "radius":
+                    group = metric[0] if metric is not None else "radius"
+                    low, high = CONTROL_METRIC_BOUNDS.get((kind, key), METRIC_BOUNDS[group])
+                    if type(value) is not int or not low <= value <= high:
+                        raise ThemeError(f"expected an integer from {low} to {high}", f"{base}.{key}")
                 else:
                     _color(value, f"{base}.{key}", custom=True)
 
@@ -110,7 +115,7 @@ def resolve_extensions(
              for key, val in raw.items()}
     for prefix, values in fields.items():
         for key, value in values.items():
-            if key == "radius":
+            if isinstance(value, int):
                 continue
             if value.startswith("@extra."):
                 value = extra.get(value[7:])

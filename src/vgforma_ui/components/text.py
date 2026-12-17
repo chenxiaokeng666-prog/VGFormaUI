@@ -4,8 +4,9 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QLabel, QWidget
 
-from vgforma_ui.components._base import check_choice, repolish, set_props
+from vgforma_ui.components._base import check_choice, repolish, set_props, themed
 from vgforma_ui.styles.qss import TEXT_VARIANTS
+from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
 class Text(QLabel):
@@ -45,12 +46,17 @@ class Text(QLabel):
 
 
 class Separator(QFrame):
-    """A 1 px divider, horizontal by default."""
+    """A themed divider, horizontal by default."""
 
     def __init__(self, parent: QWidget | None = None, *, vertical: bool = False) -> None:
         super().__init__(parent)
+        self._vertical = vertical
         set_props(self, vgf="separator")
-        if vertical:
-            self.setFixedWidth(1)
+        self._apply_theme(themed(self))
+
+    def _apply_theme(self, theme: ThemeSnapshot) -> None:
+        thickness = theme.control("separator").metric("thickness")
+        if self._vertical:
+            self.setFixedWidth(thickness)
         else:
-            self.setFixedHeight(1)
+            self.setFixedHeight(thickness)

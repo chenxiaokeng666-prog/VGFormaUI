@@ -1,0 +1,34 @@
+{
+  "schema_version": 2,
+  "id": "choice-controls",
+  "extends": "mist",
+  "components": {
+    "combo_box": {
+      "radius": 12,
+      "border": "@accent",
+      "popup_radius": 12
+    },
+    "checkbox": {
+      "radius": 1,
+      "checked_background": "#5C4BA4",
+      "checked_foreground": "#FFFFFF",
+      "checked_hover": "#514392",
+      "checked_pressed": "#463B7D"
+    },
+    "radio_group": {
+      "group_padding": 12,
+      "group_gap": 5,
+      "checked_background": "#805019",
+      "checked_foreground": "#FFFFFF",
+      "checked_hover": "#714717",
+      "checked_pressed": "#633E14"
+    },
+    "switch": {
+      "width": 38,
+      "checked_background": "#147B62",
+      "checked_foreground": "#FFFFFF",
+      "checked_hover": "#126D57",
+      "checked_pressed": "#0E5E4B"
+    }
+  }
+}

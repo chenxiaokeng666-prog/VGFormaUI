@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QSlider, QStyle, QStyleOptionSlider, QToolTip, QWi
 
 from vgforma_ui.components._base import set_props, themed
 from vgforma_ui.theme.colors import to_qcolor
+from vgforma_ui.theme.controls import ControlTokens
 from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
@@ -44,7 +45,7 @@ class Slider(QSlider):
 
     def sizeHint(self) -> QSize:
         size = super().sizeHint()
-        height = current_theme().control_height()
+        height = current_theme().control("slider").metric("height")
         if self.orientation() == Qt.Orientation.Horizontal:
             size.setHeight(max(height, size.height()))
         else:
@@ -105,26 +106,28 @@ class Slider(QSlider):
         super().wheelEvent(event)
         self._finish(before)
 
-    def _paint_ticks(self, painter: QPainter, start: QPointF, end: QPointF, t: ThemeSnapshot) -> None:
+    def _paint_ticks(self, painter: QPainter, start: QPointF, end: QPointF, t: ControlTokens) -> None:
         span = self.maximum() - self.minimum()
-        if not span:
+        if not span or not (width := t.metric("tick_width")):
             return
         horizontal = self.orientation() == Qt.Orientation.Horizontal
         length = abs(end.x() - start.x()) if horizontal else abs(end.y() - start.y())
         # Limit work to the visible resolution even for ranges of billions.
-        limit = max(1, int(length / max(1, t.space(2))))
+        limit = max(1, int(length / max(1, t.metric("tick_offset"))))
         step = self.tickInterval() or self.singleStep() or 1
         step *= max(1, (span + step * limit - 1) // (step * limit))
-        painter.setPen(QPen(to_qcolor(t.color("control_border")), t.border("standard")))
+        painter.setPen(QPen(to_qcolor(t.color("tick")), width))
         for offset in range(0, span + 1, step):
             point = start + (end - start) * (offset / span)
             for side, sign in ((self.TickPosition.TicksAbove, -1), (self.TickPosition.TicksBelow, 1)):
                 if self.tickPosition().value & side.value:
                     delta = QPointF(0, sign) if horizontal else QPointF(sign, 0)
-                    painter.drawLine(point + delta * t.space(2), point + delta * t.space(3))
+                    painter.drawLine(
+                        point + delta * t.metric("tick_offset"), point + delta * t.metric("tick_end_offset"),
+                    )
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme()
+        t = current_theme().control("slider")
         opt = QStyleOptionSlider()
         self.initStyleOption(opt)
         painter = QPainter(self)
@@ -137,26 +140,27 @@ class Slider(QSlider):
         end = QRectF(self._handle(opt)).center()
         if self.tickPosition() != QSlider.TickPosition.NoTicks:
             self._paint_ticks(painter, start, end, t)
-        accent = "accent_pressed" if self.isSliderDown() else "accent_hover" if self.underMouse() else "accent"
+        fill = "pressed" if self.isSliderDown() else "hover" if self.underMouse() else "fill"
         if not self.isEnabled():
-            accent = "disabled_text"
-        for token, point in (("control_border", end), (accent, center)):
-            pen = QPen(to_qcolor(t.color(token)), t.border("emphasis") * 2)
-            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-            painter.setPen(pen)
-            painter.drawLine(start, QPointF(point))
+            fill = "disabled_fill"
+        if width := t.metric("track_width"):
+            for token, point in (("rail", end), (fill, center)):
+                pen = QPen(to_qcolor(t.color(token)), width)
+                pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+                painter.setPen(pen)
+                painter.drawLine(start, QPointF(point))
         radius = min(handle.width(), handle.height()) / 2
-        painter.setPen(QPen(to_qcolor(t.color("control_border")), t.border("standard")))
-        painter.setBrush(to_qcolor(t.color("surface")))
+        width = t.metric("thumb_border_width")
+        painter.setPen(QPen(to_qcolor(t.color("thumb_border")), width) if width else Qt.PenStyle.NoPen)
+        painter.setBrush(to_qcolor(t.color("thumb_background")))
         painter.drawEllipse(center, radius, radius)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(to_qcolor(t.color(accent)))
+        painter.setBrush(to_qcolor(t.color(fill)))
         inner = radius * (0.48 if self.isSliderDown() else 0.76 if self.underMouse() else 0.64)
         painter.drawEllipse(center, inner, inner)
-        if self.hasFocus():
-            ring = t.border("emphasis")
+        if self.hasFocus() and (ring := t.metric("focus_width")):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QPen(to_qcolor(t.color("focus")), ring))
             frame = QRectF(self.rect()).adjusted(ring, ring, -ring, -ring)
-            painter.drawRoundedRect(frame, t.radius("sm"), t.radius("sm"))
+            painter.drawRoundedRect(frame, t.metric("focus_radius"), t.metric("focus_radius"))
         painter.end()

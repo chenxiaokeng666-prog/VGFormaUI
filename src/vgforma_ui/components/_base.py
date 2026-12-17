@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QAbstractScrollArea, QWidget
 
 from vgforma_ui.theme.manager import current_theme, on_theme_changed
 from vgforma_ui.theme.tokens import ThemeSnapshot
@@ -45,3 +45,10 @@ def set_props(widget: QWidget, **props: str) -> bool:
             widget.setProperty(key, value)
             changed = True
     return changed
+
+
+def mark_scrollbars(area: QAbstractScrollArea) -> None:
+    """Style scrollbars owned by a library view."""
+    for bar in (area.verticalScrollBar(), area.horizontalScrollBar()):
+        if set_props(bar, vgf="scrollbar"):
+            repolish(bar)

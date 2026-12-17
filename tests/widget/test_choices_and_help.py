@@ -105,4 +105,4 @@ def test_choices_gallery(qapp, qtbot):
     qtbot.addWidget(window)
     window.navigation.navigate("choices")
     window.show()
-    assert window.findChild(RadioGroup).isVisible()
+    assert window.stack.currentWidget().findChild(RadioGroup).isVisible()

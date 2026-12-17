@@ -93,7 +93,7 @@ def pane(qapp, qtbot):
     qtbot.addWidget(window)
     layout = QVBoxLayout(window)
     field = QLineEdit("keep my input")
-    overlay = LoadingOverlay(field, show_delay_ms=0)
+    overlay = LoadingOverlay(field, show_delay_ms=0, minimum_visible_ms=0)
     outside = QPushButton("Outside the busy panel")
     layout.addWidget(overlay, 1)
     layout.addWidget(outside)
@@ -161,7 +161,7 @@ def test_overlay_preserves_external_focus_and_explicit_disable(pane, qtbot):
 
 def test_short_panel_scrolls_without_growing_and_destroys_safely(qapp, qtbot):
     ThemeManager.install(qapp)
-    overlay = LoadingOverlay(QLineEdit(), show_delay_ms=0)
+    overlay = LoadingOverlay(QLineEdit(), show_delay_ms=0, minimum_visible_ms=0)
     overlay.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
     overlay.setFixedSize(200, 110)
     overlay.show()
@@ -207,7 +207,7 @@ def test_stacked_bars_reserve_one_value_column(qapp, qtbot):
 def test_delayed_overlay_blocks_input_without_flashing_and_preserves_focus(qapp, qtbot):
     ThemeManager.install(qapp)
     field = QLineEdit()
-    overlay = LoadingOverlay(field, show_delay_ms=60)
+    overlay = LoadingOverlay(field, show_delay_ms=60, minimum_visible_ms=0)
     qtbot.addWidget(overlay)
     overlay.show()
     overlay.activateWindow()
@@ -230,9 +230,58 @@ def test_delayed_overlay_blocks_input_without_flashing_and_preserves_focus(qapp,
     assert field.hasFocus()
 
 
+def test_minimum_display_time_blocks_until_visible_overlay_can_hide(qapp, qtbot):
+    ThemeManager.install(qapp)
+    field = QLineEdit()
+    overlay = LoadingOverlay(field, show_delay_ms=0, minimum_visible_ms=100)
+    qtbot.addWidget(overlay)
+    overlay.show()
+    overlay.begin("Indexing", cancellable=True)
+    overlay.finish()
+    # The task is over at once; only the visible panel is held for its minimum.
+    assert not overlay.is_busy() and overlay._cover.isVisible()
+    assert not field.isEnabled() and not overlay._cancel.isEnabled()
+    with qtbot.assertNotEmitted(overlay.cancel_requested):
+        overlay.request_cancel()
+    qtbot.waitUntil(lambda: not overlay._cover.isVisible())
+    assert field.isEnabled()
+
+
+def test_begin_straight_after_finish_continues_on_the_held_overlay(qapp, qtbot):
+    ThemeManager.install(qapp)
+    window = QWidget()
+    layout = QVBoxLayout(window)
+    field = QLineEdit()
+    overlay = LoadingOverlay(field, show_delay_ms=0, minimum_visible_ms=100)
+    layout.addWidget(overlay)
+    qtbot.addWidget(window)
+    window.show()
+    window.activateWindow()
+    qtbot.waitUntil(window.isActiveWindow)
+    field.setFocus()
+    qtbot.waitUntil(field.hasFocus)
+
+    overlay.begin("Scanning")
+    overlay.finish()
+    overlay.begin("Indexing", cancellable=True)  # must not raise while the first overlay is held
+    assert overlay.is_busy() and overlay._cover.isVisible()
+    assert overlay._cancel.isEnabled() and not field.isEnabled()
+
+    qtbot.wait(150)  # past the first task's minimum: the second task keeps the overlay
+    assert overlay.is_busy() and overlay._cover.isVisible()
+    with qtbot.waitSignal(overlay.cancel_requested):
+        overlay.request_cancel()
+
+    overlay.finish()
+    qtbot.waitUntil(lambda: not overlay._cover.isVisible())
+    # The first task's saved state is restored, not the state the overlay itself imposed.
+    assert field.isEnabled()
+    qtbot.waitUntil(field.hasFocus)
+
+
 def test_steps_and_announcements_are_coalesced(qapp, qtbot, monkeypatch):
     ThemeManager.install(qapp)
-    overlay = LoadingOverlay(QLineEdit(), show_delay_ms=0)
+    overlay = LoadingOverlay(QLineEdit(), show_delay_ms=0, minimum_visible_ms=0)
     qtbot.addWidget(overlay)
     overlay.show()
     spoken = []

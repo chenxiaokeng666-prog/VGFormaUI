@@ -107,14 +107,15 @@ def test_inherited_control_style(qapp):
 
     manager = ThemeManager.install(qapp, preset="mist", mode="light")
     sheet = qapp.styleSheet()
-    assert "vgf_nav" in sheet
+    selector = 'QPushButton[vgf="button"][vgf_nav="true"]'
+    assert selector in sheet
     custom = {"schema_version": 1, "id": "brand", "extends": "mist"}
     manager.load_theme(custom)
     assert manager.theme_id == "brand" and qapp.styleSheet() == sheet
     manager.load_theme(dict(custom, control_style="standard"))
-    assert "vgf_nav" not in qapp.styleSheet()
+    assert selector not in qapp.styleSheet()
     manager.load_theme(dict(custom, extends="minimal", control_style="subtle"))
-    assert "vgf_nav" in qapp.styleSheet()
+    assert selector in qapp.styleSheet()
     before = manager.snapshot
     with pytest.raises(ThemeError) as error:
         manager.load_theme(dict(custom, control_style=True))

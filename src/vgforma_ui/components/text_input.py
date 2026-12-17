@@ -63,7 +63,8 @@ class TextInput(QLineEdit):
 
     def set_size(self, size: str) -> None:
         self._size = check_choice("size", size, SIZES)
-        set_props(self, vgf_size=size)
+        if set_props(self, vgf_size=size):
+            repolish(self)
         self._apply_theme(current_theme())
 
     def _apply_theme(self, t: ThemeSnapshot) -> None:

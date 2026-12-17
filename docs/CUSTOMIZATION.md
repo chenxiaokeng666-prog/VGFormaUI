@@ -70,6 +70,129 @@ raises ValueError.
   independent. Easing options for Switch and SettingsExpander are Linear, OutCubic, InOutCubic and
   OutQuad. Reduced motion takes priority.
 
+## Customize choice controls
+
+Schema 2 supports `components.combo_box`, `components.checkbox`, `components.radio_group`
+and `components.switch`. Their colors accept hex values and semantic or extra-color references.
+Sizes use logical pixels. Omitted fields take their defaults from the current preset and density.
+
+| Component | Fields to try |
+|---|---|
+| ComboBox | `background`, `border`, `radius`, `hover`, `popup_background`, `option_selected`, `option_radius` |
+| Checkbox | `radius`, `indicator_size`, `gap`, `checked_background`, `checked_foreground`, `checked_hover` |
+| RadioGroup | `title`, `group_padding`, `group_gap`, `indicator_size`, and the checkbox state colors |
+| Switch | `width`, `height`, `thumb`, `active_thumb`, `checked_background`, `checked_hover`, `motion` |
+
+ComboBox takes missing frame background, foreground, border and radius fields from
+`components.input` where available. An explicit ComboBox field applies only to ComboBox.
+Radio buttons keep their circular indicator. Reduced motion overrides the switch's motion duration.
+
+Inspect resolved values with `theme.snapshot.control("combo_box")`. Its `colors` and `metrics`
+mappings are read-only and list the supported fields with their current values.
+
+Open the **Customize** page with the [choice-controls theme](examples/choice-controls.json) to
+compare the four controls. The adjacent Input actions example keeps the inherited TextInput style.
+
+```powershell
+.venv\Scripts\python.exe tools\gallery_demo.py --theme docs\examples\choice-controls.json
+```
+
+## Customize feedback controls
+
+Schema 2 also supports `components.slider`, `components.progress_bar` and `components.loading_overlay`.
+The [feedback example theme](examples/feedback-controls.json) changes these controls while keeping the
+rest of Mist as inherited. Browse **Sliders** and **Progress**, then start the simulated import to
+see the overlay. Load the example with `tools/gallery_demo.py --theme docs/examples/feedback-controls.json`.
+
+| Component | Fields to try |
+|---|---|
+| Slider | `rail`, `fill`, `hover`, `pressed`, `thumb_background`, `track_width`, `focus_width` |
+| ProgressBar | `rail`, `fill`, `foreground`, `thickness_sm`, `thickness_md`, `thickness_lg`, `label_gap`, `fill_duration`, `busy_cycle_duration` |
+| LoadingOverlay | `scrim`, `panel_background`, `panel_radius`, `panel_width`, `panel_padding`, `badge_background`, `badge_foreground`, `show_delay`, `minimum_visible` |
+
+The progress rail derives from the current fill when omitted. Reduced motion overrides the progress
+animation durations. LoadingOverlay keeps the inherited raised Card surface, including gradients,
+when no `panel_background` is provided. Use a hex color with an alpha channel to set scrim opacity.
+
+Overlay timings are milliseconds. Explicit constructor arguments take precedence over theme values.
+Each task captures its timings at `begin()`, so switching themes affects the next task's timings.
+The defaults remain 180 ms before showing and 300 ms minimum once shown.
+
+## Customize navigation and help
+
+Schema 2 supports `components.navigation_view` and `components.tooltip`. The
+[navigation and help example](examples/navigation-help.json) shows both in the gallery. Open
+**Choices** and hover or Tab to a checkbox. Use the sidebar button to try compact navigation.
+
+| Component | Fields to try |
+|---|---|
+| NavigationView | `sidebar_background`, `sidebar_width`, `compact_width`, `route_gap`, `route_height`, `route_radius`, `hover`, `selected_background`, `selected_indicator`, `focus`, `icon` |
+| Tooltip | `background`, `foreground`, `border`, `radius`, `horizontal_padding`, `vertical_padding`, `anchor_gap`, `maximum_width`, `delay` |
+
+Navigation theme changes preserve route keys, selection and compact mode. Named route icons follow
+the navigation icon color. A QIcon supplied by the app keeps its own artwork.
+
+A tooltip's maximum width is in logical pixels and remains bounded by the active screen.
+The default delay is 550 ms. An explicit `Tooltip(..., delay=...)` takes precedence.
+An already pending tooltip uses the delay captured when it was scheduled.
+
+```powershell
+.venv\Scripts\python.exe tools\gallery_demo.py --theme docs\examples\navigation-help.json
+```
+
+## Customize settings controls and virtual lists
+
+The [settings and list example](examples/settings-list.json) covers four more schema 2 groups.
+Open the **Appearance**, **Icons**, and **Virtual list** pages to see their changes.
+
+| Component | Fields to try |
+|---|---|
+| IconButton | `size`, `icon_size`, `radius`, `background`, `hover`, `checked`, `icon`, `disabled_icon` |
+| SettingsExpander | `panel_background`, `panel_border`, `panel_radius`, `header_height`, `header_background`, `indicator`, `separator`, `motion` |
+| AccentPicker | `size`, `radius`, `gap`, `focus`, `check_width`, `disabled_opacity` |
+| VirtualList | `background`, `border`, `subtitle`, `row_height`, `row_radius`, `row_inset`, `hover`, `selected_background`, `focus` |
+
+Library-named IconButton icons follow the component colors. App-supplied QAction and QIcon
+artwork stay as provided. AccentPicker swatches keep their named accent colors and selected mark
+contrast. A check width of zero uses a one-device-pixel line. `disabled_opacity` is a percentage. SettingsExpander inherits the Card background,
+including gradients, when its own panel background is unset. Reduced motion takes priority over
+the expander animation duration. VirtualList treats row height as a minimum and leaves room for the title and subtitle font metrics. Styling changes preserve
+the model, loaded rows, and selection.
+
+```powershell
+.venv\Scripts\python.exe tools\gallery_demo.py --theme docs\examples\settings-list.json
+```
+
+## Customize text, dividers and standalone icons
+
+The [base widget example](examples/text-dividers-icons.json) shows these settings on the
+**Text**, **Icons**, and **Appearance** gallery pages.
+
+| Component | Fields to try |
+|---|---|
+| Text | `display_size`, `title_weight`, `heading_foreground`, `caption_size`, `error_foreground` |
+| Separator | `color` and `thickness` |
+| Icon | `size`, `foreground`, `disabled_foreground` |
+
+Text accepts size, weight and foreground overrides for each variant. Weight is an integer from
+100 to 900. Qt resolves that weight against the font faces on the system. Specific colors from
+a containing component, such as a loading title or navigation section label, still take precedence.
+
+Separator thickness applies to both orientations. SettingsExpander keeps its own divider tokens.
+The default Icon foreground comes from the icon group. An explicit `role` still selects the enabled
+color, and action icons created by `themed_icon()` keep their own roles and dimensions.
+
+```powershell
+.venv\Scripts\python.exe tools\gallery_demo.py --theme docs\examples\text-dividers-icons.json
+```
+
+## Remaining token coverage
+
+Button, TextInput and Card support the original schema 2 overrides. Their remaining defaults
+still resolve through shared roles and metrics. FormField, SettingsRow, SettingsCard and the
+layout primitives inherit the styling of their constituent controls and the shared spacing and density
+scales.
+
 ## Register app extensions
 
 ```python
