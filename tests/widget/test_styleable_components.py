@@ -115,6 +115,7 @@ FACTORIES = {
     "Toast": lambda **k: ui.Toast("Saved", _host(), "", "info", "", 0, **k),
     "VirtualList": lambda **k: ui.VirtualList(**k),
     "VirtualGrid": lambda **k: ui.VirtualGrid(**k),
+    "ImageViewer": lambda **k: ui.ImageViewer(**k),
 }
 
 

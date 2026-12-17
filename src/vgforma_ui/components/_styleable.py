@@ -363,6 +363,11 @@ SPECS: dict[str, Spec] = {
         derive={"background": {"hover": _hover, "foreground": _readable, "subtitle": _readable},
                 "fill": {"selected_foreground": _readable}},
     ),
+    "ImageViewer": Spec(
+        "image_viewer", colors=_f(background="background", foreground="message", border="border"),
+        sizes=_f(radius="frame_radius", border_width="border_width", gap="gap", font_size="font_size"),
+        states={"focus": _f(border="focus")}, derive={"background": {"message": _readable}},
+    ),
     "VirtualList": Spec(
         "virtual_list", own_rules=('QListView[vgf="list"]',),
         colors=_f(background="background", foreground="foreground subtitle", border="border",

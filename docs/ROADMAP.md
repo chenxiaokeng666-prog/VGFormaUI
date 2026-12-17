@@ -186,7 +186,8 @@ bar and hero surface.
 - [ ] VirtualList item templates (5.3).
 - [x] VirtualGrid with a memory-bounded thumbnail cache (5.2). Spec: docs/specs/virtual-grid.md. The 100k benchmark is
   `tools/grid_benchmark.py`. Manual Narrator and scaling checks remain.
-- [ ] ImageViewer (5.5), then CompareViewer (5.6).
+- [x] ImageViewer (5.5). Spec: docs/specs/image-viewer.md. Narrator is unchecked.
+- [ ] CompareViewer (5.6).
 
 *Done when:* a 100k-item thumbnail grid scrolls smoothly, survives fast filter changes and cancels
 cleanly, measured by a benchmark (9.5).

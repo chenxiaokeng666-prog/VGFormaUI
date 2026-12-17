@@ -20,13 +20,16 @@ _MAX_FAILURES = 20_000
 
 
 def decode_image(source: Hashable, side: int, cancel: CancelToken) -> QImage | None:
-    """The default ``VirtualGrid`` decoder: read an image file, upright, at most ``side`` pixels on its longer edge."""
+    """The default decoder of ``VirtualGrid`` and ``ImageViewer``: read an image file, upright.
+
+    The result is at most ``side`` pixels on its longer edge, or full size when ``side`` is 0.
+    """
     if cancel.cancelled or not isinstance(source, str | os.PathLike):
         return None
     reader = QImageReader(os.fspath(source))
     reader.setAutoTransform(True)
     size = reader.size()
-    if size.isValid() and max(size.width(), size.height()) > side:
+    if side and size.isValid() and max(size.width(), size.height()) > side:
         # Decoders such as JPEG can produce the small size directly, without ever holding the full picture.
         reader.setScaledSize(size.scaled(side, side, Qt.AspectRatioMode.KeepAspectRatio))
     image = reader.read()

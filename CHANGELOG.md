@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `ImageViewer`: one picture at a time with zoom, pan, fit, 1:1 and previous / next. Pictures and their neighbours
+  are decoded in the background, with an optional preview shown until the full picture is ready. Adds `ViewerItem`.
+  `decode_image` reads the full size when `side` is 0.
 - `VirtualList` and `VirtualGrid` report how many results there are with `total()` and `total_changed`, and show a
   widget of yours, such as an `EmptyState`, when a query finishes with none (`set_empty_widget()`). `TileBadge` takes
   an optional `color` for meanings the six tones do not cover.

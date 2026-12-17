@@ -220,6 +220,9 @@ CONTROL_COLORS = {
         "check": "accent", "check_mark": "accent_text",
         "action_background": "surface", "action_foreground": "text", "action_border": "control_border",
     },
+    "image_viewer": {
+        "background": "canvas", "border": "border", "focus": "focus", "message": "muted_text",
+    },
     "text": {f"{variant}_foreground": color for variant, (_, _, color) in TEXT_STYLES.items()},
     "separator": {"color": "border"},
     "icon": {"foreground": "text", "disabled_foreground": "disabled_text"},
@@ -446,6 +449,10 @@ CONTROL_METRICS = {
         "font_size": ("font_size", "base"), "caption_font_size": ("font_size", "sm"),
         "check_size": ("spacing", "6"), "action_size": ("control_height", "sm"),
     },
+    "image_viewer": {
+        "frame_radius": ("radius", "lg"), "border_width": ("border", "standard"), "focus_width": ("border", "emphasis"),
+        "gap": ("spacing", "2"), "font_size": ("font_size", "base"),
+    },
     "text": {
         **{f"{variant}_size": ("font_size", size) for variant, (size, _, _) in TEXT_STYLES.items()},
         **{f"{variant}_weight": Fixed(weight, "font_size") for variant, (_, weight, _) in TEXT_STYLES.items()},
@@ -488,6 +495,7 @@ ControlKind = Literal[
     "combo_box", "checkbox", "radio_group", "switch", "slider", "progress_bar",
     "progress_ring", "empty_state", "loading_overlay",
     "tooltip", "navigation_view", "icon_button", "settings_expander", "accent_picker", "virtual_list", "virtual_grid",
+    "image_viewer",
     "text", "separator", "icon", "scrollbar", "input", "card", "popup", "menu",
     "segmented_control", "status_bar", "link_button",
     "badge", "title_bar", "settings_section", "info_bar", "toast", "dialog", "search_box",

@@ -144,7 +144,7 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 5.2 | VirtualGrid for thumbnails: async loading, memory-bounded cache, rounded hover and selection. Spec: `docs/specs/virtual-grid.md`. Benchmark: `tools/grid_benchmark.py`. Narrator and 150-200% scaling checks remain | P1 | Partial | over d8a740b |
 | 5.3 | VirtualList item template / delegate hook (icon, thumbnail, badges, extra lines) | P1 | Open | 8d75881 |
 | 5.4 | Optional row eviction for million-row sources (rows are kept today) | P3 | Open | 8d75881 |
-| 5.5 | ImageViewer (zoom, pan, fit, 1:1) | P1 | Open | 8d75881 |
+| 5.5 | ImageViewer (zoom, pan, fit, 1:1). Done: `ImageViewer` with background decoding and neighbour prefetch, checked on photos from the VGLense catalog up to 8192 × 5464 and at 150% scaling. Narrator is unchecked | P1 | Partial | 8d75881 |
 | 5.6 | CompareViewer (side by side, synchronised zoom) | P2 | Open | 8d75881 |
 | 5.7 | DataGrid / Table (sort, resize, edit, copy) | P2 | Open | 8d75881 |
 | 5.8 | TreeView (lazy, checkboxes) | P2 | Open | 8d75881 |

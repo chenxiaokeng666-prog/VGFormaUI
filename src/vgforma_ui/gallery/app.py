@@ -34,6 +34,7 @@ from vgforma_ui import (
     GridItem,
     Icon,
     IconButton,
+    ImageViewer,
     InfoBar,
     LinkButton,
     LoadingOverlay,
@@ -65,6 +66,7 @@ from vgforma_ui import (
     TitleBar,
     Toaster,
     Tooltip,
+    ViewerItem,
     VirtualGrid,
     VirtualList,
     set_area_style,
@@ -884,6 +886,56 @@ def grid_page() -> QWidget:
     return col
 
 
+def _draw_sample(source: object, side: int, cancel: CancelToken) -> QImage | None:
+    number, width, height, delay = source  # type: ignore[misc]
+    if not width or cancel.wait(delay if not side else 0.02):
+        return None
+    if side:
+        width, height = (side, side * height // width) if width > height else (side * width // height, side)
+    image = QImage(width, height, QImage.Format.Format_RGB32)
+    hue = number * 71 % 360
+    image.fill(QColor.fromHsl(hue, 90, 228))
+    with QPainter(image) as painter:
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        u = min(width, height) / 10
+        painter.translate(width / 2 - 5 * u, height / 2 - 5.5 * u)
+        painter.setPen(Qt.PenStyle.NoPen)
+        facets = (
+            (((3, 3), (7, 3), (8.2, 4.6), (1.8, 4.6)), 165),
+            (((1.8, 4.6), (5, 4.6), (5, 8)), 125),
+            (((5, 4.6), (8.2, 4.6), (5, 8)), 95),
+        )
+        for points, lightness in facets:
+            painter.setBrush(QColor.fromHsl(hue, 150, lightness))
+            painter.drawPolygon(QPolygonF([QPointF(x * u, y * u) for x, y in points]))
+    return image
+
+
+def image_viewer_page() -> QWidget:
+    def item(title: str, number: int, width: int, height: int, caption: str, delay: float = 0.05) -> ViewerItem:
+        return ViewerItem(tr(title), (number, width, height, delay), preview=(number, 300, 300 * height // width, 0),
+                          caption=tr(caption))
+
+    items = [
+        item("Ruby ring", 0, 2400, 1600, "Landscape"),
+        item("Emerald pendant", 2, 1400, 2200, "Portrait"),
+        item("Sapphire studs, slow disk", 3, 2000, 2000, "Takes two seconds: the preview shows first", 2.0),
+        ViewerItem(tr("Topaz bangle, original moved"), (1, 0, 0, 0), preview=(1, 420, 300, 0)),
+        ViewerItem(tr("Opal brooch, damaged file"), (5, 0, 0, 0)),
+    ]
+    viewer = ImageViewer(decoder=_draw_sample)
+    viewer.add_action("folder", tr("Show in folder"), icon="folder")
+    state = Text(tr("Wheel zooms, drag pans, double-click switches between fit and 1:1. Left and Right step."),
+                 variant="caption")
+    viewer.action_triggered.connect(lambda key, shown: state.setText(f"{key}: {shown.title}"))
+    viewer.close_requested.connect(lambda: state.setText(tr("close_requested: a dialog would close now")))
+    viewer.set_items(items)
+    col = Column(Text(tr("Image viewer"), variant="title"), gap=3)
+    col.add(viewer, 1)
+    col.add(state)
+    return col
+
+
 def icons_page() -> QWidget:
     samples = QWidget()
     grid = QGridLayout(samples)
@@ -1141,6 +1193,7 @@ class GalleryWindow(QMainWindow):
         nav.add_page("list", tr("Virtual list"), list_page(), icon="list")
         nav.add_page("async-list", tr("Async list"), async_list_page(), icon="clock")
         nav.add_page("grid", tr("Virtual grid"), grid_page(), icon="grid")
+        nav.add_page("image-viewer", tr("Image viewer"), image_viewer_page(), icon="image")
 
         self._sidebar_preset = ComboBox(tr("Theme preset"), [tr(p.replace("-", " ").capitalize()) for p in PRESETS])
         self._sidebar_mode = ComboBox(tr("Colour mode"), [tr("System"), tr("Light"), tr("Dark")])
