@@ -101,7 +101,7 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 4.22 | Flyout / Popover | Dialogs | P2 | Open |
 | 4.23 | Drawer / side sheet | Dialogs | P3 | Open |
 | 4.24 | SegmentedControl / Tabs with underline | Shell | P1 | Partial. `SegmentedControl` built on `QTabBar` with `pill` and `underline` variants, tests and a gallery page; spec in docs/specs/segmented-control.md. Left: manual Narrator pass and 150% / 200% scaling |
-| 4.25 | StatusBar (regions, status dot, small meter, link) | Shell | P1 | Open |
+| 4.25 | StatusBar (regions, status dot, small meter, link) | Shell | P1 | Partial. `StatusBar` on `QStatusBar` with `StatusItem` tones, tests and a gallery page (meter hosted as a ProgressBar); spec in docs/specs/status-bar.md. Left: clickable link (needs 4.30), manual Narrator pass and 150% / 200% scaling |
 | 4.26 | TitleBar: custom frame, snap layouts, native fallback | Shell | P1 | Open |
 | 4.27 | CommandBar / Toolbar with overflow | Shell | P2 | Open |
 | 4.28 | TabView (document tabs: close, reorder, add) | Shell | P2 | Open |

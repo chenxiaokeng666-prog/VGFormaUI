@@ -39,6 +39,7 @@ from vgforma_ui import (
     SettingsRow,
     Slider,
     Spacer,
+    StatusBar,
     Switch,
     Text,
     TextInput,
@@ -369,6 +370,52 @@ def tabs_page() -> QWidget:
     )
 
 
+def status_page() -> QWidget:
+    idle = StatusBar()
+    idle.add_item(tr("12,480 images"), icon="image")
+    idle.add_item(tr("AI ready"), tone="success")
+    idle.add_item(tr("Synced 4 min ago"), icon="clock")
+    memory = ProgressBar(label=tr("Memory in use"))
+    memory.setValue(58)
+    memory.setFixedWidth(90)
+    idle.addPermanentWidget(memory)
+    idle.add_item(tr("Version 1.4"), side="end")
+
+    busy = StatusBar()
+    busy.add_item(tr("Indexing"), tone="busy")
+    busy.add_item(tr("3,218 of 12,480"), reserve=tr("88,888 of 88,888"))
+    progress = ProgressBar(label=tr("Indexing progress"))
+    progress.setValue(26)
+    progress.setFixedWidth(160)
+    busy.addWidget(progress)
+    pause = IconButton("pause", tr("Pause indexing"))
+    busy.addWidget(pause)
+    busy.add_item(tr("About 6 min left"), side="end")
+
+    tones = [StatusBar() for _ in range(2)]
+    tones[0].add_item(tr("Neutral"))
+    tones[0].add_item(tr("Information"), tone="info")
+    tones[0].add_item(tr("Success"), tone="success")
+    tones[1].add_item(tr("Warning"), tone="warning")
+    tones[1].add_item(tr("Error"), tone="danger")
+    tones[1].add_item(tr("In progress"), tone="busy")
+
+    message = StatusBar()
+    message.add_item(tr("These items give way to the message"), tone="info")
+    message.add_item(tr("This one stays"), side="end")
+    show = Button(tr("Show a message for 3 seconds"), variant="outline")
+    show.clicked.connect(lambda: message.showMessage(tr("Folder added to the library"), 3000))
+
+    return Column(
+        Text(tr("Status bar"), variant="title"),
+        Card(idle, header=tr("Idle")),
+        Card(busy, header=tr("While work runs")),
+        Card(*tones, header=tr("Tones")),
+        Card(message, Row(show, Spacer()), header=tr("Temporary message")),
+        Spacer(), gap=4,
+    )
+
+
 def menus_page() -> QWidget:
     status = Text(tr("No command chosen yet."), variant="muted")
 
@@ -414,7 +461,7 @@ class GalleryWindow(QMainWindow):
             ("Switches", "switch", switches_page(theme)), ("Sliders", "sliders", sliders_page()),
             ("Choices", "success", choices_page()), ("Progress", "clock", progress_page()),
             ("Text", "text", text_page()), ("Menus", "more", menus_page()),
-            ("Tabs", "list", tabs_page()),
+            ("Tabs", "list", tabs_page()), ("Status", "info", status_page()),
         ):
             nav.add_page(name.lower(), tr(name), _scroll(page), icon=icon)
         nav.add_section(tr("Data"))

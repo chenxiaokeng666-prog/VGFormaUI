@@ -18,6 +18,7 @@ from vgforma_ui.components.progress import ProgressBar
 from vgforma_ui.components.segmented import SegmentedControl
 from vgforma_ui.components.settings import SettingsCard, SettingsExpander, SettingsRow
 from vgforma_ui.components.slider import Slider
+from vgforma_ui.components.status_bar import StatusBar, StatusItem
 from vgforma_ui.components.switch import Switch
 from vgforma_ui.components.text import Separator, Text
 from vgforma_ui.components.text_input import TextInput
@@ -66,6 +67,8 @@ __all__ = [
     "SettingsRow",
     "Slider",
     "Spacer",
+    "StatusBar",
+    "StatusItem",
     "Switch",
     "Text",
     "TextInput",

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `StatusBar`, a themed `QStatusBar`, and `StatusItem` for icon-and-text entries with tones, eliding text and
+  a reserved width for changing counts.
 - Add `SegmentedControl`: a themed `QTabBar` for switching views, as a pill track or underlined tabs, with keyed
   items, icons, three sizes and a sliding indicator.
 - ComboBox opens its options on the same rounded, shadowed surface as Menu, with screen-edge placement. New
