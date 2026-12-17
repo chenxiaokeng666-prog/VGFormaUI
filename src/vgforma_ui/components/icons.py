@@ -20,6 +20,11 @@ from vgforma_ui.theme.tokens import ThemeSnapshot
 
 _PATHS = {
     "menu": "M3 5H21M3 12H17M3 19H21",
+    "sidebar": "M3 4H21V20H3ZM9 4V20",
+    "shield": "M12 3L20 6V12C20 17 16 20 12 21C8 20 4 17 4 12V6Z",
+    "flask": "M9 3H15M10 3V9L4 20H20L14 9V3M7 15H17",
+    "pie-chart": "M11 4A9 9 0 1 0 20 13H11ZM15 3V9H21A6 6 0 0 0 15 3Z",
+    "sparkles": "M10 4L12 10L18 12L12 14L10 20L8 14L2 12L8 10ZM19 3V7M17 5H21",
     "home": "M2 11L12 3L22 11M5 9V21H10V15H14V21H19V9",
     "back": "M10 5L3 12L10 19M3 12H21",
     "forward": "M14 5L21 12L14 19M21 12H3",

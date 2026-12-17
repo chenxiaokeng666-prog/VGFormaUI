@@ -100,6 +100,10 @@ SPECS: dict[str, Spec] = {
     "AccentPicker": Spec(
         "accent_picker", colors=_f(border="focus"), sizes=_f(radius="radius", gap="gap", size="size"),
     ),
+    "Avatar": Spec(
+        "avatar", colors=_f(background="background", foreground="foreground"), sizes=_f(radius="radius"),
+        derive={"background": {"foreground": _ink}},
+    ),
     "Badge": Spec(
         "badge", colors=_f(fill="neutral accent info success warning danger", foreground="foreground"),
         sizes=_f(radius="radius", padding="padding", gap="gap", font_size="font_size"),
@@ -183,16 +187,26 @@ SPECS: dict[str, Spec] = {
         derive={"background": {"foreground": _readable, "icon": _readable, "check": _readable, "shortcut": _readable},
                 "fill": {"hover_foreground": _readable}},
     ),
+    "NavigationRail": Spec(
+        "navigation_rail",
+        colors=_f(background="background", foreground="icon", fill="selected_background"),
+        sizes=_f(radius="radius", gap="gap", padding="padding"),
+        states={"hover": _f(background="hover"),
+                "checked": _f(background="selected_background", foreground="selected_foreground"),
+                "focus": _f(border="focus"), "disabled": _f(foreground="disabled_foreground")},
+        derive={"background": {"icon": _readable}, "fill": {"selected_foreground": _readable}},
+    ),
     "NavigationView": Spec(
         "navigation_view",
         inner_rules=('[vgf="route"]', '[vgf="navigation-sidebar"]', '[vgf_navigation_label='),
-        colors=_f(background="sidebar_background", foreground="foreground icon title section",
+        colors=_f(background="sidebar_background", foreground="foreground icon title section trailing",
                   fill="selected_background selected_indicator"),
         sizes=_f(radius="route_radius", font_size="route_font_size", gap="route_gap"),
         states={"hover": _f(background="hover"),
                 "checked": _f(background="selected_background", foreground="selected_foreground"),
                 "focus": _f(border="focus"), "disabled": _f(foreground="disabled_foreground")},
-        derive={"background": {"foreground": _readable, "icon": _readable, "title": _readable, "section": _readable},
+        derive={"background": {"foreground": _readable, "icon": _readable, "title": _readable, "section": _readable,
+                               "trailing": _readable},
                 "fill": {"selected_foreground": _readable}},
     ),
     "ProgressBar": Spec(
@@ -311,6 +325,14 @@ SPECS: dict[str, Spec] = {
         sizes=_f(radius="radius", thickness="thickness"),
         states={"hover": _f(fill="hover"), "pressed": _f(fill="pressed"), "focus": _f(border="focus")},
         derive={"fill": {"hover": _hover, "pressed": _pressed}},
+    ),
+    "UserCard": Spec(
+        "user_card",
+        colors=_f(background="background", border="border", foreground="foreground detail icon"),
+        sizes=_f(radius="radius", border_width="border_width", padding="padding", gap="gap", font_size="font_size"),
+        states={"hover": _f(background="hover"), "focus": _f(border="focus"),
+                "disabled": _f(foreground="disabled_foreground")},
+        derive={"background": {"hover": _hover, "foreground": _readable, "detail": _readable, "icon": _readable}},
     ),
     "TitleBar": Spec(
         "title_bar",

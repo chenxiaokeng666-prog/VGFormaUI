@@ -169,6 +169,16 @@ docs/specs/per-widget-styling.md. Done before more components are added, so they
 *Done when:* VGLense's **Search** screen is rebuilt from library parts, including the search pill, status
 bar and hero surface.
 
+### Sidebar patterns (spec: docs/specs/sidebar-patterns.md)
+
+- [x] Trailing content and slots on NavigationView (4.50, 4.51).
+- [x] Collapsible sections and nested routes (4.52).
+- [x] Avatar and UserCard (4.53), NavigationRail (4.54).
+- [x] Grove, Fintrack and Tessera gallery examples, public API only (enforced by a test), checked with the Windows
+  renderer in light, dark and high contrast. Gaps they found are 4.55 to 4.57.
+- [ ] Narrator pass and 150-200% scaling.
+- Soft shadows are not part of this; they stay in styling Stage 4.
+
 ### Step 4: data and viewing
 
 - [ ] Async ListProvider with cancellation and stale-result IDs (5.1).

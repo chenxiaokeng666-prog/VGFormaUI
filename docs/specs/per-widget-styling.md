@@ -112,6 +112,9 @@ Card, Button and ProgressRing are described above. The rest take the same `style
 | DropZone | `background`, `border`, `fill` (icon and drag highlight) | `radius`, `border_width`, `padding`, `gap` | hover (border); disabled (background, border) |
 | ScrollArea (its own scrollbars) | `background` (track), `fill` (handle) | `radius`, `thickness` | hover (fill); pressed (fill); focus (border, the ring) |
 | HeroSurface | `background`, `border`, `fill` (glow and accent word) | `radius`, `border_width`, `padding`, `gap` | none |
+| Avatar | `background`, `foreground` | `radius` (rounded shape) | none |
+| UserCard | `background`, `border`, `foreground` | `radius`, `border_width`, `padding`, `gap`, `font_size` | hover (background); focus (border); disabled (foreground) |
+| NavigationRail | `background`, `foreground`, `fill` | `radius`, `gap`, `padding` | hover (background); checked (background, foreground); focus (border); disabled (foreground) |
 | SearchBox | `background`, `foreground`, `border` | `radius`, `border_width`, `gap`, `font_size` | hover (border); focus (border); disabled (background, foreground, border) |
 | SegmentedControl | `background`, `border`, `fill`, `foreground` | `radius`, `border_width`, `padding`, `gap`, `font_size` | hover (background, foreground); focus (border); disabled (background, foreground) |
 | Separator | `fill` | `thickness` | - |

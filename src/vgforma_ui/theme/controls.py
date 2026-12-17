@@ -113,6 +113,7 @@ CONTROL_COLORS = {
     "navigation_view": {
         "sidebar_background": "canvas", "route_background": "canvas",
         "foreground": "text", "icon": "text", "title": "text", "section": "muted_text",
+        "trailing": "muted_text", "branch": "control_border",
         "disabled_foreground": "disabled_text",
         "hover": "elevated", "selected_background": "selection", "selected_foreground": "selection_text",
         "selected_border": "control_border", "selected_indicator": "control_border", "focus": "focus",
@@ -192,6 +193,15 @@ CONTROL_COLORS = {
     "hero_surface": {
         "background": "surface", "background_end": "canvas", "glow": "accent", "accent_text": "accent",
         "border": "border",
+    },
+    "avatar": {"background": "selection", "foreground": "selection_text"},
+    "user_card": {
+        "background": "surface", "hover": "elevated", "border": "border", "foreground": "text",
+        "detail": "muted_text", "icon": "muted_text", "focus": "focus", "disabled_foreground": "disabled_text",
+    },
+    "navigation_rail": {
+        "background": "canvas", "icon": "muted_text", "hover": "elevated", "selected_background": "selection",
+        "selected_foreground": "selection_text", "focus": "focus", "disabled_foreground": "disabled_text",
     },
     "card": {"background": "surface", "raised": "elevated", "border": "border"},
     "scrollbar": {
@@ -276,6 +286,8 @@ CONTROL_METRICS = {
         "route_padding": ("spacing", "2"), "route_radius": ("radius", "md"),
         "route_font_size": ("font_size", "base"), "route_icon_size": ("font_size", "lg"),
         "route_icon_gap": ("spacing", "3"), "indicator_width": ("border", "emphasis"),
+        "trailing_font_size": ("font_size", "sm"), "trailing_gap": ("spacing", "2"), "dot_size": ("spacing", "2"),
+        "indent": ("spacing", "6"), "branch_radius": ("radius", "md"), "chevron_size": ("font_size", "base"),
         "focus_width": ("border", "emphasis"),
         "motion": ("motion", "normal"),
         "scrollbar_thickness": From("spacing", "1", plus=("border", "emphasis")),
@@ -391,6 +403,20 @@ CONTROL_METRICS = {
         "radius": ("radius", "lg"), "border_width": ("border", "standard"),
         "padding": ("spacing", "6"), "gap": ("spacing", "6"), "glow_opacity": Fixed(13, "spacing"),
     },
+    "avatar": {
+        "radius": ("radius", "md"), "size_sm": From("control_height", "sm", plus=("border", "emphasis")),
+        "size_md": ("control_height", "md"), "size_lg": From("control_height", "lg", plus=("spacing", "2")),
+    },
+    "user_card": {
+        "radius": ("radius", "lg"), "padding": ("spacing", "2"), "gap": ("spacing", "3"),
+        "border_width": ("border", "standard"), "focus_width": ("border", "emphasis"),
+        "font_size": ("font_size", "base"), "detail_font_size": ("font_size", "sm"),
+    },
+    "navigation_rail": {
+        "width": From("control_height", "lg", plus=("spacing", "4")), "item_size": ("control_height", "lg"),
+        "icon_size": ("font_size", "lg"), "radius": ("radius", "md"), "gap": ("spacing", "1"),
+        "padding": ("spacing", "3"), "focus_width": ("border", "emphasis"), "dot_size": ("spacing", "2"),
+    },
     "card": {
         "radius": ("radius", "lg"), "border_width": ("border", "standard"),
         "gap": ("spacing", "3"), "body_gap": ("spacing", "2"),
@@ -451,7 +477,7 @@ ControlKind = Literal[
     "text", "separator", "icon", "scrollbar", "input", "card", "popup", "menu",
     "segmented_control", "status_bar", "link_button",
     "badge", "title_bar", "settings_section", "info_bar", "toast", "dialog", "search_box",
-    "drop_zone", "hero_surface",
+    "drop_zone", "hero_surface", "avatar", "user_card", "navigation_rail",
 ]
 
 

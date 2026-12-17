@@ -120,6 +120,14 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 4.47 | ComboBox keeps its old width after a theme change: switching the gallery to high contrast elides "Photos + 3D files" to "Photos + 3D fil...". Found by the Search rebuild | Controls | P2 | Open |
 | 4.48 | Image tile (thumbnail, title, caption, badges, selectable) and a reflowing grid for a modest number of tiles. The Search example hand-builds both. Large result sets remain 5.2 VirtualGrid. Found by the Search rebuild | Data | P1 | Open |
 | 4.49 | Accepting file drops over a whole screen needs a hidden `DropZone` today. Offer the filtering, dialog and drop handling without the visible zone. Found by the Search rebuild | Inputs | P2 | Open |
+| 4.50 | NavigationView trailing content: counts with reserved width, badges, labelled status dots. Narrator and 150-200% scaling checks remain | Navigation | P1 | Partial |
+| 4.51 | NavigationView slots: custom header, widgets between sections, pinned footer. Narrator and scaling checks remain | Navigation | P1 | Partial |
+| 4.52 | NavigationView collapsible sections and nested routes with optional branch lines. Narrator and scaling checks remain | Navigation | P1 | Partial |
+| 4.53 | Avatar and UserCard with initials fallback and an optional account menu. Narrator and scaling checks remain | Navigation | P1 | Partial |
+| 4.54 | NavigationRail: an icon rail with its own selection and one Tab stop. Narrator and scaling checks remain | Navigation | P1 | Partial |
+| 4.55 | IconButton has no labelled status dot, so a header bell cannot show "unread" the way a route or rail item can. Found by the Grove sidebar | Controls | P2 | Open |
+| 4.56 | A compact NavigationView hides header and footer slots entirely, so the account menu is unreachable until the sidebar is expanded. Give slots a compact form (UserCard as its avatar). Found by the sidebar examples | Navigation | P2 | Open |
+| 4.57 | Arrow keys in NavigationView open each route they pass, while NavigationRail moves focus and waits for Enter. Decide on one behaviour for both. Found by the sidebar examples | Navigation | P2 | Open |
 | 4.39 | SettingsSection | Layout | P2 | Partial. Shipped with icon tiles and proved by the gallery's Settings example. Manual Narrator and 150/200% scaling checks remain |
 | 4.42 | Per-widget styling: a Card given a dark `background` in light mode kept the theme's dark text. Card has `foreground`, and `Text` inside it follows that or turns readable by itself | Theme | P1 | Done |
 | 4.43 | Per-widget styling: on a styled Card only `Text` followed the card's text colour. Checkbox, Switch and RadioGroup labels now follow it too. LinkButton keeps its accent colour by design | Theme | P2 | Done |

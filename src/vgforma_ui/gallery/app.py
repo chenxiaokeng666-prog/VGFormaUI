@@ -68,6 +68,7 @@ from vgforma_ui import (
 from vgforma_ui.data.provider import ListItem
 from vgforma_ui.gallery.search_example import search_example_page
 from vgforma_ui.gallery.settings_example import settings_example_page
+from vgforma_ui.gallery.sidebar_examples import fintrack_example, grove_example, tessera_example
 
 
 def tr(message: str) -> str:
@@ -972,6 +973,9 @@ class GalleryWindow(QMainWindow):
         nav.add_section(tr("Examples"))
         nav.add_page("search-screen", tr("Search screen"), search_example_page(), icon="search")
         nav.add_page("settings", tr("Settings"), settings_example_page(), icon="settings")
+        nav.add_page("grove", tr("Grove sidebar"), grove_example(), icon="sidebar")
+        nav.add_page("fintrack", tr("Fintrack sidebar"), fintrack_example(), icon="sidebar")
+        nav.add_page("tessera", tr("Tessera sidebar"), tessera_example(), icon="sidebar")
         nav.add_section(tr("Data"))
         nav.add_page("list", tr("Virtual list"), list_page(), icon="list")
 

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `NavigationView` can build app sidebars: counts, badges and labelled status dots on a route, a custom header and
+  pinned footer, collapsible sections, and nested routes with optional branch lines. The gallery has three examples.
+- Add `NavigationRail`: a narrow column of icon buttons with its own selection, usually beside a `NavigationView`.
+- Add `Avatar` (picture or initials) and `UserCard` (the signed-in user, with an optional account menu).
+- Fix `NavigationView`: a route reached with the arrow keys is scrolled into view, and the scrolling container is no
+  longer an unnamed Tab stop.
 - Add `HeroSurface`: the gradient panel of a start screen, with a headline and one word in the accent colour. Flat in
   high contrast.
 - The gallery has a working "Search screen" example: VG-Lense's search flow built only from public components.

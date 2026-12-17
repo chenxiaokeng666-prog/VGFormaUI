@@ -7,6 +7,7 @@ Pre-release (0.0.x): the API may change between versions.
 from vgforma_ui.backdrop import set_window_mica
 from vgforma_ui.components._style import set_area_style
 from vgforma_ui.components.accent_picker import AccentPicker
+from vgforma_ui.components.avatar import Avatar, UserCard
 from vgforma_ui.components.badge import Badge
 from vgforma_ui.components.button import Button, ButtonAppearance
 from vgforma_ui.components.card import Card, FormField
@@ -22,6 +23,7 @@ from vgforma_ui.components.link_button import LinkButton
 from vgforma_ui.components.loading_overlay import LoadingOverlay
 from vgforma_ui.components.menu import Menu
 from vgforma_ui.components.navigation import NavigationView
+from vgforma_ui.components.navigation_rail import NavigationRail
 from vgforma_ui.components.password_input import PasswordInput
 from vgforma_ui.components.progress import ProgressBar
 from vgforma_ui.components.progress_ring import ProgressRing
@@ -53,6 +55,7 @@ __all__ = [
     "ICONS",
     "PRESETS",
     "AccentPicker",
+    "Avatar",
     "Badge",
     "Button",
     "ButtonAppearance",
@@ -77,6 +80,7 @@ __all__ = [
     "ListProvider",
     "LoadingOverlay",
     "Menu",
+    "NavigationRail",
     "NavigationView",
     "Page",
     "ProgressBar",
@@ -108,6 +112,7 @@ __all__ = [
     "Toast",
     "Toaster",
     "Tooltip",
+    "UserCard",
     "VirtualList",
     "__version__",
     "current_theme",
