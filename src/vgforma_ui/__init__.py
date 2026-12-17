@@ -15,6 +15,7 @@ from vgforma_ui.components.combo_box import ComboBox
 from vgforma_ui.components.dialog import ConfirmDialog, ContentDialog
 from vgforma_ui.components.drop_zone import DropZone
 from vgforma_ui.components.empty_state import EmptyState
+from vgforma_ui.components.hero import HeroSurface
 from vgforma_ui.components.icons import ICONS, Icon, IconButton, themed_icon
 from vgforma_ui.components.info_bar import InfoBar
 from vgforma_ui.components.link_button import LinkButton
@@ -65,6 +66,7 @@ __all__ = [
     "Gap",
     "DropZone",
     "EmptyState",
+    "HeroSurface",
     "Icon",
     "IconButton",
     "InfoBar",

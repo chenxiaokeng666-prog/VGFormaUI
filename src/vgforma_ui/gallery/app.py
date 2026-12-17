@@ -66,6 +66,7 @@ from vgforma_ui import (
     themed_icon,
 )
 from vgforma_ui.data.provider import ListItem
+from vgforma_ui.gallery.search_example import search_example_page
 from vgforma_ui.gallery.settings_example import settings_example_page
 
 
@@ -969,6 +970,7 @@ class GalleryWindow(QMainWindow):
         ):
             nav.add_page(name.lower(), tr(name), _scroll(page), icon=icon)
         nav.add_section(tr("Examples"))
+        nav.add_page("search-screen", tr("Search screen"), search_example_page(), icon="search")
         nav.add_page("settings", tr("Settings"), settings_example_page(), icon="settings")
         nav.add_section(tr("Data"))
         nav.add_page("list", tr("Virtual list"), list_page(), icon="list")

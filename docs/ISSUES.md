@@ -115,7 +115,11 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 4.35 | Grid | Layout | P2 | Open |
 | 4.36 | FlowLayout | Layout | P2 | Open |
 | 4.37 | Expander / Accordion (general, beyond settings) | Layout | P2 | Open |
-| 4.38 | Hero surface with a token-driven gradient, and a token-safe accent word in headings | Layout | P2 | Open |
+| 4.38 | Hero surface with a token-driven gradient, and a token-safe accent word in headings. Built as `HeroSurface` to [the spec](specs/hero-surface.md) and used by the gallery's Search screen; rendered in Mist light, Mist dark and high contrast. Open: Narrator, 150% and 200% scaling | Layout | P2 | Partial |
+| 4.46 | Slider: the handle and track are drawn against the top of the widget. In a 32 px slider the handle's centre is at y 7 instead of 15, so a slider in a row sits above its label. Fix painting and hit-testing together. Found by the Search rebuild | Controls | P1 | Open |
+| 4.47 | ComboBox keeps its old width after a theme change: switching the gallery to high contrast elides "Photos + 3D files" to "Photos + 3D fil...". Found by the Search rebuild | Controls | P2 | Open |
+| 4.48 | Image tile (thumbnail, title, caption, badges, selectable) and a reflowing grid for a modest number of tiles. The Search example hand-builds both. Large result sets remain 5.2 VirtualGrid. Found by the Search rebuild | Data | P1 | Open |
+| 4.49 | Accepting file drops over a whole screen needs a hidden `DropZone` today. Offer the filtering, dialog and drop handling without the visible zone. Found by the Search rebuild | Inputs | P2 | Open |
 | 4.39 | SettingsSection | Layout | P2 | Partial. Shipped with icon tiles and proved by the gallery's Settings example. Manual Narrator and 150/200% scaling checks remain |
 | 4.42 | Per-widget styling: a Card given a dark `background` in light mode kept the theme's dark text. Card has `foreground`, and `Text` inside it follows that or turns readable by itself | Theme | P1 | Done |
 | 4.43 | Per-widget styling: on a styled Card only `Text` followed the card's text colour. Checkbox, Switch and RadioGroup labels now follow it too. LinkButton keeps its accent colour by design | Theme | P2 | Done |

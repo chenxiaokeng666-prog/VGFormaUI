@@ -111,6 +111,7 @@ Card, Button and ProgressRing are described above. The rest take the same `style
 | RadioGroup | `background`, `border`, `fill`, `foreground` | `border_width`, `padding`, `gap` | hover (background, fill); pressed (background, fill); focus (border); disabled (background, border, foreground) |
 | DropZone | `background`, `border`, `fill` (icon and drag highlight) | `radius`, `border_width`, `padding`, `gap` | hover (border); disabled (background, border) |
 | ScrollArea (its own scrollbars) | `background` (track), `fill` (handle) | `radius`, `thickness` | hover (fill); pressed (fill); focus (border, the ring) |
+| HeroSurface | `background`, `border`, `fill` (glow and accent word) | `radius`, `border_width`, `padding`, `gap` | none |
 | SearchBox | `background`, `foreground`, `border` | `radius`, `border_width`, `gap`, `font_size` | hover (border); focus (border); disabled (background, foreground, border) |
 | SegmentedControl | `background`, `border`, `fill`, `foreground` | `radius`, `border_width`, `padding`, `gap`, `font_size` | hover (background, foreground); focus (border); disabled (background, foreground) |
 | Separator | `fill` | `thickness` | - |

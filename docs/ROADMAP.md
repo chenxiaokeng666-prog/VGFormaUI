@@ -161,7 +161,9 @@ docs/specs/per-widget-styling.md. Done before more components are added, so they
 - [x] DropZone (4.9). Manual Explorer drag, Narrator and scaling checks remain.
 - [x] TextArea (4.3), PasswordInput (4.2). Manual Narrator, scaling and input-method checks remain.
 - [x] Public ScrollArea (4.33). Manual Narrator and scaling checks remain.
-- [ ] Hero surface with a token-driven gradient (4.38).
+- [x] Hero surface with a token-driven gradient (4.38). Manual Narrator and scaling checks remain.
+- [x] VGLense's Search screen rebuilt: gallery page "Search screen", on sample data, public API only (enforced by a
+  test), checked with the Windows renderer in light, dark and high contrast. Gaps it found are 4.46 to 4.49.
 - [ ] Every library string goes through Qt translation (8.1); Narrator pass on each new component (8.5).
 
 *Done when:* VGLense's **Search** screen is rebuilt from library parts, including the search pill, status

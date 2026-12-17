@@ -86,6 +86,13 @@ def test_a_non_scrolling_axis_is_not_clipped(host):
     assert make(host, block(2000, 240), axis="horizontal").minimumSizeHint().height() >= 240
 
 
+def test_an_explicit_minimum_width_beats_the_contents_hint(host):
+    content = Row(*(Button(f"A fairly long button {i}") for i in range(8)))
+    assert content.minimumSizeHint().width() > 600
+    content.setMinimumWidth(180)
+    assert make(host, content).minimumSizeHint().width() < 300
+
+
 # ---- keyboard ----
 
 def test_not_a_tab_stop_when_the_content_fits(host):

@@ -144,7 +144,12 @@ class ScrollArea(QScrollArea):
         content = self.widget()
         if content is None:
             return hint
-        need = content.minimumSizeHint().expandedTo(content.minimumSize())
+        # As in Qt's layouts, a minimum size the app set wins over the hint, separately for width and height.
+        need = content.minimumSizeHint()
+        if content.minimumWidth() > 0:
+            need.setWidth(content.minimumWidth())
+        if content.minimumHeight() > 0:
+            need.setHeight(content.minimumHeight())
         bar = tokens(self, "scrollbar").metric("thickness")
         if self._axis == "vertical":
             hint.setWidth(max(hint.width(), need.width() + bar))

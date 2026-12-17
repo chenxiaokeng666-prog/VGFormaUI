@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `HeroSurface`: the gradient panel of a start screen, with a headline and one word in the accent colour. Flat in
+  high contrast.
+- The gallery has a working "Search screen" example: VG-Lense's search flow built only from public components.
 - Add `ScrollArea`: themed scrollbars around any content, vertical, horizontal or both. Overflowing text can be
   scrolled from the keyboard, and `stable_gutter` stops content jumping when the scrollbar appears.
 - Add `TextArea`: multi-line text with the TextInput look and an optional character counter. The limit is soft, so

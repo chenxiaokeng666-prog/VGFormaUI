@@ -106,6 +106,7 @@ FACTORIES = {
     "PasswordInput": lambda **k: ui.PasswordInput(**k),
     "TextArea": lambda **k: ui.TextArea(**k),
     "ScrollArea": lambda **k: ui.ScrollArea(**k),
+    "HeroSurface": lambda **k: ui.HeroSurface(**k),
     "TextInput": lambda **k: ui.TextInput(**k),
     "TitleBar": lambda **k: ui.TitleBar(_host(QMainWindow), custom=False, **k),
     "Toast": lambda **k: ui.Toast("Saved", _host(), "", "info", "", 0, **k),

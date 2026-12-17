@@ -189,6 +189,10 @@ CONTROL_COLORS = {
         "background": "surface", "border": "control_border", "hover_border": "accent", "accent": "accent",
         "danger": "danger", "icon": "accent", "disabled_background": "disabled_bg", "disabled_border": "disabled_text",
     },
+    "hero_surface": {
+        "background": "surface", "background_end": "canvas", "glow": "accent", "accent_text": "accent",
+        "border": "border",
+    },
     "card": {"background": "surface", "raised": "elevated", "border": "border"},
     "scrollbar": {
         "track": "surface", "handle": "control_border", "hover": "muted_text", "pressed": "text",
@@ -383,6 +387,10 @@ CONTROL_METRICS = {
         "padding": ("spacing", "6"), "gap": ("spacing", "2"), "icon_size": ("font_size", "2xl"),
         "tint_opacity": Fixed(4, "spacing"), "active_opacity": Fixed(12, "spacing"),
     },
+    "hero_surface": {
+        "radius": ("radius", "lg"), "border_width": ("border", "standard"),
+        "padding": ("spacing", "6"), "gap": ("spacing", "6"), "glow_opacity": Fixed(13, "spacing"),
+    },
     "card": {
         "radius": ("radius", "lg"), "border_width": ("border", "standard"),
         "gap": ("spacing", "3"), "body_gap": ("spacing", "2"),
@@ -430,6 +438,7 @@ CONTROL_METRIC_BOUNDS = {
     ("settings_section", "tile_opacity"): (0, 100),
     ("info_bar", "tint_opacity"): (0, 100),
     ("drop_zone", "tint_opacity"): (0, 100),
+    ("hero_surface", "glow_opacity"): (0, 100),
     ("drop_zone", "active_opacity"): (0, 100),
     ("info_bar", "border_opacity"): (0, 100),
     ("toast", "width"): (120, 4096),
@@ -442,7 +451,7 @@ ControlKind = Literal[
     "text", "separator", "icon", "scrollbar", "input", "card", "popup", "menu",
     "segmented_control", "status_bar", "link_button",
     "badge", "title_bar", "settings_section", "info_bar", "toast", "dialog", "search_box",
-    "drop_zone",
+    "drop_zone", "hero_surface",
 ]
 
 
@@ -643,6 +652,9 @@ def resolve_controls(theme: ThemeSnapshot) -> Mapping[str, ControlTokens]:
                 colors["selected_indicator"] = str(fields["selected_border"])
         if kind == "icon_button":
             colors["background"] = "#00000000"
+        if kind == "hero_surface" and (theme.high_contrast or theme.theme_id == "high-contrast"):
+            colors["background_end"] = colors["background"]
+            metrics["glow_opacity"] = 0
         if kind == "info_bar" and (theme.high_contrast or theme.theme_id == "high-contrast"):
             metrics["border_opacity"] = 100
         if kind in ("popup", "menu", "combo_box"):

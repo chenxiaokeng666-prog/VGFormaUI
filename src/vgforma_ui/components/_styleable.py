@@ -135,6 +135,11 @@ SPECS: dict[str, Spec] = {
     "EmptyState": Spec(
         "empty_state", colors=_f(fill="icon circle"), sizes=_f(padding="padding", gap="action_gap"),
     ),
+    "HeroSurface": Spec(
+        "hero_surface", surface=True,
+        colors=_f(background="background background_end", border="border", fill="glow accent_text"),
+        sizes=_f(radius="radius", border_width="border_width", padding="padding", gap="gap"),
+    ),
     "Icon": Spec(
         "icon", colors=_f(foreground="foreground"), sizes=_f(size="size"),
         states={"disabled": _f(foreground="disabled_foreground")},
