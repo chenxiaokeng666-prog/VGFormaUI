@@ -15,6 +15,7 @@ from vgforma_ui.components.loading_overlay import LoadingOverlay
 from vgforma_ui.components.menu import Menu
 from vgforma_ui.components.navigation import NavigationView
 from vgforma_ui.components.progress import ProgressBar
+from vgforma_ui.components.segmented import SegmentedControl
 from vgforma_ui.components.settings import SettingsCard, SettingsExpander, SettingsRow
 from vgforma_ui.components.slider import Slider
 from vgforma_ui.components.switch import Switch
@@ -58,6 +59,7 @@ __all__ = [
     "RadioGroup",
     "Row",
     "Separator",
+    "SegmentedControl",
     "SequenceProvider",
     "SettingsCard",
     "SettingsExpander",

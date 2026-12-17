@@ -10,7 +10,7 @@ import sys
 
 from PySide6.QtCore import QCoreApplication, QSignalBlocker, Qt, QTimer
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QApplication, QGridLayout, QMainWindow, QScrollArea, QWidget
+from PySide6.QtWidgets import QApplication, QGridLayout, QMainWindow, QScrollArea, QStackedWidget, QWidget
 
 from vgforma_ui import (
     ICONS,
@@ -32,6 +32,7 @@ from vgforma_ui import (
     ProgressBar,
     RadioGroup,
     Row,
+    SegmentedControl,
     Separator,
     SettingsCard,
     SettingsExpander,
@@ -338,6 +339,36 @@ def icons_page() -> QWidget:
                   Card(status, Row(toggle, add, disabled, preview, Spacer()), header=tr("Actions")), Spacer(), gap=3)
 
 
+def tabs_page() -> QWidget:
+    def strip(variant: str = "pill", size: str = "md") -> SegmentedControl:
+        control = SegmentedControl(tr("Settings section"), variant=variant, size=size)
+        control.add_item("general", tr("General"), icon="settings")
+        control.add_item("search", tr("Search"), icon="search")
+        control.add_item("folders", tr("Folders"), icon="folder")
+        control.add_item("licence", tr("Licence"), enabled=False)
+        return control
+
+    def left(control: SegmentedControl) -> Row:
+        return Row(control, Spacer())
+
+    pages = QStackedWidget()
+    for message in (tr("Startup, language and updates."), tr("How results are found and ordered."),
+                    tr("Which folders are indexed."), tr("Plan and activation.")):
+        pages.addWidget(Column(Text(message, variant="muted"), Spacer()))
+    switcher = strip()
+    switcher.currentChanged.connect(pages.setCurrentIndex)
+    disabled = strip()
+    disabled.setEnabled(False)
+    return Column(
+        Text(tr("Segmented control"), variant="title"),
+        Card(left(switcher), pages, header=tr("Pill, switching pages")),
+        Card(left(strip("underline")), header=tr("Underline")),
+        Card(left(strip(size="sm")), left(strip(size="md")), left(strip(size="lg")), header=tr("Sizes")),
+        Card(left(disabled), header=tr("Disabled")),
+        Spacer(), gap=4,
+    )
+
+
 def menus_page() -> QWidget:
     status = Text(tr("No command chosen yet."), variant="muted")
 
@@ -383,6 +414,7 @@ class GalleryWindow(QMainWindow):
             ("Switches", "switch", switches_page(theme)), ("Sliders", "sliders", sliders_page()),
             ("Choices", "success", choices_page()), ("Progress", "clock", progress_page()),
             ("Text", "text", text_page()), ("Menus", "more", menus_page()),
+            ("Tabs", "list", tabs_page()),
         ):
             nav.add_page(name.lower(), tr(name), _scroll(page), icon=icon)
         nav.add_section(tr("Data"))

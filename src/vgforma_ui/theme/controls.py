@@ -124,6 +124,12 @@ CONTROL_COLORS = {
     },
     "accent_picker": {"focus": "text"},
     "popup": {"background": "surface", "border": "border", "shadow": "text"},
+    "segmented_control": {
+        "track": "surface", "track_border": "border", "indicator": "selection", "indicator_border": "control_border",
+        "underline": "accent", "baseline": "border", "foreground": "muted_text", "hover": "elevated",
+        "hover_foreground": "text", "selected_foreground": "selection_text", "underline_foreground": "text",
+        "icon": "text", "focus": "focus", "disabled_foreground": "disabled_text", "disabled_background": "disabled_bg",
+    },
     "menu": {
         "background": "surface", "border": "border", "shadow": "text", "foreground": "text", "icon": "text",
         "shortcut": "muted_text", "hover": "selection", "hover_foreground": "selection_text",
@@ -229,6 +235,16 @@ CONTROL_METRICS = {
         "radius": ("radius", "lg"), "border_width": ("border", "standard"), "padding": ("spacing", "1"),
         "anchor_gap": ("spacing", "1"), "shadow_size": ("spacing", "3"),
     },
+    "segmented_control": {
+        "radius": ("radius", "md"), "indicator_radius": ("radius", "sm"),
+        "border_width": ("border", "standard"), "focus_width": ("border", "emphasis"),
+        "height_sm": ("control_height", "sm"), "height_md": ("control_height", "md"),
+        "height_lg": ("control_height", "lg"),
+        "track_padding": From("spacing", "1", divide=2, plus=("border", "standard")),
+        "padding": ("spacing", "4"), "gap": ("spacing", "2"), "icon_size": ("font_size", "lg"),
+        "font_size": ("font_size", "base"), "selected_weight": Fixed(600, "font_size"),
+        "indicator_thickness": ("border", "emphasis"), "motion": ("motion", "normal"),
+    },
     "menu": {
         "radius": ("radius", "lg"), "border_width": ("border", "standard"), "padding": ("spacing", "1"),
         "shadow_size": ("spacing", "3"), "item_radius": ("radius", "sm"), "item_height": ("control_height", "md"),
@@ -275,11 +291,13 @@ CONTROL_METRIC_BOUNDS = {
     ("accent_picker", "disabled_opacity"): (0, 100),
     **{("text", f"{variant}_weight"): (100, 900) for variant in TEXT_STYLES},
     ("radio_group", "title_weight"): (100, 900),
+    ("segmented_control", "selected_weight"): (100, 900),
 }
 ControlKind = Literal[
     "combo_box", "checkbox", "radio_group", "switch", "slider", "progress_bar", "loading_overlay",
     "tooltip", "navigation_view", "icon_button", "settings_expander", "accent_picker", "virtual_list",
     "text", "separator", "icon", "scrollbar", "input", "card", "popup", "menu",
+    "segmented_control",
 ]
 
 
@@ -486,7 +504,7 @@ def resolve_controls(theme: ThemeSnapshot) -> Mapping[str, ControlTokens]:
             elif key in metrics:
                 metrics[key] = int(value)
         if theme.reduced_motion:
-            if kind in ("switch", "settings_expander", "navigation_view"):
+            if kind in ("switch", "settings_expander", "navigation_view", "segmented_control"):
                 metrics["motion"] = 0
             if kind == "progress_bar":
                 metrics["fill_duration"] = metrics["busy_cycle_duration"] = 0
