@@ -5,7 +5,7 @@ import pytest
 from PySide6.QtCore import QRect
 from PySide6.QtWidgets import QWidget
 
-from vgforma_ui import Card, ProgressRing, ThemeManager
+from vgforma_ui import Card, ProgressRing, Text, ThemeManager
 from vgforma_ui.components import _style
 from vgforma_ui.theme.manager import current_theme
 
@@ -138,9 +138,9 @@ def test_high_contrast_keeps_sizes_and_drops_colours(manager, change):
 
 def test_values_are_resolved_once_per_theme(manager, monkeypatch):
     calls = []
-    real = _style._resolve_value
     style = _style.WidgetStyle(_style.StyleSchema("T", ("background",), ()), {"background": "accent"})
-    monkeypatch.setattr(_style, "_resolve_value", lambda *args: calls.append(1) or real(*args))
+    real = style._resolve
+    monkeypatch.setattr(style, "_resolve", lambda *args: calls.append(1) or real(*args))
     for _ in range(50):
         style.values(current_theme())
     assert len(calls) == 1
@@ -280,3 +280,122 @@ def test_one_rings_style_leaves_another_alone(host):
     ring_in(host, {"fill": RED})
     other = ProgressRing()
     assert other._tokens.color("fill") == current_theme().color("accent")
+
+
+# ---- text on a styled card (ISSUES 4.42) ----
+
+DARK = "#101020"
+
+
+def text_color(text):
+    text.ensurePolished()
+    return text.palette().color(text.foregroundRole()).name()
+
+
+def text_on(host, style, variant="body"):
+    text = Text("Hello", variant=variant)
+    card = Card(text, style=style, parent=host)
+    card.setGeometry(QRect(20, 20, 300, 200))
+    card.show()
+    return card, text
+
+
+@pytest.mark.parametrize("variant", ["body", "heading", "title", "display"])
+def test_text_turns_light_on_a_dark_card(host, variant):
+    _, text = text_on(host, {"background": DARK}, variant)
+    assert text_color(text) == "#ffffff"
+
+
+def test_text_stays_the_themes_when_it_is_readable(host):
+    _, text = text_on(host, {"background": "accent/10"})
+    assert text.styleSheet() == ""
+
+
+def test_card_foreground_wins(host):
+    _, text = text_on(host, {"background": DARK, "foreground": GREEN})
+    assert text_color(text) == GREEN
+
+
+def test_muted_text_is_softer_than_body(host):
+    _, text = text_on(host, {"background": DARK}, "muted")
+    assert "199" in text.styleSheet()
+
+
+def test_error_text_keeps_its_colour(host):
+    _, text = text_on(host, {"background": DARK}, "error")
+    assert text.styleSheet() == ""
+
+
+def test_text_follows_a_variant_change(host):
+    _, text = text_on(host, {"background": DARK})
+    text.set_variant("error")
+    assert text.styleSheet() == ""
+
+
+def test_clearing_the_card_hands_text_back(host):
+    card, text = text_on(host, {"background": DARK})
+    card.set_style_overrides(None)
+    assert text.styleSheet() == ""
+
+
+def test_styling_the_card_later_reaches_existing_text(host):
+    card, text = text_on(host, None)
+    card.set_style_overrides({"background": DARK})
+    assert text_color(text) == "#ffffff"
+
+
+def test_text_added_after_styling(host, qtbot):
+    card = card_in(host, {"background": DARK})
+    text = Text("Late")
+    card.add(text)
+    qtbot.waitUntil(text.isVisible)
+    assert text_color(text) == "#ffffff"
+
+
+def test_text_moved_out_of_the_card(host):
+    _, text = text_on(host, {"background": DARK})
+    text.setParent(host)
+    assert text.styleSheet() == ""
+
+
+def test_unstyled_card_inside_a_dark_card_keeps_theme_text(host):
+    outer = card_in(host, {"background": DARK})
+    text = Text("Inner")
+    outer.add(Card(text))
+    text._sync_surface()
+    assert text.styleSheet() == ""
+
+
+def test_see_through_card_inherits_from_the_card_around_it(host):
+    outer = card_in(host, {"background": DARK})
+    text = Text("Inner")
+    outer.add(Card(text, style={"background": "transparent"}))
+    text._sync_surface()
+    assert text_color(text) == "#ffffff"
+
+
+def test_text_colour_follows_the_mode(host, manager):
+    _, text = text_on(host, {"background": "#FFFFFF", "modes": {"dark": {"background": DARK}}})
+    assert text.styleSheet() == ""
+    manager.set_mode("dark")
+    assert text.styleSheet() == ""  # the dark theme's own text is already light
+    manager.set_mode("light")
+    assert text.styleSheet() == ""
+
+
+def test_high_contrast_keeps_theme_text(host, manager):
+    _, text = text_on(host, {"background": DARK, "foreground": GREEN})
+    manager.set_preset("high-contrast")
+    assert text.styleSheet() == ""
+
+
+def test_app_style_sheet_on_text_is_left_alone(host):
+    card, text = text_on(host, None)
+    text.setStyleSheet("color: red;")
+    card.set_style_overrides({"background": DARK})
+    assert text.styleSheet() == "color: red;"
+
+
+def test_card_foreground_is_rejected_in_states():
+    with pytest.raises(ValueError, match="cannot change with state on Card"):
+        Card(style={"states": {"hover": {"foreground": RED}}})

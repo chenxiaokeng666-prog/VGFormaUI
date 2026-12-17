@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add per-widget styling to `Button`. A `background` brings matching text, hover and pressed colours unless those
+  are given too. `Text` on a styled `Card` follows the card's `foreground`, or turns readable on its background.
 - Add per-widget styling to `Card` and `ProgressRing`: `style=` and `set_style_overrides()` change the colours and
   sizes of one widget, with `states` for hover and disabled and `modes.dark` for dark mode.
 - Add `ContentDialog`: a themed modal dialog with a message, custom content and up to three buttons.

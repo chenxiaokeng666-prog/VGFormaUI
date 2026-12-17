@@ -1,14 +1,16 @@
 """Button: a QPushButton with variants, sizes and a busy state."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from PySide6.QtCore import QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QIcon, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QPushButton, QStyle, QStyleOptionButton, QStylePainter, QWidget
 
+from vgforma_ui.components import _button_style, _style
 from vgforma_ui.components._base import check_choice, repolish, set_props, themed
-from vgforma_ui.components.icons import themed_icon
+from vgforma_ui.components.icons import _make_icon, themed_icon
 from vgforma_ui.styles.qss import TONES, button_ink, button_variants
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.manager import current_theme
@@ -61,6 +63,8 @@ class Button(QPushButton):
         appearance: Local radius, horizontal padding and weight overrides.
         size: ``sm``, ``md`` or ``lg`` (minimum heights from the ``control_height`` tokens).
         icon: Optional icon shown before the label: a QIcon, or a named icon that takes the label's colour.
+        style: Overrides for this button only, such as ``{"background": "#7C3AED", "radius": 20}``. A ``background``
+            brings matching text, hover and pressed colours unless those are given too.
 
     ``clicked`` is the normal QPushButton signal. While :meth:`set_loading` is on, the button keeps its size and
     label space, shows a spinner, reports itself busy to assistive technology and ignores mouse and keyboard
@@ -80,7 +84,10 @@ class Button(QPushButton):
         tone: str | None = None,
         shape: str = "rounded",
         appearance: ButtonAppearance | None = None,
+        style: Mapping[str, object] | None = None,
     ) -> None:
+        self._overrides = _style.WidgetStyle(_button_style.SCHEMA, style)
+        self._style_id = ""
         self._icon_name = icon if isinstance(icon, str) else None
         if self._icon_name is not None:
             themed_icon(self._icon_name)  # raises for an unknown name, before anything is created
@@ -102,13 +109,37 @@ class Button(QPushButton):
                   vgf_shape=shape)
         self._appearance = appearance
         # Validate before subscribing so failed construction leaves no live theme listener.
-        self._appearance_sheet = appearance.stylesheet(current_theme()) if appearance else ""
-        if self._appearance_sheet:
-            self.setStyleSheet(self._appearance_sheet)
+        self._owned_sheet = appearance.stylesheet(current_theme()) if appearance else ""
+        if self._owned_sheet:
+            self.setStyleSheet(self._owned_sheet)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         if isinstance(icon, QIcon):
             self.setIcon(icon)
         self._apply_theme(themed(self))
+
+    # ---- per-widget style ---------------------------------------------------------------------------------------
+    def style_overrides(self) -> dict[str, object]:
+        """A copy of this button's own style overrides."""
+        return self._overrides.raw()
+
+    def set_style_overrides(self, style: Mapping[str, object] | None) -> None:
+        """Replace this button's own style overrides. ``None`` returns it to the theme."""
+        self._overrides.replace(style)
+        self._apply_theme(current_theme())
+        repolish(self)
+        self.updateGeometry()
+
+    def _sync_sheet(self, t: ThemeSnapshot, variant: str) -> None:
+        sheet = self._appearance.stylesheet(t) if self._appearance else ""
+        if self._overrides:
+            if not self._style_id:
+                self._style_id = _style.unique_id()
+                self.setProperty("vgf_style_id", self._style_id)
+            sheet += _button_style.sheet(self._overrides, t, self._style_id, variant, self._size)
+        # Only replace a style sheet this button wrote itself.
+        if sheet != self._owned_sheet and self.styleSheet() == self._owned_sheet:
+            self._owned_sheet = sheet
+            self.setStyleSheet(sheet)
 
     # ---- variant / size -----------------------------------------------------------------------------------------
     def variant(self) -> str:
@@ -184,16 +215,12 @@ class Button(QPushButton):
 
     # ---- theme / paint ------------------------------------------------------------------------------------------
     def _apply_theme(self, t: ThemeSnapshot) -> None:
-        if self._appearance and self.styleSheet() == self._appearance_sheet:
-            sheet = self._appearance.stylesheet(t)
-            if sheet != self._appearance_sheet:
-                self._appearance_sheet = sheet
-                self.setStyleSheet(sheet)
         active = self._variant if self._variant in button_variants(t) else "secondary"
+        self._sync_sheet(t, active)
         if set_props(self, variant=active):
             repolish(self)
         if self._icon_name is not None:
-            self.setIcon(themed_icon(self._icon_name, role=f"button:{active}:{self._tone}:normal"))
+            self.setIcon(self._themed_icon(t, active))
         self.setMinimumHeight(t.control(f"button.{active}").metric(f"height_{self._size}"))
         if self._loading:
             if t.motion():
@@ -201,6 +228,27 @@ class Button(QPushButton):
             else:
                 self._timer.stop()
             self.update()
+
+    def _themed_icon(self, t: ThemeSnapshot, variant: str) -> QIcon:
+        role = f"button:{variant}:{self._tone}:normal"
+        if self._overrides:
+            looks = _button_style.colors(self._overrides, t, variant)
+            ink = looks.get("", {}).get("foreground")
+            off = looks.get("disabled", {}).get("foreground")
+            if ink or off:
+                return _make_icon(self._icon_name, ink or role, rtl=False,
+                                  disabled_role=off or f"button:{variant}:{self._tone}:disabled")
+        return themed_icon(self._icon_name, role=role)
+
+    def _spinner_color(self, t: ThemeSnapshot) -> str:
+        variant = str(self.property("variant"))
+        if self._overrides:
+            looks = _button_style.colors(self._overrides, t, variant)
+            state = "" if self.isEnabled() else "disabled"
+            ink = looks.get(state, {}).get("foreground")
+            if ink:
+                return ink
+        return button_ink(t, variant, self._tone)
 
     def paintEvent(self, e: QPaintEvent) -> None:
         if not self._loading:
@@ -216,7 +264,7 @@ class Button(QPushButton):
         t = current_theme()
         d = max(10.0, min(self.height(), self.width()) * 0.45)
         rect = QRectF((self.width() - d) / 2, (self.height() - d) / 2, d, d)
-        color = to_qcolor(button_ink(t, str(self.property("variant")), self._tone))
+        color = to_qcolor(self._spinner_color(t))
         pen = QPen(color, 2)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)

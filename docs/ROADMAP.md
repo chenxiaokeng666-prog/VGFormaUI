@@ -146,7 +146,7 @@ docs/specs/per-widget-styling.md. Done before more components are added, so they
 
 - [x] Stage 1: `style=` with nested `states` and `modes.dark`, fills, borders, radii and sizes, proved on Card and
   ProgressRing. Gallery page "Styling".
-- [ ] Stage 2: Button, as its own migration with the checks listed in the spec.
+- [x] Stage 2: Button, and text colour on a styled Card (4.42).
 - [ ] Stage 3: named looks for any component, and styles for a whole area.
 - [ ] Stage 4: shadows, gradients as values, transitions, whole-widget opacity.
 - [ ] Stage 5: every other component, with a test that fails if a new component ships without `style=`.

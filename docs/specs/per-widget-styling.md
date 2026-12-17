@@ -1,6 +1,6 @@
 # Per-widget styling
 
-Status: agreed with the owner · Spec written at commit: 8741862 · Roadmap: "Styling system", stage 1
+Status: agreed with the owner · Spec written at commit: 8741862 · Roadmap: "Styling system", stages 1 and 2
 
 ## Purpose
 A theme restyles every widget of a kind. This lets an app restyle one widget, without subclassing it or writing QSS.
@@ -16,6 +16,7 @@ card = Card(style={
     "modes": {"dark": {"background": "#2E1065", "states": {"hover": {"border": "#DDD6FE"}}}},
 })
 ring = ProgressRing(style={"fill": "success", "diameter": 96, "thickness": 8})
+save = Button("Save", style={"background": "#7C3AED", "radius": 999})
 
 card.set_style_overrides({"background": "accent/10"})   # replaces the previous overrides
 card.set_style_overrides(None)                          # back to the theme
@@ -37,10 +38,10 @@ Theme files are unaffected. Their flat `hover` and `pressed` component fields ke
 ## One vocabulary
 A key means the same thing on every component that has it. A component rejects keys it does not draw.
 
-| Key | Value | Card | ProgressRing | Button (next stage) |
+| Key | Value | Card | ProgressRing | Button |
 |---|---|:---:|:---:|:---:|
 | `background` | colour | yes | | yes |
-| `foreground` | colour | | yes | yes |
+| `foreground` | colour | yes | yes | yes |
 | `border` | colour | yes | | yes |
 | `border_width` | size | yes | | yes |
 | `radius` | size | yes | | yes |
@@ -49,7 +50,8 @@ A key means the same thing on every component that has it. A component rejects k
 | `font_size` | size | | yes | yes |
 
 Own keys: ProgressRing has `fill`, `rail`, `diameter`, `thickness`.
-States: Card has `hover` and `disabled`. ProgressRing has `disabled`.
+States: Card has `hover` and `disabled`. ProgressRing has `disabled`. Button has `hover`, `pressed`, `checked`, `focus`
+and `disabled`. Card's `foreground` has one value for all states.
 
 ## Values
 | Kind | Accepted | Example |
@@ -72,9 +74,19 @@ was chosen for the theme's background, so it must not survive the override:
 - When a widget overrides a colour that others are derived from, the derived colours are computed again from the
   widget's value, unless the widget supplies them itself.
 - ProgressRing: `fill` derives `rail`.
-- Card: has no derived colours. Without a `states.hover`, hovering shows the widget's own background.
-- Button (next stage): `background` derives `foreground` and the hover and pressed fills, including when the theme
-  defines its own hover or pressed for that variant.
+- Card: `background` derives the colour of `Text` inside it. The theme's text colour stays if it has 4.5:1 contrast on
+  the new background, otherwise text is black or white. `foreground` sets it directly. Muted and caption text are a
+  softer shade of it; error text keeps the theme's colour. Without a `states.hover`, hovering shows the widget's own
+  background.
+- Button: `background` derives `foreground`, the border, and the hover, pressed and checked fills, including when the
+  theme defines its own hover or pressed for that variant. An opaque fill is shaded; a translucent one gets more opaque.
+  The disabled look stays the theme's unless `states.disabled` is given.
+
+## Button specifics
+- `radius` is capped at half the button's height, so `999` is a pill. Qt draws square corners beyond that.
+- A named icon takes the resting and disabled text colours. A QIcon the app supplied is not recoloured.
+- The loading spinner takes the text colour.
+- With `border_width` or `padding` set, the focus ring takes its extra width out of the padding.
 
 ## Rules
 - Overrides are deep-copied on the way in and on the way out.
@@ -90,14 +102,15 @@ was chosen for the theme's background, so it must not survive the override:
 `components/_style.py` holds the vocabulary, validation, resolution and the shared surface painter. Each widget has a
 `WidgetStyle`, which resolves its values once per theme snapshot and caches them; no theme snapshot is rebuilt. A
 styled Card paints its own fill and border, and its style sheet only reserves the border width, under a selector
-unique to that Card. An unstyled widget takes none of these paths.
+unique to that Card. A styled Button keeps Qt's renderer and gets a style sheet under a selector unique to it
+(`components/_button_style.py`); because a widget's sheet beats the application's state rules, every state a colour
+would mask is written too. `Text` asks its nearest Card ancestor for a text colour when shown or reparented, and a Card
+pushes to the Text inside it when its overrides or the theme change. An unstyled widget takes none of these paths.
 
 ## Later stages
-- Button, as its own step. Before its renderer changes, verify mnemonics, default-button behaviour, right-to-left,
-  focus, disabled and checked states, named icons and the loading spinner.
 - Shadows, transitions and whole-widget opacity, as their own step: they raise clipping questions, and Qt allows one
   graphics effect per widget, which anything that already fades is using.
 - Gradients as override values, named looks, area styles, looks that change with width, and the other components.
 
 ## Tests
-`tests/widget/test_per_widget_styling.py`. Gallery page: Styling.
+`tests/widget/test_per_widget_styling.py` and `test_per_widget_styling_button.py`. Gallery page: Styling.

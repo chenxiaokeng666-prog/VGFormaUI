@@ -1,11 +1,15 @@
 """Text and Separator."""
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import QFrame, QLabel, QWidget
 
+from vgforma_ui.components import _style
 from vgforma_ui.components._base import check_choice, repolish, set_props, themed
 from vgforma_ui.styles.qss import TEXT_VARIANTS
+from vgforma_ui.theme.colors import to_qss
+from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
@@ -26,6 +30,8 @@ class Text(QLabel):
         rich: bool = False,
         selectable: bool = False,
     ) -> None:
+        self._style_id = ""
+        self._owned_sheet = ""
         super().__init__(parent)
         self.setTextFormat(Qt.TextFormat.RichText if rich else Qt.TextFormat.PlainText)
         self.setText(text)
@@ -43,6 +49,41 @@ class Text(QLabel):
         self._variant = check_choice("variant", variant, TEXT_VARIANTS)
         if set_props(self, variant=variant):
             repolish(self)
+            self._sync_surface()
+
+    def _sync_surface(self) -> None:
+        """Take the text colour of the nearest Card that sets one. Error text keeps its own colour."""
+        found = None
+        widget = self.parentWidget()
+        while widget is not None:
+            lookup = getattr(widget, "_text_colors", None)
+            if lookup is not None:
+                found = lookup(current_theme())
+                if found != "inherit":
+                    break
+            if widget.isWindow():
+                break
+            widget = widget.parentWidget()
+        sheet = ""
+        if isinstance(found, tuple) and self._variant != "error":
+            if not self._style_id:
+                self._style_id = _style.unique_id()
+                self.setProperty("vgf_style_id", self._style_id)
+            color = found[1] if self._variant in ("muted", "caption") else found[0]
+            sheet = f'QLabel[vgf_style_id="{self._style_id}"] {{ color: {to_qss(color)}; }}'
+        # Only replace a style sheet this label wrote itself.
+        if sheet != self._owned_sheet and self.styleSheet() == self._owned_sheet:
+            self._owned_sheet = sheet
+            self.setStyleSheet(sheet)
+
+    def showEvent(self, event: QShowEvent) -> None:
+        self._sync_surface()
+        super().showEvent(event)
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.ParentChange and hasattr(self, "_variant"):
+            self._sync_surface()
 
 
 class Separator(QFrame):

@@ -14,7 +14,8 @@ from types import MappingProxyType
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QBrush, QLinearGradient, QPainter, QPen
 
-from vgforma_ui.theme.colors import is_hex_color, rgba, to_qcolor
+from vgforma_ui.theme.colors import contrast_ratio, is_hex_color, rgba, to_qcolor
+from vgforma_ui.theme.controls import ink_on
 from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
@@ -43,10 +44,13 @@ def colors_locked(theme: ThemeSnapshot) -> bool:
 class StyleSchema:
     """The keys and states one component accepts."""
 
-    def __init__(self, component: str, keys: Collection[str], states: Collection[str]) -> None:
+    def __init__(self, component: str, keys: Collection[str], states: Collection[str],
+                 resting: Collection[str] = ()) -> None:
+        """``resting`` names colour keys that have one value for all states, so state blocks reject them."""
         self.component = component
         self.keys = frozenset(keys)
         self.states = frozenset(states)
+        self.resting = frozenset(resting)
 
     def validate(self, style: Mapping[str, object] | None) -> dict[str, object]:
         """A private deep copy of ``style``, or an error naming what is wrong with it."""
@@ -86,9 +90,11 @@ class StyleSchema:
                 raise ValueError(f"{self.component} has no state {state!r} at {where}. "
                                  f"Available: {', '.join(sorted(self.states))}")
             _mapping(block, where)
-            colors = self.keys & _COLORS
+            colors = (self.keys & _COLORS) - self.resting
             for key, value in block.items():
                 at = f"{where}[{key!r}]"
+                if key in self.resting:
+                    raise ValueError(f"{at} cannot change with state on {self.component}. Set it at the top level")
                 if key in colors:
                     _resolve_value(str(key), value, theme, at)
                 elif key in self.keys:
@@ -182,6 +188,20 @@ def _color(value: object, theme: ThemeSnapshot, where: str) -> str:
             return f"#{r:02x}{g:02x}{b:02x}{round(alpha * int(match[2]) / 100):02x}"
     raise ValueError(f"{where} must be a hex colour, a theme colour such as 'accent', a tint such as 'accent/10', "
                      f"or 'transparent'; got {value!r}")
+
+
+def composite(color: str, under: str) -> str:
+    """The opaque colour seen when ``color`` is painted over the opaque colour ``under``."""
+    *top, alpha = rgba(color)
+    mixed = (round((a * alpha + b * (255 - alpha)) / 255) for a, b in zip(top, rgba(under)[:3], strict=True))
+    return "#" + "".join(f"{channel:02x}" for channel in mixed)
+
+
+def readable_on(background: str, theme: ThemeSnapshot) -> str:
+    """The theme's text colour if it can be read on ``background``, otherwise black or white."""
+    seen = composite(background, theme.color("surface"))
+    text = theme.color("text")
+    return text if contrast_ratio(text, seen) >= 4.5 else ink_on(seen)
 
 
 def paint_surface(painter: QPainter, box: QRectF, *, background: str | tuple[str, ...], border: str,

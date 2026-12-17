@@ -10,11 +10,13 @@ from PySide6.QtWidgets import QFrame, QVBoxLayout, QWidget
 from vgforma_ui.components import _style
 from vgforma_ui.components._base import check_choice, repolish, set_props, themed
 from vgforma_ui.components.text import Text
+from vgforma_ui.theme.colors import rgba
 from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 _STYLE = _style.StyleSchema(
-    "Card", keys=("background", "border", "border_width", "radius", "padding", "gap"), states=("hover", "disabled"),
+    "Card", keys=("background", "foreground", "border", "border_width", "radius", "padding", "gap"),
+    states=("hover", "disabled"), resting=("foreground",),
 )
 
 
@@ -24,7 +26,8 @@ class Card(QFrame):
         Card(Text("Body"), header="Storage", footer=Row(Spacer(), Button("Save")))
 
     ``header`` may be a string (shown as a heading) or a widget. ``style`` overrides the look of this card only,
-    for example ``{"background": "accent/10", "border": "accent", "radius": 20}``.
+    for example ``{"background": "accent/10", "border": "accent", "radius": 20}``. ``Text`` inside the card takes its
+    ``foreground``, or a readable colour when only a ``background`` is given that the theme's text cannot be read on.
     """
 
     def __init__(
@@ -40,6 +43,7 @@ class Card(QFrame):
         self._overrides = _style.WidgetStyle(_STYLE, style)
         self._style_id = ""
         self._owned_sheet = ""
+        self._colors_text = False
         super().__init__(parent)
         check_choice("elevation", elevation, ("flat", "raised"))
         self._elevation = elevation
@@ -101,6 +105,28 @@ class Card(QFrame):
         outer.setSpacing(int(own.get("gap", style.metric("gap"))))
         self._body.setSpacing(int(own.get("gap", style.metric("body_gap"))))
         self._sync_sheet(t)
+        # Also runs once after the overrides are cleared, to hand the text back to the theme.
+        if self._overrides or self._colors_text:
+            self._colors_text = bool(self._overrides)
+            for text in self.findChildren(Text):
+                text._sync_surface()
+
+    def _text_colors(self, t: ThemeSnapshot) -> tuple[str, str] | str | None:
+        """Main and secondary text colours on this card, "inherit" if it is see-through, None for the theme's."""
+        own = self._overrides.values(t)
+        background = own.get("background")
+        main = own.get("foreground")
+        if main is None:
+            if background is None:
+                return None
+            if not rgba(str(background))[3]:
+                return "inherit"
+            main = _style.readable_on(str(background), t)
+            if main == t.color("text"):
+                return None
+        r, g, b, alpha = rgba(str(main))
+        full = f"#{r:02x}{g:02x}{b:02x}"
+        return str(main), f"{full}{round(alpha * 0.78):02x}"
 
     def _sync_sheet(self, t: ThemeSnapshot) -> None:
         sheet = ""

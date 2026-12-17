@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QToolButton, QWidget
 
 from vgforma_ui.components._base import set_props, themed
 from vgforma_ui.styles.qss import button_ink
-from vgforma_ui.theme.colors import to_qcolor
+from vgforma_ui.theme.colors import is_hex_color, to_qcolor
 from vgforma_ui.theme.controls import ControlKind
 from vgforma_ui.theme.manager import ThemeManager, current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
@@ -140,6 +140,8 @@ def _renderer(path: str, color: str) -> QSvgRenderer:
 
 
 def _role_color(theme: ThemeSnapshot, role: str) -> str:
+    if is_hex_color(role):  # a colour a widget resolved for itself, such as a styled Button's label colour
+        return role
     if role.startswith("button:"):  # a Button's label colour, so its named icon matches the text
         _, variant, tone, state = role.split(":")
         if state == "disabled":

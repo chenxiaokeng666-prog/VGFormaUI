@@ -245,6 +245,11 @@ _STYLED = {
         "fill": "#7C3AED", "diameter": 132, "thickness": 8,
         "modes": {"dark": {"fill": "#A78BFA"}},
     },
+    "dark_card": {"background": "#1E1B4B", "border": "#4338CA", "radius": 16},
+    "brand": {"background": "#7C3AED", "radius": 22},
+    "sunny": {"background": "#FDE68A", "border": "#D97706"},
+    "tinted": {"background": "danger/10", "foreground": "danger", "border": "danger/40"},
+    "disabled": {"background": "#7C3AED", "radius": 22},
 }
 
 
@@ -256,7 +261,16 @@ def styling_page() -> QWidget:
                       variant="muted"), inner)
     ring = ProgressRing(label=tr("Styled ring"), size="lg", show_text=True)
     ring.setValue(72)
-    targets = {"outer": outer, "inner": inner, "ring": ring}
+    dark_card = Card(Text(tr("A dark card"), variant="heading"),
+                     Text(tr("Only a background was given. The text turned light by itself."), variant="muted"))
+    buttons = {
+        "brand": Button(tr("One colour given"), icon="save"),
+        "sunny": Button(tr("Light background"), icon="sun"),
+        "tinted": Button(tr("Tint"), variant="outline", icon="delete"),
+        "disabled": Button(tr("Disabled")),
+    }
+    buttons["disabled"].setEnabled(False)
+    targets = {"outer": outer, "inner": inner, "ring": ring, "dark_card": dark_card, **buttons}
 
     code = Text("", variant="code", selectable=True)
 
@@ -268,8 +282,12 @@ def styling_page() -> QWidget:
             "            'states': {'hover': {'border': '#4C1D95'}},\n"
             "            'modes': {'dark': {'background': '#2E1065'}}})\n\n"
             "Card(style={'background': 'success/12', 'border': 'success', 'radius': 6})\n\n"
-            "ProgressRing(style={'fill': '#7C3AED', 'diameter': 132, 'thickness': 8})"
-            if styled else tr("No overrides: all three follow the theme."))
+            "ProgressRing(style={'fill': '#7C3AED', 'diameter': 132, 'thickness': 8})\n\n"
+            "Card(style={'background': '#1E1B4B', 'border': '#4338CA', 'radius': 16})\n\n"
+            "Button('One colour given', style={'background': '#7C3AED', 'radius': 22})\n"
+            "Button('Light background', style={'background': '#FDE68A', 'border': '#D97706'})\n"
+            "Button('Tint', style={'background': 'danger/10', 'foreground': 'danger', 'border': 'danger/40'})"
+            if styled else tr("No overrides: everything follows the theme."))
 
     switch = Switch(tr("Apply per-widget styles"), checked=True)
     switch.toggled.connect(apply)
@@ -280,7 +298,8 @@ def styling_page() -> QWidget:
         Text(tr("Styling"), variant="title"),
         Text(tr("A theme restyles every widget of a kind. style= restyles one widget. High contrast keeps its own "
                 "colours and applies only the sizes."), variant="muted"),
-        Row(switch, Spacer()), row, Card(code), Spacer(), gap=4,
+        Row(switch, Spacer()), row, dark_card, Row(*buttons.values(), Spacer(), gap=3, align="center"),
+        Card(code), Spacer(), gap=4,
     )
 
 
