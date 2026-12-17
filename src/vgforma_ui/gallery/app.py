@@ -40,6 +40,7 @@ from vgforma_ui import (
     ProgressRing,
     RadioGroup,
     Row,
+    SearchBox,
     SegmentedControl,
     Separator,
     SettingsCard,
@@ -577,6 +578,38 @@ def switches_page(theme: ThemeManager) -> QWidget:
     )
 
 
+def search_page() -> QWidget:
+    hero = SearchBox(tr("Search designs"), placeholder=tr("Describe it or type a code"), size="lg",
+                     action=tr("Search"))
+    modes = Menu(parent=hero)
+    for mode in (tr("Smart"), tr("Code or name"), tr("Text on the image"), tr("AI description")):
+        action = modes.add_item(mode)
+        action.triggered.connect(lambda _checked=False, text=mode: hero.set_chip(text, modes))
+    hero.set_chip(tr("Smart"), modes)
+    hero.add_icon_action("camera", tr("Search by photo"))
+
+    live = Text(tr("Start typing."), variant="muted")
+    asked = Text(tr("Press Enter or the Search button."), variant="muted")
+    hero.query_changed.connect(
+        lambda q: live.setText(tr("query_changed: {}").format(q) if q else tr("query_changed: cleared")))
+    hero.search_requested.connect(lambda q: asked.setText(tr("search_requested: {}").format(q)))
+
+    off = SearchBox(tr("Search is unavailable"), action=tr("Search"))
+    off.setEnabled(False)
+    return Column(
+        Text(tr("Search"), variant="title"),
+        Text(tr("One field, from a quiet filter to the large box on a start screen."), variant="muted"),
+        Card(Text(tr("Start screen"), variant="heading"),
+             Text(tr("A mode chip, a photo button and a Search button inside the field."), variant="muted"),
+             hero, live, asked),
+        Card(Text(tr("Sizes"), variant="heading"),
+             SearchBox(tr("Filter folders"), size="sm"), SearchBox(tr("Search history"), size="md"),
+             SearchBox(tr("Search everything"), size="lg")),
+        Card(Text(tr("Disabled"), variant="heading"), off),
+        Spacer(), gap=4,
+    )
+
+
 def inputs_page() -> QWidget:
     name = TextInput(placeholder=tr("e.g. Spring collection"), clearable=True)
     code = TextInput(placeholder=tr("D-000123"))
@@ -863,6 +896,7 @@ class GalleryWindow(QMainWindow):
             ("Appearance", "palette", self._appearance()), ("Customize", "edit", self._customize()),
             ("Icons", "grid", icons_page()),
             ("Buttons", "button", buttons_page()), ("Links", "link", links_page()), ("Inputs", "input", inputs_page()),
+            ("Search", "search", search_page()),
             ("Switches", "switch", switches_page(theme)), ("Sliders", "sliders", sliders_page()),
             ("Choices", "success", choices_page()), ("Progress", "clock", progress_page()),
             ("Text", "text", text_page()), ("Menus", "more", menus_page()),

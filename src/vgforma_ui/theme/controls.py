@@ -179,6 +179,12 @@ CONTROL_COLORS = {
         "disabled_background": "disabled_bg", "disabled_foreground": "disabled_text", "disabled_border": "disabled_bg",
         "selection_background": "selection", "selection_foreground": "selection_text",
     },
+    "search_box": {
+        "background": "surface", "foreground": "text", "border": "control_border", "hover_border": "muted_text",
+        "focus": "focus", "icon": "muted_text", "placeholder": "muted_text",
+        "disabled_background": "disabled_bg", "disabled_foreground": "disabled_text", "disabled_border": "disabled_bg",
+        "selection_background": "selection", "selection_foreground": "selection_text",
+    },
     "card": {"background": "surface", "raised": "elevated", "border": "border"},
     "scrollbar": {
         "track": "surface", "handle": "control_border", "hover": "muted_text", "pressed": "text",
@@ -357,6 +363,16 @@ CONTROL_METRICS = {
         "height_sm": ("control_height", "sm"), "height_md": ("control_height", "md"),
         "height_lg": ("control_height", "lg"),
     },
+    "search_box": {
+        "radius": ("radius", "pill"), "border_width": ("border", "standard"), "focus_width": ("border", "emphasis"),
+        "gap": ("spacing", "2"), "inset": ("spacing", "1"),
+        "height_sm": From("control_height", "sm", plus=("spacing", "1")),
+        "height_md": From("control_height", "md", plus=("spacing", "2")),
+        "height_lg": From("control_height", "lg", plus=("spacing", "4")),
+        "padding_sm": ("spacing", "3"), "padding_md": ("spacing", "3"), "padding_lg": ("spacing", "5"),
+        "font_size_sm": ("font_size", "sm"), "font_size_md": ("font_size", "base"), "font_size_lg": ("font_size", "lg"),
+        "icon_size_sm": ("font_size", "base"), "icon_size_md": ("font_size", "lg"), "icon_size_lg": ("font_size", "xl"),
+    },
     "card": {
         "radius": ("radius", "lg"), "border_width": ("border", "standard"),
         "gap": ("spacing", "3"), "body_gap": ("spacing", "2"),
@@ -412,7 +428,7 @@ ControlKind = Literal[
     "tooltip", "navigation_view", "icon_button", "settings_expander", "accent_picker", "virtual_list",
     "text", "separator", "icon", "scrollbar", "input", "card", "popup", "menu",
     "segmented_control", "status_bar", "link_button",
-    "badge", "title_bar", "settings_section", "info_bar", "toast", "dialog",
+    "badge", "title_bar", "settings_section", "info_bar", "toast", "dialog", "search_box",
 ]
 
 

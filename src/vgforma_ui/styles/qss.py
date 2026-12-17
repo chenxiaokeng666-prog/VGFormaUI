@@ -314,6 +314,24 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
     out.append(_rule(f"{sel}:disabled", background_color=ic["disabled_background"], color=ic["disabled_foreground"],
                      border_color=ic["disabled_border"]))
 
+    # Search field. Its icon and buttons are placed inside it by the component, which also sets the text margins.
+    search = t.control("search_box")
+    sc = {key: to_qss(value) for key, value in search.colors.items()}
+    sel = 'QLineEdit[vgf="search"]'
+    thin, thick = search.metric("border_width"), search.metric("focus_width")
+    out.append(_rule(sel, background_color=sc["background"], color=sc["foreground"],
+                     border=f"{thin}px solid {sc['border']}", padding="0px",
+                     selection_background_color=sc["selection_background"], selection_color=sc["selection_foreground"]))
+    for size in SIZES:
+        # Qt draws square corners when the radius is more than half the height.
+        radius = min(search.metric("radius"), search.metric(f"height_{size}") // 2)
+        out.append(_rule(f'{sel}[vgf_size="{size}"]', border_radius=f"{radius}px",
+                         font_size=f"{search.metric(f'font_size_{size}')}px"))
+    out.append(_rule(f"{sel}:hover", border_color=sc["hover_border"]))
+    out.append(_rule(f"{sel}:focus", border=f"{thick}px solid {sc['focus']}"))
+    out.append(_rule(f"{sel}:disabled", background_color=sc["disabled_background"], color=sc["disabled_foreground"],
+                     border_color=sc["disabled_border"]))
+
     # Lists (items are painted by the delegate)
     virtual_list = t.control("virtual_list")
     border_width = virtual_list.metric("border_width")

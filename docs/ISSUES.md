@@ -78,7 +78,7 @@ All Open at 8d75881 unless the Status column says otherwise.
 
 | ID | Component | Group | Priority | Status |
 |---|---|---|---|---|
-| 4.1 | SearchBox: prefix icon, debounced query, clear, optional chip and action button | Inputs | P1 | Open |
+| 4.1 | SearchBox: prefix icon, debounced query, clear, optional chip and action button. Built to [the spec](specs/search-box.md); rendered in Mist light, Mist dark and high contrast. Open: Narrator, 150% and 200% scaling, a real input method | Inputs | P1 | Partial |
 | 4.2 | PasswordInput with show/hide | Inputs | P2 | Open |
 | 4.3 | TextArea (multi-line, optional counter) | Inputs | P1 | Open |
 | 4.4 | NumberBox (min/max, step, arrows, locale) | Inputs | P2 | Open |

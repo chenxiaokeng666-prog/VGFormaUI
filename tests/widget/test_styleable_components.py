@@ -93,6 +93,7 @@ FACTORIES = {
     "NavigationView": lambda **k: ui.NavigationView(title="App", **k),
     "ProgressBar": lambda **k: ui.ProgressBar(**k),
     "RadioGroup": lambda **k: ui.RadioGroup("Size", [("s", "Small"), ("l", "Large")], **k),
+    "SearchBox": lambda **k: ui.SearchBox("Search", **k),
     "SegmentedControl": lambda **k: ui.SegmentedControl("View", **k),
     "Separator": lambda **k: ui.Separator(**k),
     "SettingsExpander": lambda **k: ui.SettingsExpander("Advanced", QWidget(), **k),

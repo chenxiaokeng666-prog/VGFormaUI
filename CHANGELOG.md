@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `SearchBox`: a search field with a debounced `query_changed`, `search_requested` for Enter and an optional
+  Search button, a clear button, and room for a mode chip and icon actions inside the field.
 - Every component takes `style=` and `look=`, including inputs, switches, sliders, tabs, menus, dialogs and
   notifications. Checkbox, Switch and RadioGroup labels stay readable on a dark `Card`.
 - Add named looks and area styles. `ThemeManager.register_look()` names a set of styles for `look="..."`, and

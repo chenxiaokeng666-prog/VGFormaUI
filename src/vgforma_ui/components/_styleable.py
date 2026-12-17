@@ -196,6 +196,17 @@ SPECS: dict[str, Spec] = {
         sizes=_f(border_width="border_width", padding="group_padding", gap="group_gap"),
         states=_CHOICE_STATES, derive={"background": _UNCHECKED, "fill": _CHECKED},
     ),
+    "SearchBox": Spec(
+        "search_box", own_rules=('QLineEdit[vgf="search"]',),
+        colors=_f(background="background", foreground="foreground", border="border"),
+        sizes={"radius": ("radius",), "border_width": ("border_width",), "gap": ("gap",),
+               "font_size": tuple(_each("font_size").split())},
+        states={"hover": _f(border="hover_border"), "focus": _f(border="focus"),
+                "disabled": _f(background="disabled_background", foreground="disabled_foreground",
+                               border="disabled_border")},
+        derive={"background": {"foreground": _readable, "placeholder": _readable, "icon": _readable},
+                "border": {"hover_border": _same}},
+    ),
     "SegmentedControl": Spec(
         "segmented_control", height="height_{size}",
         colors=_f(background="track", border="track_border", fill="indicator indicator_border underline",

@@ -157,7 +157,8 @@ docs/specs/per-widget-styling.md. Done before more components are added, so they
 - [x] ProgressRing and EmptyState (4.12, 4.16). Manual Narrator and scaling checks remain.
 - [x] ContentDialog and ConfirmDialog with typed confirmation for risky actions (4.19, 4.20). Manual checks are
   listed in ISSUES.
-- [ ] SearchBox (4.1), TextArea (4.3), DropZone (4.9), PasswordInput (4.2), public ScrollArea (4.33).
+- [x] SearchBox (4.1). Manual Narrator, scaling and input-method checks remain.
+- [ ] TextArea (4.3), DropZone (4.9), PasswordInput (4.2), public ScrollArea (4.33).
 - [ ] Hero surface with a token-driven gradient (4.38).
 - [ ] Every library string goes through Qt translation (8.1); Narrator pass on each new component (8.5).
 
