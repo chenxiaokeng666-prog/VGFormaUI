@@ -139,6 +139,18 @@ flexibility study's acceptance checks pass for all of them.
 *Done when:* VGLense's **Settings** screen is rebuilt in the gallery from library parts only and matches
 today's screenshot, checked with the Windows renderer in light and dark.
 
+### Styling system (before the rest of Step 3)
+
+Per-widget styling on top of themes, so one widget can look different without subclassing or QSS. Contract in
+docs/specs/per-widget-styling.md. Done before more components are added, so they are built with it.
+
+- [x] Stage 1: `style=` with nested `states` and `modes.dark`, fills, borders, radii and sizes, proved on Card and
+  ProgressRing. Gallery page "Styling".
+- [ ] Stage 2: Button, as its own migration with the checks listed in the spec.
+- [ ] Stage 3: named looks for any component, and styles for a whole area.
+- [ ] Stage 4: shadows, gradients as values, transitions, whole-widget opacity.
+- [ ] Stage 5: every other component, with a test that fails if a new component ships without `style=`.
+
 ### Step 3: feedback, dialogs and inputs
 
 - [x] InfoBar and Toast (4.13, 4.14). Manual Narrator and scaling checks remain.

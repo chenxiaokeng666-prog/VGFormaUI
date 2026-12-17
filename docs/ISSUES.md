@@ -117,6 +117,7 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 4.37 | Expander / Accordion (general, beyond settings) | Layout | P2 | Open |
 | 4.38 | Hero surface with a token-driven gradient, and a token-safe accent word in headings | Layout | P2 | Open |
 | 4.39 | SettingsSection | Layout | P2 | Partial. Shipped with icon tiles and proved by the gallery's Settings example. Manual Narrator and 150/200% scaling checks remain |
+| 4.42 | Per-widget styling: a Card given a dark `background` in light mode keeps the theme's dark text, so its contents become unreadable. Needs a `foreground` on Card that its Text children follow | Theme | P1 | Open |
 | 4.40 | Button: a gap token between the icon and the label. Qt draws them 4 px apart, which looks tight beside VGLense's buttons. Found by the Settings rebuild | Controls | P2 | Open |
 | 4.41 | SettingsExpander: a plain variant, a text disclosure with no card until opened (VGLense's "Advanced"). The rebuild uses the card expander. Found by the Settings rebuild | Layout | P2 | Open |
 

@@ -231,6 +231,59 @@ def dialogs_page() -> QWidget:
     return page
 
 
+_STYLED = {
+    "outer": {
+        "background": "#EDE9FE", "border": "#7C3AED", "border_width": 2, "radius": 22, "padding": "spacing.6",
+        "states": {"hover": {"border": "#4C1D95"}},
+        "modes": {"dark": {"background": "#2E1065", "border": "#A78BFA",
+                           "states": {"hover": {"border": "#DDD6FE"}}}},
+    },
+    "inner": {
+        "background": "success/12", "border": "success", "radius": 6,
+    },
+    "ring": {
+        "fill": "#7C3AED", "diameter": 132, "thickness": 8,
+        "modes": {"dark": {"fill": "#A78BFA"}},
+    },
+}
+
+
+def styling_page() -> QWidget:
+    inner = Card(Text(tr("Inner card"), variant="heading"),
+                 Text(tr("Has its own style. Nothing from the outer card reaches it."), variant="muted"))
+    outer = Card(Text(tr("Outer card"), variant="heading"),
+                 Text(tr("Point at it: the border changes. Switch to dark: it has its own dark colours."),
+                      variant="muted"), inner)
+    ring = ProgressRing(label=tr("Styled ring"), size="lg", show_text=True)
+    ring.setValue(72)
+    targets = {"outer": outer, "inner": inner, "ring": ring}
+
+    code = Text("", variant="code", selectable=True)
+
+    def apply(styled: bool) -> None:
+        for key, widget in targets.items():
+            widget.set_style_overrides(_STYLED[key] if styled else None)
+        code.setText(
+            "Card(style={'background': '#EDE9FE', 'border': '#7C3AED', 'radius': 22,\n"
+            "            'states': {'hover': {'border': '#4C1D95'}},\n"
+            "            'modes': {'dark': {'background': '#2E1065'}}})\n\n"
+            "Card(style={'background': 'success/12', 'border': 'success', 'radius': 6})\n\n"
+            "ProgressRing(style={'fill': '#7C3AED', 'diameter': 132, 'thickness': 8})"
+            if styled else tr("No overrides: all three follow the theme."))
+
+    switch = Switch(tr("Apply per-widget styles"), checked=True)
+    switch.toggled.connect(apply)
+    apply(True)
+    row = Row(outer, ring, gap=6, align="center")
+    row.box().setStretch(0, 1)
+    return Column(
+        Text(tr("Styling"), variant="title"),
+        Text(tr("A theme restyles every widget of a kind. style= restyles one widget. High contrast keeps its own "
+                "colours and applies only the sizes."), variant="muted"),
+        Row(switch, Spacer()), row, Card(code), Spacer(), gap=4,
+    )
+
+
 def empty_states_page() -> QWidget:
     cases = (
         EmptyState(tr("No photos match"), icon="search", message=tr("Try fewer words, or search every folder."),
@@ -705,6 +758,7 @@ class GalleryWindow(QMainWindow):
             ("Notifications", "bell", notifications_page()),
             ("Empty states", "image", empty_states_page()),
             ("Dialogs", "files", dialogs_page()),
+            ("Styling", "sliders", styling_page()),
         ):
             nav.add_page(name.lower(), tr(name), _scroll(page), icon=icon)
         nav.add_section(tr("Examples"))

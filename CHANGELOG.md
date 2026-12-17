@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add per-widget styling to `Card` and `ProgressRing`: `style=` and `set_style_overrides()` change the colours and
+  sizes of one widget, with `states` for hover and disabled and `modes.dark` for dark mode.
 - Add `ContentDialog`: a themed modal dialog with a message, custom content and up to three buttons.
 - Add `ConfirmDialog` for actions that are hard to undo. `danger=True` opens with Cancel focused, and
   `type_to_confirm` requires typing a word before the dialog can be accepted.
