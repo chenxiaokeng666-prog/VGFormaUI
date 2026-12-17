@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix `ComboBox` cutting off its text in themes with taller controls, such as high contrast: it is now as wide as
+  what it paints. A `font_size` style override on a ComboBox now takes effect.
 - Fix `Slider` drawing its track and handle against one edge: they are now centred, with or without ticks and in both
   orientations, and the handle is grabbed where it is drawn.
 - A collapsed `NavigationView` keeps the `UserCard` as its avatar, with the account menu opening beside it. Any header

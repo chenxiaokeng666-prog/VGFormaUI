@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from PySide6.QtCore import QEvent, QModelIndex, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt
-from PySide6.QtGui import QPainter, QPaintEvent, QPen
+from PySide6.QtGui import QFont, QFontMetrics, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -86,6 +86,7 @@ class ComboBox(QComboBox):
             raise ValueError("ComboBox requires an accessible label")
         super().__init__(parent)
         self._container: QWidget | None = None
+        self._frozen_width: int | None = None
         self.setAccessibleName(label)
         set_props(self, vgf="combo")
         view = self.view()
@@ -103,8 +104,65 @@ class ComboBox(QComboBox):
         self.setFont(font)
         self.setMinimumHeight(t.metric("height"))
         self.view().scheduleDelayedItemsLayout()
+        self._frozen_width = None
         self.updateGeometry()
         self.update()
+
+    # Qt's size hint knows nothing about paintEvent's padding and square arrow area, so the width is computed here.
+    def _text_font(self) -> QFont:
+        # Not self.font(): a repolish restores the font Qt saved before the style sheet, dropping a font_size override.
+        font = QFont(self.font())
+        font.setPixelSize(control_tokens(self, "combo_box").metric("font_size"))
+        return font
+
+    def _length_width(self) -> int:
+        return QFontMetrics(self._text_font()).horizontalAdvance("X") * self.minimumContentsLength()
+
+    def _width_for(self, text_width: int) -> int:
+        t = control_tokens(self, "combo_box")
+        width = t.metric("padding") + t.metric("height") + text_width + 2
+        if any(not self.itemIcon(row).isNull() for row in range(self.count())):
+            width += self.iconSize().width() + t.metric("gap")
+        return width
+
+    def _contents_width(self) -> int:
+        texts = [self.itemText(row) for row in range(self.count())] + [self.placeholderText()]
+        metrics = QFontMetrics(self._text_font())
+        return max(self._length_width(), *(metrics.horizontalAdvance(text) for text in texts), 0)
+
+    def sizeHint(self) -> QSize:
+        size = super().sizeHint()
+        if self.isEditable():
+            return size
+        policy = self.sizeAdjustPolicy()
+        if policy == QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon:
+            size.setWidth(self._width_for(self._length_width()))
+        elif policy == QComboBox.SizeAdjustPolicy.AdjustToContents:
+            size.setWidth(self._width_for(self._contents_width()))
+        else:
+            width = self._frozen_width
+            if width is None:
+                width = self._width_for(self._contents_width())
+                if self.isVisible():
+                    self._frozen_width = width
+            size.setWidth(width)
+        return size
+
+    def minimumSizeHint(self) -> QSize:
+        size = super().minimumSizeHint()
+        if self.isEditable():
+            return size
+        if self.minimumContentsLength():
+            size.setWidth(self._width_for(self._length_width()))
+        else:
+            size.setWidth(self.sizeHint().width())
+        return size
+
+    def changeEvent(self, event: QEvent) -> None:
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
+            self._frozen_width = None
+            self.updateGeometry()
+        super().changeEvent(event)
 
     def showPopup(self) -> None:
         container = self.view().window()
@@ -208,8 +266,9 @@ class ComboBox(QComboBox):
             label.adjust(0 if rtl else skip, 0, -skip if rtl else 0, 0)
         text = self.currentText() if self.currentIndex() >= 0 else self.placeholderText()
         painter.setPen(to_qcolor(color))
+        painter.setFont(self._text_font())
         painter.drawText(label, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeading,
-                         self.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight, max(0, label.width())))
+                         painter.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight, max(0, label.width())))
         pen = QPen(to_qcolor(color), t.metric("border_width"))
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setPen(pen)
