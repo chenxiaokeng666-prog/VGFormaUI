@@ -151,6 +151,9 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 5.9 | PropertyGrid | P3 | Open | 8d75881 |
 | 5.10 | FilterBar with removable chips | P2 | Open | 8d75881 |
 | 5.11 | StatCard / Sparkline / simple charts | P3 | Open | 8d75881 |
+| 5.12 | VirtualList / VirtualGrid do not expose PageResult.total, so an app cannot show "1,458 designs" without reaching into its own provider. Found by the VGLense catalog pilot | P1 | Open | 466e69e |
+| 5.13 | TileBadge has Badge's six tones only. VGLense match badges have nine meanings (confirmed, exact, near copy, strong, likely, possible, name, text on image, AI), which would share colours. Allow app-defined badge colours. Found by the VGLense catalog pilot | P1 | Open | 466e69e |
+| 5.14 | VirtualList / VirtualGrid show a blank area when a query has no results. Add a slot for an EmptyState that shows only when loading has finished with zero rows. Found by the VGLense catalog pilot | P2 | Open | 466e69e |
 
 ## 6. Icons
 
