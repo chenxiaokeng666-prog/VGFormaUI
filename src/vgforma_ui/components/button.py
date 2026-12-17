@@ -115,6 +115,7 @@ class Button(QPushButton):
             raise ValueError("tone requires primary or soft")
         self._variant = check_choice("variant", variant, button_variants(current_theme()))
         if set_props(self, variant=variant):
+            self._apply_theme(current_theme())
             repolish(self)
 
     def button_size(self) -> str:
@@ -187,7 +188,7 @@ class Button(QPushButton):
         active = self._variant if self._variant in button_variants(t) else "secondary"
         if set_props(self, variant=active):
             repolish(self)
-        self.setMinimumHeight(t.control_height(self._size))
+        self.setMinimumHeight(t.control(f"button.{active}").metric(f"height_{self._size}"))
         if self._loading:
             if t.motion():
                 self._timer.start()

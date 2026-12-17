@@ -1,15 +1,112 @@
 """A page stack with stable route keys, collapsible navigation and pinned footer items."""
 from __future__ import annotations
 
-from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QButtonGroup, QScrollArea, QSizePolicy, QStackedWidget, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtCore import QEasingCurve, QRect, QRectF, QSize, Qt, QVariantAnimation, Signal
+from PySide6.QtGui import QFontMetrics, QHideEvent, QIcon, QPainter, QPaintEvent
+from PySide6.QtWidgets import (
+    QButtonGroup,
+    QScrollArea,
+    QSizePolicy,
+    QStackedWidget,
+    QStyle,
+    QStyleOptionToolButton,
+    QStylePainter,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from vgforma_ui.components._base import mark_scrollbars, set_props, themed
 from vgforma_ui.components.icons import IconButton, themed_icon
 from vgforma_ui.components.text import Text
 from vgforma_ui.layouts.boxes import Column, Row
+from vgforma_ui.theme.colors import to_qcolor
+from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
+
+
+class _RouteButton(QToolButton):
+    """A checkable route. Qt draws the frame; the icon, label and selection marker are painted here
+    so the icon gap is a token and the marker can animate."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._marker = 0.0
+        self._animation = QVariantAnimation(self)
+        self._animation.valueChanged.connect(self._set_marker)
+        self.toggled.connect(self._selection_changed)
+
+    def _set_marker(self, value: object) -> None:
+        self._marker = float(value)
+        self.update()
+
+    def _selection_changed(self, checked: bool) -> None:
+        t = current_theme()
+        duration = t.control("navigation_view").metric("motion")
+        self._animation.stop()
+        target = 1.0 if checked else 0.0
+        if not checked or not duration or not self.isVisible():
+            self._set_marker(target)
+            return
+        self._animation.setDuration(duration)
+        self._animation.setEasingCurve(getattr(QEasingCurve.Type, t.easing))
+        self._animation.setStartValue(self._marker)
+        self._animation.setEndValue(target)
+        self._animation.start()
+
+    def hideEvent(self, event: QHideEvent) -> None:
+        self._animation.stop()
+        self._set_marker(1.0 if self.isChecked() else 0.0)
+        super().hideEvent(event)
+
+    def sizeHint(self) -> QSize:
+        t = current_theme().control("navigation_view")
+        inset = 2 * (t.metric("focus_width") + t.metric("route_padding"))
+        width = self.iconSize().width() + inset
+        if self.toolButtonStyle() != Qt.ToolButtonStyle.ToolButtonIconOnly:
+            width += t.metric("route_icon_gap") + QFontMetrics(self.font()).horizontalAdvance(self.text())
+        return QSize(width, max(t.metric("route_height"), super().sizeHint().height()))
+
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        t = current_theme().control("navigation_view")
+        option = QStyleOptionToolButton()
+        self.initStyleOption(option)
+        option.text = ""
+        option.icon = QIcon()
+        painter = QStylePainter(self)
+        painter.drawComplexControl(QStyle.ComplexControl.CC_ToolButton, option)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        size = self.iconSize()
+        top = (self.height() - size.height()) // 2
+        icon_only = self.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonIconOnly
+        inset = t.metric("focus_width") + t.metric("route_padding")
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        left = (self.width() - size.width()) // 2 if icon_only else inset
+        icon_rect = QStyle.visualRect(self.layoutDirection(), self.rect(),
+                                      QRect(left, top, size.width(), size.height()))
+        mode = QIcon.Mode.Normal if self.isEnabled() else QIcon.Mode.Disabled
+        self.icon().paint(painter, icon_rect, Qt.AlignmentFlag.AlignCenter, mode)
+        if not icon_only:
+            start = inset + size.width() + t.metric("route_icon_gap")
+            text_rect = QStyle.visualRect(self.layoutDirection(), self.rect(),
+                                          QRect(start, 0, max(0, self.width() - start - inset), self.height()))
+            role = "selected_foreground" if self.isChecked() else "foreground"
+            painter.setPen(to_qcolor(t.color(role if self.isEnabled() else "disabled_foreground")))
+            label = painter.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, text_rect.width())
+            align = QStyle.visualAlignment(self.layoutDirection(), Qt.AlignmentFlag.AlignLeft)
+            painter.drawText(text_rect, align | Qt.AlignmentFlag.AlignVCenter, label)
+
+        width = t.metric("indicator_width")
+        if self._marker > 0 and width:
+            height = self.height() / 2 * self._marker
+            x = self.width() - width if rtl else 0
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(to_qcolor(t.color("selected_indicator")))
+            painter.drawRoundedRect(QRectF(x, (self.height() - height) / 2, width, height), width / 2, width / 2)
 
 
 class NavigationView(QWidget):
@@ -70,10 +167,10 @@ class NavigationView(QWidget):
         image = themed_icon(icon, role="navigation_view.icon") if isinstance(icon, str) else icon
         if image.isNull():
             raise ValueError("A navigation page requires an icon")
-        button = QToolButton()
+        button = _RouteButton()
         set_props(button, vgf="route")
         button.setToolButtonStyle(self._button_style())
-        button.setText("\u2002" + label)
+        button.setText(label)
         button.setAccessibleName(label)
         button.setToolTip(label)
         button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)

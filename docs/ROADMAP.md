@@ -100,7 +100,7 @@ Background reading: [the component study](COMPONENT_STUDY.md) for dependencies a
 ### Step 0: land the current work
 
 - [x] Fix LoadingOverlay so `begin()` works straight after `finish()` (1.17), with a regression test.
-- [ ] Run pytest and ruff, then commit in three parts: Phase 0 gates, Phase 1 fixes, component token pilot.
+- [x] Run pytest and ruff, then commit in three parts: Phase 0 gates, Phase 1 fixes, component token pilot.
 - [x] Add the [API guidelines](API_GUIDELINES.md), the [component spec template](COMPONENT_SPEC_TEMPLATE.md)
   and the [design review checklist](DESIGN_REVIEW_CHECKLIST.md).
 
@@ -108,13 +108,15 @@ Background reading: [the component study](COMPONENT_STUDY.md) for dependencies a
 
 ### Step 1: finish the foundation
 
-- [ ] Move Button, TextInput and Card onto resolved component tokens, so there is one token system (2.1).
-- [ ] Scrollbar tokens (2.12), explicit fixed defaults in `theme/controls.py` (2.13), ComboBox hover with a
+- [x] Move Button, TextInput and Card onto resolved component tokens, so there is one token system (2.1).
+- [x] Scrollbar tokens (2.12), explicit fixed defaults in `theme/controls.py` (2.13), ComboBox hover with a
   custom background (1.18), RadioGroup heading literals (1.19).
-- [ ] Icon pixmap cache (1.12, 6.1), then grow the icon set to about 80–120 with no reused meanings (6.2, 6.3).
-- [ ] Navigation without the space character (1.13), edge-to-edge rail and animated indicator (3.4).
-- [ ] Shared popup surface with screen clamping, based on Tooltip's positioning (2.11).
-- [ ] Type ramp and elevation tokens (2.5, 2.6), then subtle depth on cards, popups and tooltips (3.2).
+- [x] Icon cache (1.12, 6.1), then grow the icon set to about 80–120 with no reused meanings (6.2, 6.3).
+- [x] Navigation without the space character (1.13) and an animated selection marker.
+- [ ] Edge-to-edge rail and animated collapse (rest of 3.4).
+- [x] Shared popup surface with screen clamping, based on Tooltip's positioning (2.11).
+- [x] Monospace text role and popup elevation tokens.
+- [ ] Rest of 2.5 (line height, tabular numbers), 2.6 and 3.2 (depth on cards and tooltips).
 
 *Done when:* every existing control reads only component tokens and a theme can restyle each one; the
 flexibility study's acceptance checks pass for all of them.

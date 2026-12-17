@@ -231,3 +231,18 @@ Record third-party asset sources and distribution terms before bundling.
 For grouped options compose SettingsRow inside Card or SettingsExpander. TextInput prefix and suffix
 accept QIcon or QAction. Parent actions to an object that outlives the input. Use a Row for arbitrary
 neighbouring controls and Qt's setItemDelegate for custom VirtualList drawing.
+
+## Base controls, scrollbars and popups
+
+`components.button.<variant>` accepts the colours `background`, `foreground`, `border`, `border_bottom`, `hover`,
+`hover_foreground`, `hover_border`, `pressed`, `pressed_foreground`, `pressed_border`, `focus`,
+`checked_background`, `checked_foreground`, `disabled_background`, `disabled_foreground`, `disabled_border`, and the
+metrics `radius`, `border_width`, `focus_width`, `font_weight`, `padding_<size>`, `font_size_<size>` and
+`height_<size>` for `sm`, `md` and `lg`. A custom `foreground` or `border` carries into hover and pressed unless the
+state field is set.
+
+`input`, `card`, `scrollbar` and `popup` work like the other component groups. Their fields and defaults are listed
+in `CONTROL_COLORS` and `CONTROL_METRICS` in `src/vgforma_ui/theme/controls.py`.
+
+`typography.mono_family` sets the font for `Text(..., variant="code")`. Without it the stack is Cascadia Mono, Consolas.
+

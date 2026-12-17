@@ -85,7 +85,7 @@ PyInstaller one-folder release gate.
 - **Core never imports** `vgforma_ui.gallery`.
 - **Component tokens.** Resolve defaults from semantic roles and metrics in the theme layer.
   New paint and stylesheet work reads component tokens for colours, sizes, spacing and timing.
-  Use `ThemeSnapshot.control()` for controls covered by the Phase 2 pilot.
+  Read them with `ThemeSnapshot.control(kind)`; Button variants are `button.<variant>`.
 - **Native subclasses.** Subclass the matching Qt widget and keep its methods and signals. Use Qt signals; no
   custom event bus.
 - **Scoped styling.** Mark widgets with `set_props(self, vgf="<kind>", ...)` and add rules for that kind to

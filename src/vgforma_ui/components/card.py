@@ -69,8 +69,9 @@ class Card(QFrame):
         p = t.space(self._padding)
         outer = self.layout()
         outer.setContentsMargins(p, p, p, p)
-        outer.setSpacing(t.space(3))
-        self._body.setSpacing(t.space(2))
+        style = t.control("card")
+        outer.setSpacing(style.metric("gap"))
+        self._body.setSpacing(style.metric("body_gap"))
 
 
 class FormField(QWidget):

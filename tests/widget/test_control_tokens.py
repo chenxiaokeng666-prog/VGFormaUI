@@ -41,7 +41,8 @@ def test_input_fallback_and_component_override_precedence(qapp):
     theme = manager.snapshot
     combo = theme.control("combo_box")
     assert combo.metric("radius") == 4
-    assert combo.color("background") == combo.color("hover") == "#DDEEFF"
+    assert combo.color("background") == "#DDEEFF"
+    assert combo.color("hover") != combo.color("background")
     assert combo.color("border") == "#6551A4"
     assert theme.components["input"]["border"] == "#214365"
     manager.set_overrides({"color.accent": "#123456"})

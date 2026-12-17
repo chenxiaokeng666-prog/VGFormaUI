@@ -2,14 +2,57 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal
+
+from PySide6.QtGui import QColor
 
 from vgforma_ui.theme.colors import contrast_ratio, rgba, to_qcolor
 
 if TYPE_CHECKING:
     from vgforma_ui.theme.tokens import ThemeSnapshot
+
+Ref = tuple[str, str]
+
+
+@dataclass(frozen=True)
+class Fixed:
+    """A default that does not follow any theme metric. ``group`` supplies the validation bounds."""
+
+    value: int
+    group: str
+
+    def resolve(self, metrics: Mapping[str, Mapping[str, int]]) -> int:
+        return self.value
+
+
+@dataclass(frozen=True)
+class From:
+    """A default computed from a theme metric: ``base * times // divide + plus``, never below ``at_least``."""
+
+    group: str
+    key: str
+    times: float = 1
+    divide: int = 1
+    plus: Ref | None = None
+    at_least: Ref | None = None
+
+    def resolve(self, metrics: Mapping[str, Mapping[str, int]]) -> int:
+        value = round(metrics[self.group][self.key] * self.times) // self.divide
+        if self.plus is not None:
+            value += metrics[self.plus[0]][self.plus[1]]
+        if self.at_least is not None:
+            value = max(value, metrics[self.at_least[0]][self.at_least[1]])
+        return value
+
+
+MetricDefault = Ref | Fixed | From
+
+
+def metric_group(default: MetricDefault) -> str:
+    return default[0] if isinstance(default, tuple) else default.group
+
 
 TEXT_STYLES = {
     "display": ("3xl", 700, "text"),
@@ -19,6 +62,7 @@ TEXT_STYLES = {
     "caption": ("sm", 400, "muted_text"),
     "muted": ("base", 400, "muted_text"),
     "error": ("sm", 400, "danger"),
+    "code": ("sm", 400, "text"),
 }
 
 _CHOICE_COLORS = {
@@ -32,7 +76,7 @@ _CHOICE_METRICS = {
     "radius": ("radius", "sm"), "focus_radius": ("radius", "md"),
     "height": ("control_height", "sm"), "padding": ("spacing", "1"), "gap": ("spacing", "2"),
     "border_width": ("border", "standard"), "focus_width": ("border", "emphasis"),
-    "indicator_size": ("control_height", "sm"),
+    "indicator_size": From("control_height", "sm", times=2, divide=3),
 }
 CONTROL_COLORS = {
     "combo_box": {
@@ -64,6 +108,7 @@ CONTROL_COLORS = {
     "navigation_view": {
         "sidebar_background": "canvas", "route_background": "canvas",
         "foreground": "text", "icon": "text", "title": "text", "section": "muted_text",
+        "disabled_foreground": "disabled_text",
         "hover": "elevated", "selected_background": "selection", "selected_foreground": "selection_text",
         "selected_border": "control_border", "selected_indicator": "control_border", "focus": "focus",
     },
@@ -78,6 +123,17 @@ CONTROL_COLORS = {
         "indicator": "text", "disabled_indicator": "disabled_text", "separator": "border",
     },
     "accent_picker": {"focus": "text"},
+    "popup": {"background": "surface", "border": "border", "shadow": "text"},
+    "input": {
+        "background": "surface", "foreground": "text", "border": "control_border", "hover_border": "muted_text",
+        "focus": "focus", "error": "danger", "placeholder": "muted_text", "read_only_background": "canvas",
+        "disabled_background": "disabled_bg", "disabled_foreground": "disabled_text", "disabled_border": "disabled_bg",
+        "selection_background": "selection", "selection_foreground": "selection_text",
+    },
+    "card": {"background": "surface", "raised": "elevated", "border": "border"},
+    "scrollbar": {
+        "track": "surface", "handle": "control_border", "hover": "muted_text", "pressed": "text",
+    },
     "virtual_list": {
         "background": "surface", "border": "border", "foreground": "text", "subtitle": "muted_text",
         "selected_background": "selection", "selected_foreground": "selection_text",
@@ -100,7 +156,8 @@ CONTROL_METRICS = {
     "checkbox": _CHOICE_METRICS,
     "radio_group": {key: value for key, value in _CHOICE_METRICS.items() if key != "radius"} | {
         "group_padding": ("spacing", "2"), "group_gap": ("spacing", "1"),
-        "title_margin": ("font_size", "base"),
+        # The margin makes room for the title line, so it follows the text size.
+        "title_margin": ("font_size", "base"), "title_weight": Fixed(600, "font_size"),
     },
     "switch": {
         "focus_radius": ("radius", "sm"), "height": ("control_height", "md"),
@@ -109,7 +166,7 @@ CONTROL_METRICS = {
         "motion": ("motion", "normal"),
     },
     "slider": {
-        "height": ("control_height", "md"), "track_width": ("border", "emphasis"),
+        "height": ("control_height", "md"), "track_width": From("border", "emphasis", times=2),
         "thumb_border_width": ("border", "standard"), "tick_width": ("border", "standard"),
         "tick_offset": ("spacing", "2"), "tick_end_offset": ("spacing", "3"),
         "focus_width": ("border", "emphasis"), "focus_radius": ("radius", "sm"),
@@ -117,28 +174,32 @@ CONTROL_METRICS = {
     "progress_bar": {
         "thickness_sm": ("spacing", "1"), "thickness_md": ("spacing", "2"), "thickness_lg": ("spacing", "3"),
         "radius": ("radius", "pill"), "label_gap": ("spacing", "2"),
-        "fill_duration": ("motion", "normal"), "busy_cycle_duration": ("motion", "slow"),
+        "fill_duration": ("motion", "normal"), "busy_cycle_duration": From("motion", "slow", times=6),
     },
     "loading_overlay": {
         "horizontal_padding": ("spacing", "3"), "vertical_padding": ("spacing", "2"),
-        "panel_width": ("font_size", "base"), "panel_padding": ("spacing", "4"), "panel_gap": ("spacing", "3"),
+        "panel_width": From("font_size", "base", times=32),
+        "panel_padding": ("spacing", "4"), "panel_gap": ("spacing", "3"),
         "panel_radius": ("radius", "lg"), "panel_border_width": ("border", "standard"),
-        "badge_size": ("control_height", "md"), "badge_radius": ("radius", "md"),
-        "show_delay": ("motion", "normal"), "minimum_visible": ("motion", "normal"),
+        "badge_size": From("control_height", "md", at_least=("font_size", "xl")), "badge_radius": ("radius", "md"),
+        "show_delay": Fixed(180, "motion"), "minimum_visible": Fixed(300, "motion"),
     },
     "tooltip": {
         "border_width": ("border", "standard"), "radius": ("radius", "md"),
-        "font_size": ("font_size", "sm"), "maximum_width": ("font_size", "base"),
+        "font_size": ("font_size", "sm"), "maximum_width": From("font_size", "base", times=28),
         "horizontal_padding": ("spacing", "3"), "vertical_padding": ("spacing", "2"),
-        "anchor_gap": ("spacing", "1"), "delay": ("motion", "normal"),
+        "anchor_gap": ("spacing", "1"), "delay": Fixed(550, "motion"),
     },
     "navigation_view": {
-        "sidebar_width": ("font_size", "base"), "compact_width": ("control_height", "lg"),
+        "sidebar_width": From("font_size", "base", times=14),
+        "compact_width": From("control_height", "lg", plus=("spacing", "3")),
         "layout_gap": ("spacing", "6"), "sidebar_gap": ("spacing", "2"), "header_gap": ("spacing", "2"),
         "route_gap": ("spacing", "1"), "route_height": ("control_height", "md"),
-        "route_padding": ("spacing", "1"), "route_radius": ("radius", "md"),
+        "route_padding": ("spacing", "2"), "route_radius": ("radius", "md"),
         "route_font_size": ("font_size", "base"), "route_icon_size": ("font_size", "lg"),
+        "route_icon_gap": ("spacing", "3"), "indicator_width": ("border", "emphasis"),
         "focus_width": ("border", "emphasis"),
+        "motion": ("motion", "normal"),
     },
     "icon_button": {
         "size": ("control_height", "md"), "icon_size": ("font_size", "xl"),
@@ -146,17 +207,35 @@ CONTROL_METRICS = {
     },
     "settings_expander": {
         "panel_radius": ("radius", "lg"), "panel_border_width": ("border", "standard"),
-        "header_height": ("control_height", "lg"), "header_radius": ("radius", "md"),
+        "header_height": From("control_height", "lg", plus=("spacing", "2")), "header_radius": ("radius", "md"),
         "header_font_size": ("font_size", "base"), "leading_padding": ("spacing", "4"),
         "trailing_padding": ("spacing", "10"), "focus_width": ("border", "emphasis"),
         "indicator_offset": ("spacing", "5"), "indicator_extent": ("spacing", "1"),
-        "indicator_width": ("border", "standard"), "separator_width": ("border", "standard"),
+        "indicator_width": ("border", "standard"), "separator_width": Fixed(1, "border"),
         "motion": ("motion", "normal"),
     },
     "accent_picker": {
         "size": ("control_height", "lg"), "radius": ("radius", "sm"), "gap": ("spacing", "0"),
-        "focus_width": ("border", "emphasis"), "swatch_inset": ("border", "emphasis"),
-        "check_width": ("border", "emphasis"), "disabled_opacity": ("spacing", "0"),
+        "focus_width": ("border", "emphasis"), "swatch_inset": From("border", "emphasis", times=1.5),
+        "check_width": ("border", "emphasis"), "disabled_opacity": Fixed(50, "spacing"),
+    },
+    "popup": {
+        "radius": ("radius", "lg"), "border_width": ("border", "standard"), "padding": ("spacing", "1"),
+        "anchor_gap": ("spacing", "1"), "shadow_size": ("spacing", "3"),
+    },
+    "input": {
+        "radius": ("radius", "md"), "padding": ("spacing", "3"), "font_size": ("font_size", "base"),
+        "border_width": ("border", "standard"), "focus_width": ("border", "emphasis"),
+        "height_sm": ("control_height", "sm"), "height_md": ("control_height", "md"),
+        "height_lg": ("control_height", "lg"),
+    },
+    "card": {
+        "radius": ("radius", "lg"), "border_width": ("border", "standard"),
+        "gap": ("spacing", "3"), "body_gap": ("spacing", "2"),
+    },
+    "scrollbar": {
+        "thickness": ("spacing", "3"), "radius": ("radius", "sm"),
+        "handle_margin": From("spacing", "1", divide=2), "minimum_length": ("spacing", "6"),
     },
     "virtual_list": {
         "frame_radius": ("radius", "lg"), "border_width": ("border", "standard"),
@@ -166,9 +245,9 @@ CONTROL_METRICS = {
     },
     "text": {
         **{f"{variant}_size": ("font_size", size) for variant, (size, _, _) in TEXT_STYLES.items()},
-        **{f"{variant}_weight": ("font_size", "base") for variant in TEXT_STYLES},
+        **{f"{variant}_weight": Fixed(weight, "font_size") for variant, (_, weight, _) in TEXT_STYLES.items()},
     },
-    "separator": {"thickness": ("border", "standard")},
+    "separator": {"thickness": Fixed(1, "border")},
     "icon": {"size": ("font_size", "xl")},
 }
 CONTROL_METRIC_BOUNDS = {
@@ -182,11 +261,12 @@ CONTROL_METRIC_BOUNDS = {
     ("accent_picker", "swatch_inset"): (0, 64),
     ("accent_picker", "disabled_opacity"): (0, 100),
     **{("text", f"{variant}_weight"): (100, 900) for variant in TEXT_STYLES},
+    ("radio_group", "title_weight"): (100, 900),
 }
 ControlKind = Literal[
     "combo_box", "checkbox", "radio_group", "switch", "slider", "progress_bar", "loading_overlay",
     "tooltip", "navigation_view", "icon_button", "settings_expander", "accent_picker", "virtual_list",
-    "text", "separator", "icon",
+    "text", "separator", "icon", "scrollbar", "input", "card", "popup",
 ]
 
 
@@ -196,12 +276,133 @@ class ControlTokens:
 
     colors: Mapping[str, str]
     metrics: Mapping[str, int]
+    #: Gradient stops for the few surface colours that accept them. ``colors`` holds the first stop.
+    fills: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: MappingProxyType({}))
 
     def color(self, key: str) -> str:
         return self.colors[key]
 
     def metric(self, key: str) -> int:
         return self.metrics[key]
+
+
+def state_color(theme: ThemeSnapshot, base: str, factor: int) -> str:
+    """Shift a fill for hover or pressed: lighter in dark mode, darker in light mode. Alpha is kept."""
+    color = to_qcolor(base)
+    if factor != 100:
+        color = color.lighter(factor) if theme.is_dark else color.darker(factor)
+    # Qt puts alpha first. Theme literals and the QSS conversion use alpha last.
+    return color.name(QColor.NameFormat.HexRgb) + (f"{color.alpha():02x}" if color.alpha() != 255 else "")
+
+
+def ink_on(background: str) -> str:
+    return max(("#FFFFFF", "#000000"), key=lambda x: contrast_ratio(x, background))
+
+
+BUTTON_VARIANTS = ("primary", "secondary", "outline", "ghost", "danger", "soft")
+CLEAR = "#00000000"
+_FILLED = ("primary", "danger")
+
+# (background, foreground, border) for rest, hover and pressed, as semantic roles. None is transparent.
+_BUTTON_ROLES: dict[str, tuple[tuple[str | None, str, str | None], ...]] = {
+    "primary": (("accent", "accent_text", "accent"), ("accent_hover", "accent_text", "accent_hover"),
+                ("accent_pressed", "accent_text", "accent_pressed")),
+    "soft": (("selection", "selection_text", "selection"), ("elevated", "text", "control_border"),
+             ("border", "text", "control_border")),
+    "secondary": (("elevated", "text", "elevated"), ("border", "text", "border"),
+                  ("border", "text", "control_border")),
+    "outline": ((None, "text", "control_border"), ("elevated", "text", "control_border"),
+                ("border", "text", "control_border")),
+    "ghost": ((None, "text", None), ("elevated", "text", None), ("border", "text", None)),
+    "danger": (("danger", "danger_text", "danger"), ("danger_hover", "danger_text", "danger_hover"),
+               ("danger_hover", "danger_text", "text")),
+}
+BUTTON_COLORS = (
+    "background", "foreground", "border", "border_bottom", "hover", "hover_foreground", "hover_border",
+    "pressed", "pressed_foreground", "pressed_border", "focus", "checked_background", "checked_foreground",
+    "disabled_background", "disabled_foreground", "disabled_border",
+)
+BUTTON_METRICS: dict[str, MetricDefault] = {
+    "radius": ("radius", "md"), "border_width": ("border", "standard"), "focus_width": ("border", "emphasis"),
+    "font_weight": Fixed(600, "font_size"),
+    "padding_sm": ("spacing", "3"), "padding_md": ("spacing", "4"), "padding_lg": ("spacing", "5"),
+    "font_size_sm": ("font_size", "sm"), "font_size_md": ("font_size", "base"), "font_size_lg": ("font_size", "lg"),
+    "height_sm": ("control_height", "sm"), "height_md": ("control_height", "md"),
+    "height_lg": ("control_height", "lg"),
+}
+
+
+def _default_metrics(theme: ThemeSnapshot, table: Mapping[str, MetricDefault]) -> dict[str, int]:
+    return {
+        key: theme.metrics[spec[0]][spec[1]] if isinstance(spec, tuple) else spec.resolve(theme.metrics)
+        for key, spec in table.items()
+    }
+
+
+def button_defaults(theme: ThemeSnapshot) -> dict[str, int]:
+    """Button metrics before any per-variant override."""
+    return _default_metrics(theme, BUTTON_METRICS) | {"font_weight": theme.button_weight}
+
+
+def _resolve_button(theme: ThemeSnapshot, variant: str) -> ControlTokens:
+    fields = theme.components.get(f"button.{variant}", {})
+
+    def role(name: str | None) -> str:
+        return CLEAR if name is None else theme.color(name)
+
+    rest, hover, pressed = _BUTTON_ROLES.get(variant, _BUTTON_ROLES["secondary"])
+    metrics = button_defaults(theme)
+    ghost = variant == "ghost"
+    colors = {
+        "background": role(rest[0]), "foreground": role(rest[1]), "border": role(rest[2]),
+        "hover": role(hover[0]), "hover_foreground": role(hover[1]), "hover_border": role(hover[2]),
+        "pressed": role(pressed[0]), "pressed_foreground": role(pressed[1]), "pressed_border": role(pressed[2]),
+        "focus": theme.color("text" if variant in _FILLED else "focus"),
+        "checked_background": theme.color("selection"), "checked_foreground": theme.color("selection_text"),
+        "disabled_background": CLEAR if ghost else theme.color("disabled_bg"),
+        "disabled_foreground": theme.color("disabled_text"),
+        "disabled_border": CLEAR if ghost else theme.color("disabled_bg"),
+    }
+    colors["border_bottom"] = colors["border"]
+    if theme.control_style == "subtle" and variant == "secondary":
+        colors.update(background=theme.color("surface"), border=theme.color("border"),
+                      border_bottom=theme.color("control_border"),
+                      hover=theme.color("elevated"), pressed=theme.color("selection"))
+        metrics["font_weight"] = 400
+    if "background" in fields:
+        background = str(fields["background"])
+        colors.update(background=background, border=background, border_bottom=background,
+                      foreground=ink_on(background))
+    for state, factor in (("hover", 108), ("pressed", 116)):
+        if state in fields or "background" in fields:
+            fill = str(fields[state]) if state in fields else state_color(theme, str(fields["background"]), factor)
+            colors[state] = fill
+            colors[f"{state}_foreground"] = str(fields.get("foreground", ink_on(fill)))
+    for state in ("hover", "pressed"):
+        if "foreground" in fields:
+            colors[f"{state}_foreground"] = str(fields["foreground"])
+        if "border" in fields:
+            colors[f"{state}_border"] = str(fields["border"])
+        elif "background" in fields:
+            colors[f"{state}_border"] = colors[state]
+    if "border" in fields:
+        colors["border_bottom"] = str(fields["border"])
+    for key, value in fields.items():
+        if key in metrics:
+            metrics[key] = int(value)
+        elif key in colors:
+            colors[key] = str(value)
+    return ControlTokens(MappingProxyType(colors), MappingProxyType(metrics))
+
+
+def _hover_over(background: str, foreground: str) -> str:
+    """A hover fill for a themed background: a small step towards the text colour, keeping the alpha."""
+    r, g, b, alpha = rgba(background)
+    ink = rgba(foreground)[:3]
+    if alpha == 0:
+        return "#{:02x}{:02x}{:02x}14".format(*ink)
+    mixed = [round(a + (z - a) * .08) for a, z in zip((r, g, b), ink, strict=True)]
+    return "#{:02x}{:02x}{:02x}".format(*mixed) + (f"{alpha:02x}" if alpha != 255 else "")
 
 
 def _progress_rail(theme: ThemeSnapshot, fill: str) -> str:
@@ -220,9 +421,8 @@ def resolve_controls(theme: ThemeSnapshot) -> Mapping[str, ControlTokens]:
     for kind, defaults in CONTROL_COLORS.items():
         fields = theme.components.get(kind, {})
         colors = {key: theme.color(role) for key, role in defaults.items()}
-        metrics = {key: theme.metrics[group][name] for key, (group, name) in CONTROL_METRICS[kind].items()}
-        if kind in ("checkbox", "radio_group"):
-            metrics["indicator_size"] = metrics["height"] * 2 // 3
+        metrics = _default_metrics(theme, CONTROL_METRICS[kind])
+        fills: dict[str, tuple[str, ...]] = {}
         if kind == "combo_box":
             inherited = theme.components.get("input", {})
             for key in ("background", "foreground", "border"):
@@ -231,30 +431,22 @@ def resolve_controls(theme: ThemeSnapshot) -> Mapping[str, ControlTokens]:
             if "radius" in inherited:
                 metrics["radius"] = int(inherited["radius"])
             if "background" in fields or "background" in inherited:
-                colors["hover"] = str(fields.get("background", colors["background"]))
-        if kind == "slider":
-            metrics["track_width"] *= 2
+                colors["hover"] = _hover_over(
+                    str(fields.get("background", colors["background"])),
+                    str(fields.get("foreground", colors["foreground"])),
+                )
         if kind == "progress_bar":
-            metrics["busy_cycle_duration"] *= 6
             colors["rail"] = _progress_rail(theme, str(fields.get("fill", colors["fill"])))
         if kind == "loading_overlay":
             card = theme.components.get("card", {})
             if isinstance(raised := card.get("raised"), str):
                 colors["panel_background"] = raised
             metrics["panel_radius"] = int(card.get("radius", metrics["panel_radius"]))
-            metrics["panel_width"] *= 32
-            metrics["badge_size"] = max(metrics["badge_size"], theme.font_size("xl"))
-            metrics["show_delay"], metrics["minimum_visible"] = 180, 300
             scrim = to_qcolor(colors["scrim"])
             scrim.setAlphaF(scrim.alphaF() * (.7 if theme.is_dark else .48))
             colors["scrim"] = scrim.name() + f"{scrim.alpha():02x}"
-        if kind == "tooltip":
-            metrics["maximum_width"] *= 28
-            metrics["delay"] = 550
         if kind == "navigation_view":
             colors["sidebar_background"] = colors["route_background"] = "#00000000"
-            metrics["sidebar_width"] *= 14
-            metrics["compact_width"] += theme.space(3)
             if theme.control_style == "subtle":
                 colors["selected_border"] = "#00000000"
                 colors["selected_indicator"] = theme.color("accent")
@@ -263,6 +455,9 @@ def resolve_controls(theme: ThemeSnapshot) -> Mapping[str, ControlTokens]:
                 colors["selected_indicator"] = str(fields["selected_border"])
         if kind == "icon_button":
             colors["background"] = "#00000000"
+        if kind == "popup":
+            # No semantic role is a shadow colour.
+            colors["shadow"] = "#00000050" if theme.is_dark else "#00000024"
         if kind == "settings_expander":
             colors["header_background"] = "#00000000"
             card = theme.components.get("card", {})
@@ -270,24 +465,20 @@ def resolve_controls(theme: ThemeSnapshot) -> Mapping[str, ControlTokens]:
                 colors["panel_background"] = background
             colors["panel_border"] = str(card.get("border", colors["panel_border"]))
             metrics["panel_radius"] = int(card.get("radius", metrics["panel_radius"]))
-            metrics["header_height"] += theme.space(2)
-            metrics["separator_width"] = 1
-        if kind == "accent_picker":
-            metrics["swatch_inset"] = round(metrics["focus_width"] * 1.5)
-            metrics["disabled_opacity"] = 50
-        if kind == "text":
-            metrics.update({f"{variant}_weight": weight for variant, (_, weight, _) in TEXT_STYLES.items()})
-        if kind == "separator":
-            metrics["thickness"] = 1
         for key, value in fields.items():
-            if key in colors:
+            if key in colors and isinstance(value, tuple):
+                fills[key], colors[key] = value, value[0]
+            elif key in colors:
                 colors[key] = str(value)
             elif key in metrics:
                 metrics[key] = int(value)
         if theme.reduced_motion:
-            if kind in ("switch", "settings_expander"):
+            if kind in ("switch", "settings_expander", "navigation_view"):
                 metrics["motion"] = 0
             if kind == "progress_bar":
                 metrics["fill_duration"] = metrics["busy_cycle_duration"] = 0
-        controls[kind] = ControlTokens(MappingProxyType(colors), MappingProxyType(metrics))
+        controls[kind] = ControlTokens(MappingProxyType(colors), MappingProxyType(metrics), MappingProxyType(fills))
+    custom = tuple(key[7:] for key in theme.components if key.startswith("button."))
+    for variant in dict.fromkeys(BUTTON_VARIANTS + custom):
+        controls[f"button.{variant}"] = _resolve_button(theme, variant)
     return MappingProxyType(controls)

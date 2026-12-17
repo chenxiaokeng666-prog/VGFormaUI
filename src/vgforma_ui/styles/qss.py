@@ -6,13 +6,14 @@ contents (no layout shift).
 """
 from __future__ import annotations
 
-from PySide6.QtGui import QColor
+from collections.abc import Mapping
 
-from vgforma_ui.theme.colors import contrast_ratio, to_qcolor, to_qss
-from vgforma_ui.theme.controls import TEXT_STYLES
-from vgforma_ui.theme.tokens import ThemeSnapshot
+from vgforma_ui.theme.colors import to_qcolor, to_qss
+from vgforma_ui.theme.controls import BUTTON_VARIANTS, CLEAR, TEXT_STYLES, button_defaults
+from vgforma_ui.theme.controls import ink_on as _ink
+from vgforma_ui.theme.controls import state_color as _state_color
+from vgforma_ui.theme.tokens import SIZES, ThemeSnapshot
 
-BUTTON_VARIANTS = ("primary", "secondary", "outline", "ghost", "danger", "soft")
 TONES = ("accent", "neutral", "success", "warning", "danger", "info")
 
 
@@ -20,27 +21,10 @@ def button_variants(t: ThemeSnapshot) -> tuple[str, ...]:
     return BUTTON_VARIANTS + tuple(k[7:] for k in t.components if k.startswith("button."))
 
 
-def _ink(bg: str) -> str:
-    return max(("#FFFFFF", "#000000"), key=lambda x: contrast_ratio(x, bg))
-
-
 def button_ink(t: ThemeSnapshot, variant: str, tone: str = "") -> str:
     if tone:
         return _ink(_tone(t, variant, tone))
-    values = t.components.get(f"button.{variant}", {})
-    if "foreground" in values:
-        return str(values["foreground"])
-    if "background" in values:
-        return _ink(str(values["background"]))
-    return t.color({"primary": "accent_text", "danger": "danger_text"}.get(variant, "text"))
-
-
-def _state_color(t: ThemeSnapshot, base: str, factor: int) -> str:
-    color = to_qcolor(base)
-    if factor != 100:
-        color = color.lighter(factor) if t.is_dark else color.darker(factor)
-    # Qt puts alpha first. Theme literals and the QSS conversion use alpha last.
-    return color.name(QColor.NameFormat.HexRgb) + (f"{color.alpha():02x}" if color.alpha() != 255 else "")
+    return t.control(f"button.{variant}").color("foreground")
 
 
 def _tone(t: ThemeSnapshot, variant: str, tone: str) -> str:
@@ -54,45 +38,8 @@ def _tone(t: ThemeSnapshot, variant: str, tone: str) -> str:
 
 TEXT_VARIANTS = tuple(TEXT_STYLES)
 
-# Horizontal padding (spacing step) and font size per control size.
-_SIZE_PAD = {"sm": 3, "md": 4, "lg": 5}
-_SIZE_FONT = {"sm": "sm", "md": "base", "lg": "lg"}
-
-# (background, foreground, border) per state; None background = transparent.
-_VARIANTS: dict[str, dict[str, tuple[str | None, str, str | None]]] = {
-    "primary": {
-        "normal": ("accent", "accent_text", "accent"),
-        "hover": ("accent_hover", "accent_text", "accent_hover"),
-        "pressed": ("accent_pressed", "accent_text", "accent_pressed"),
-    },
-    "soft": {
-        "normal": ("selection", "selection_text", "selection"),
-        "hover": ("elevated", "text", "control_border"),
-        "pressed": ("border", "text", "control_border"),
-    },
-    "secondary": {
-        "normal": ("elevated", "text", "elevated"),
-        "hover": ("border", "text", "border"),
-        "pressed": ("border", "text", "control_border"),
-    },
-    "outline": {
-        "normal": (None, "text", "control_border"),
-        "hover": ("elevated", "text", "control_border"),
-        "pressed": ("border", "text", "control_border"),
-    },
-    "ghost": {
-        "normal": (None, "text", None),
-        "hover": ("elevated", "text", None),
-        "pressed": ("border", "text", None),
-    },
-    "danger": {
-        "normal": ("danger", "danger_text", "danger"),
-        "hover": ("danger_hover", "danger_text", "danger_hover"),
-        "pressed": ("danger_hover", "danger_text", "text"),
-    },
-}
-# Filled buttons already use the accent colour, so their focus ring uses the text colour to stay visible.
-_FOCUS_RING = {"primary": "text", "danger": "text"}
+def _color(value: str) -> str:
+    return "transparent" if value == CLEAR else to_qss(value)
 
 
 def _rule(selector: str, **props: object) -> str:
@@ -103,36 +50,27 @@ def _rule(selector: str, **props: object) -> str:
 def build_stylesheet(t: ThemeSnapshot) -> str:
     c = {k: to_qss(v) for k, v in t.colors.items()}
 
-    def col(key: str | None) -> str:
-        return "transparent" if key is None else c[key]
-
-    bw = t.border("standard")
     ring = t.border("emphasis")
-    shift = ring - bw  # padding given up when the border grows on focus
     out: list[str] = []
 
     if t.font_family:
         out.append(_rule("QWidget[vgf]", font_family=f'"{t.font_family}"'))
 
-    def component_color(kind: str, key: str, default: str) -> str:
-        return to_qss(str(t.components.get(kind, {}).get(key, t.color(default))))
+    card = t.control("card")
 
-    def component_radius(kind: str, default: str) -> str:
-        return f"{t.components.get(kind, {}).get('radius', t.radius(default))}px"
-
-    def surface(key: str, default: str) -> str:
-        value = t.components.get("card", {}).get(key, t.color(default))
-        if isinstance(value, tuple):
+    def surface(key: str) -> str:
+        value = card.fills.get(key)
+        if value:
             stops = ", ".join(f"stop:{i / (len(value) - 1):.4f} {to_qss(v)}" for i, v in enumerate(value))
             return f"qlineargradient(x1:0, y1:0, x2:1, y2:1, {stops})"
-        return to_qss(str(value))
+        return to_qss(card.color(key))
 
     # Surfaces
     out.append(_rule('QWidget[vgf="page"]', background_color=c["canvas"], color=c["text"]))
-    out.append(_rule('QFrame[vgf="card"]', background=surface("background", "surface"),
-                     border=f"{bw}px solid {component_color('card', 'border', 'border')}",
-                     border_radius=component_radius("card", "lg")))
-    out.append(_rule('QFrame[vgf="card"][vgf_elevation="raised"]', background=surface("raised", "elevated")))
+    out.append(_rule('QFrame[vgf="card"]', background=surface("background"),
+                     border=f"{card.metric('border_width')}px solid {to_qss(card.color('border'))}",
+                     border_radius=f"{card.metric('radius')}px"))
+    out.append(_rule('QFrame[vgf="card"][vgf_elevation="raised"]', background=surface("raised")))
     out.append(_rule('QFrame[vgf="separator"]', background_color=to_qss(t.control("separator").color("color")),
                      border="none"))
 
@@ -160,7 +98,7 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
     title_color = to_qss(radio.color("title"))
     out.append(_rule(group, color=title_color, border="none", margin_top=f"{radio.metric('title_margin')}px"))
     out.append(_rule(group + "::title", subcontrol_origin="margin", subcontrol_position="top left",
-                     font_weight=600, color=title_color))
+                     font_weight=radio.metric("title_weight"), color=title_color))
 
     loading = t.control("loading_overlay")
     out.append(_rule('QWidget[vgf="loading-overlay"]', background_color=to_qss(loading.color("scrim"))))
@@ -190,6 +128,8 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
                          color=to_qss(text_style.color(f"{variant}_foreground")),
                          font_size=f"{text_style.metric(f'{variant}_size')}px",
                          font_weight=text_style.metric(f"{variant}_weight")))
+    mono = f'"{t.mono_family}"' if t.mono_family else '"Cascadia Mono", "Consolas"'
+    out.append(_rule('QLabel[vgf="text"][variant="code"]', font_family=mono))
 
     expander = t.control("settings_expander")
     disclosure = 'QPushButton[vgf="disclosure"]'
@@ -237,26 +177,45 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
     out.append(_rule(f"{icon_button}:disabled", background_color=to_qss(icon.color("disabled_background"))))
 
     # Buttons
-    out.append(_rule('QPushButton[vgf="button"]', border_radius=f"{t.radius('md')}px",
-                     font_weight=t.button_weight, border=f"{bw}px solid transparent"))
-    for size, step in _SIZE_PAD.items():
-        pad = t.space(step)
-        sel = f'QPushButton[vgf="button"][vgf_size="{size}"]'
-        out.append(_rule(sel, padding=f"0px {pad}px", font_size=f"{t.font_size(_SIZE_FONT[size])}px"))
-        out.append(_rule(f"{sel}:focus", border_width=f"{ring}px", padding=f"0px {max(pad - shift, 0)}px"))
+    base = button_defaults(t)
+
+    def size_rules(selector: str, m: Mapping[str, int], size: str) -> None:
+        pad = m[f"padding_{size}"]
+        give = m["focus_width"] - m["border_width"]
+        sel = f'{selector}[vgf_size="{size}"]'
+        out.append(_rule(sel, padding=f"0px {pad}px", font_size=f"{m[f'font_size_{size}']}px"))
+        out.append(_rule(f"{sel}:focus", border_width=f"{m['focus_width']}px", padding=f"0px {max(pad - give, 0)}px"))
+
+    out.append(_rule('QPushButton[vgf="button"]', border_radius=f"{base['radius']}px",
+                     font_weight=base["font_weight"], border=f"{base['border_width']}px solid transparent"))
+    for size in SIZES:
+        size_rules('QPushButton[vgf="button"]', base, size)
     for variant in dict.fromkeys(button_variants(t)):
-        states = _VARIANTS.get(variant, _VARIANTS["secondary"])
+        b = t.control(f"button.{variant}")
         sel = f'QPushButton[vgf="button"][variant="{variant}"]'
-        for state, (bg, fg, border) in states.items():
-            pseudo = {"normal": "", "hover": ":hover", "pressed": ":pressed"}[state]
-            out.append(_rule(f"{sel}{pseudo}", background_color=col(bg), color=c[fg], border_color=col(border)))
-        if variant not in _FOCUS_RING:  # checkable non-filled buttons (toggles, nav items) show selection
-            out.append(_rule(f"{sel}:checked", background_color=c["selection"], color=c["selection_text"]))
-        out.append(_rule(f"{sel}:focus", border_color=c[_FOCUS_RING.get(variant, "focus")]))
-        disabled_bg = "transparent" if variant == "ghost" else c["disabled_bg"]
-        disabled_border = "transparent" if variant == "ghost" else c["disabled_bg"]
-        out.append(_rule(f"{sel}:disabled", background_color=disabled_bg, color=c["disabled_text"],
-                         border_color=disabled_border))
+        props = {"background_color": _color(b.color("background")), "color": _color(b.color("foreground")),
+                 "border_color": _color(b.color("border"))}
+        if b.color("border_bottom") != b.color("border"):
+            props["border_bottom_color"] = _color(b.color("border_bottom"))
+        for key, name, unit in (("radius", "border_radius", "px"), ("font_weight", "font_weight", ""),
+                                ("border_width", "border_width", "px")):
+            if b.metric(key) != base[key]:
+                props[name] = f"{b.metric(key)}{unit}"
+        out.append(_rule(sel, **props))
+        for state in ("hover", "pressed"):
+            out.append(_rule(f"{sel}:{state}", background_color=_color(b.color(state)),
+                             color=_color(b.color(f"{state}_foreground")),
+                             border_color=_color(b.color(f"{state}_border"))))
+        if variant not in ("primary", "danger"):  # checkable non-filled buttons (toggles, nav items) show selection
+            out.append(_rule(f"{sel}:checked", background_color=_color(b.color("checked_background")),
+                             color=_color(b.color("checked_foreground"))))
+        out.append(_rule(f"{sel}:focus", border_color=_color(b.color("focus"))))
+        out.append(_rule(f"{sel}:disabled", background_color=_color(b.color("disabled_background")),
+                         color=_color(b.color("disabled_foreground")), border_color=_color(b.color("disabled_border"))))
+        for size in SIZES:
+            keys = (f"padding_{size}", f"font_size_{size}", "border_width", "focus_width")
+            if any(b.metric(k) != base[k] for k in keys):
+                size_rules(sel, b.metrics, size)
 
     out.append(_rule('QCheckBox[vgf="switch"]', background="transparent",
                      font_size=f"{t.font_size('base')}px"))
@@ -292,79 +251,58 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
     out.append(_rule(f"{route}:hover", background_color=to_qss(navigation.color("hover"))))
     out.append(_rule(f"{route}:checked", background_color=to_qss(navigation.color("selected_background")),
                      color=to_qss(navigation.color("selected_foreground")),
-                     border_color=to_qss(navigation.color("selected_border")),
-                     border_left_color=to_qss(navigation.color("selected_indicator"))))
+                     border_color=to_qss(navigation.color("selected_border"))))
     out.append(_rule(f"{route}:focus", border_color=to_qss(navigation.color("focus"))))
     if t.control_style == "subtle":
         out.append(_rule(route, font_weight=400))
         nav = 'QPushButton[vgf="button"][vgf_nav="true"]'
         out.append(_rule(nav, text_align="left", font_weight=400, border_left_width=f"{ring}px"))
         out.append(_rule(f"{nav}:checked", border_left_color=c["accent"]))
-        secondary = 'QPushButton[vgf="button"][variant="secondary"]'
-        out.append(_rule(secondary, background_color=c["surface"], border_color=c["border"],
-                         border_bottom_color=c["control_border"], font_weight=400))
-        out.append(_rule(f"{secondary}:hover", background_color=c["elevated"]))
-        out.append(_rule(f"{secondary}:pressed", background_color=c["selection"]))
-        out.append(_rule(f"{secondary}:focus", border_color=c["focus"]))
 
-    # Inherited variant settings override preset treatments. Explicit tones come last.
-    for kind, fields in t.components.items():
-        if not kind.startswith("button."):
-            continue
-        variant = kind[7:]
-        selector = f'QPushButton[vgf="button"][variant="{variant}"]'
-        props = {}
-        if "background" in fields:
-            props["background_color"] = to_qss(str(fields["background"]))
-            props["border_color"] = props["background_color"]
-        if "foreground" in fields or "background" in fields:
-            props["color"] = to_qss(button_ink(t, variant))
-        if "border" in fields:
-            props["border_color"] = to_qss(str(fields["border"]))
-        if "radius" in fields:
-            props["border_radius"] = component_radius(kind, "md")
-        if props:
-            out.append(_rule(selector, **props))
-        for state in ("hover", "pressed"):
-            if state in fields or "background" in fields:
-                base = str(fields.get(state, fields.get("background")))
-                if state not in fields:
-                    base = _state_color(t, base, 108 if state == "hover" else 116)
-                out.append(_rule(f"{selector}:{state}", background_color=to_qss(base),
-                                 color=to_qss(str(fields.get("foreground", _ink(base))))))
-
+    # Explicit tones come after the variants.
     for variant in ("primary", "soft"):
         for tone in TONES:
             selector = f'QPushButton[vgf="button"][variant="{variant}"][vgf_tone="{tone}"]'
-            base = _tone(t, variant, tone)
+            tone_base = _tone(t, variant, tone)
             for state, factor in (("", 100), (":hover", 108), (":pressed", 116)):
-                bg = _state_color(t, base, factor)
+                bg = _state_color(t, tone_base, factor)
                 out.append(_rule(selector + state, background_color=to_qss(bg), color=_ink(bg),
                                  border_color=to_qss(bg)))
+            b = t.control(f"button.{variant}")
             out.append(_rule(selector + ":focus", border_color=c["text"]))
-            out.append(_rule(selector + ":disabled", background_color=c["disabled_bg"],
-                             color=c["disabled_text"], border_color=c["disabled_bg"]))
-    for size in _SIZE_PAD:
+            out.append(_rule(selector + ":disabled", background_color=_color(b.color("disabled_background")),
+                             color=_color(b.color("disabled_foreground")),
+                             border_color=_color(b.color("disabled_border"))))
+    for size in SIZES:
         selector = f'QPushButton[vgf="button"][vgf_size="{size}"]'
-        out.append(_rule(selector + '[vgf_shape="pill"]', border_radius=f"{t.control_height(size) // 2}px"))
+        out.append(_rule(selector + '[vgf_shape="pill"]', border_radius=f"{base[f'height_{size}'] // 2}px"))
+        for variant in dict.fromkeys(button_variants(t)):
+            height = t.control(f"button.{variant}").metric(f"height_{size}")
+            if height != base[f"height_{size}"]:
+                out.append(_rule(f'{selector}[variant="{variant}"][vgf_shape="pill"]',
+                                 border_radius=f"{height // 2}px"))
         out.append(_rule(selector + '[vgf_shape="square"]', border_radius=0))
 
     # Text input
-    pad = t.space(3)
+    field = t.control("input")
+    pad = field.metric("padding")
+    focus_width = field.metric("focus_width")
+    give = focus_width - field.metric("border_width")
+    ic = {key: to_qss(value) for key, value in field.colors.items()}
     sel = 'QLineEdit[vgf="input"]'
-    out.append(_rule(sel, background_color=component_color("input", "background", "surface"),
-                     color=component_color("input", "foreground", "text"),
-                     border=f"{bw}px solid {component_color('input', 'border', 'control_border')}",
-                     border_radius=component_radius("input", "md"),
-                     padding=f"0px {pad}px", font_size=f"{t.font_size('base')}px",
-                     selection_background_color=c["selection"], selection_color=c["selection_text"]))
-    out.append(_rule(f"{sel}:hover", border_color=c["muted_text"]))
-    out.append(_rule(f"{sel}:focus", border=f"{ring}px solid {c['focus']}", padding=f"0px {max(pad - shift, 0)}px"))
-    out.append(_rule(f'{sel}[invalid="true"]', border_color=c["danger"]))
-    out.append(_rule(f'{sel}[invalid="true"]:focus', border=f"{ring}px solid {c['danger']}"))
-    out.append(_rule(f"{sel}:read-only", background_color=c["canvas"]))
-    out.append(_rule(f"{sel}:disabled", background_color=c["disabled_bg"], color=c["disabled_text"],
-                     border_color=c["disabled_bg"]))
+    out.append(_rule(sel, background_color=ic["background"], color=ic["foreground"],
+                     border=f"{field.metric('border_width')}px solid {ic['border']}",
+                     border_radius=f"{field.metric('radius')}px",
+                     padding=f"0px {pad}px", font_size=f"{field.metric('font_size')}px",
+                     selection_background_color=ic["selection_background"], selection_color=ic["selection_foreground"]))
+    out.append(_rule(f"{sel}:hover", border_color=ic["hover_border"]))
+    out.append(_rule(f"{sel}:focus", border=f"{focus_width}px solid {ic['focus']}",
+                     padding=f"0px {max(pad - give, 0)}px"))
+    out.append(_rule(f'{sel}[invalid="true"]', border_color=ic["error"]))
+    out.append(_rule(f'{sel}[invalid="true"]:focus', border=f"{focus_width}px solid {ic['error']}"))
+    out.append(_rule(f"{sel}:read-only", background_color=ic["read_only_background"]))
+    out.append(_rule(f"{sel}:disabled", background_color=ic["disabled_background"], color=ic["disabled_foreground"],
+                     border_color=ic["disabled_border"]))
 
     # Lists (items are painted by the delegate)
     virtual_list = t.control("virtual_list")
@@ -378,19 +316,21 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
 
     # Scope scrollbars to the library views and scroll areas. Host scroll areas keep their style.
     scroll = 'QScrollBar[vgf="scrollbar"]'
+    sb = t.control("scrollbar")
+    track = to_qss(sb.color("track"))
     for direction, thickness in (("vertical", "width"), ("horizontal", "height")):
         bar = f"{scroll}:{direction}"
-        out.append(_rule(bar, background=c["surface"], margin=0, **{thickness: f"{t.space(3)}px"}))
+        out.append(_rule(bar, background=track, margin=0, **{thickness: f"{sb.metric('thickness')}px"}))
         minimum = "min_height" if direction == "vertical" else "min_width"
         grip = f"{scroll}::handle:{direction}"
-        out.append(_rule(grip, background=c["control_border"], border_radius=f"{t.radius('sm')}px",
-                         margin=f"{t.space(1) // 2}px", **{minimum: f"{t.space(6)}px"}))
-        out.append(_rule(grip + ":hover", background=c["muted_text"]))
-        out.append(_rule(grip + ":pressed", background=c["text"]))
+        out.append(_rule(grip, background=to_qss(sb.color("handle")), border_radius=f"{sb.metric('radius')}px",
+                         margin=f"{sb.metric('handle_margin')}px", **{minimum: f"{sb.metric('minimum_length')}px"}))
+        out.append(_rule(grip + ":hover", background=to_qss(sb.color("hover"))))
+        out.append(_rule(grip + ":pressed", background=to_qss(sb.color("pressed"))))
         for part in ("add-line", "sub-line"):
             out.append(_rule(f"{scroll}::{part}:{direction}", width="0px", height="0px"))
         for part in ("add-page", "sub-page"):
             out.append(_rule(f"{scroll}::{part}:{direction}", background="transparent"))
-    out.append(_rule('QAbstractScrollArea[vgf]::corner', background=c["surface"]))
+    out.append(_rule('QAbstractScrollArea[vgf]::corner', background=track))
 
     return "\n".join(out) + "\n"

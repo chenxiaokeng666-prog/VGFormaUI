@@ -346,11 +346,11 @@ class GalleryWindow(QMainWindow):
         self.stack = nav.stack
         nav.add_section(tr("Controls"))
         for name, icon, page in (
-            ("Appearance", "palette", self._appearance()), ("Customize", "sliders", self._customize()),
+            ("Appearance", "palette", self._appearance()), ("Customize", "edit", self._customize()),
             ("Icons", "grid", icons_page()),
             ("Buttons", "button", buttons_page()), ("Inputs", "input", inputs_page()),
             ("Switches", "switch", switches_page(theme)), ("Sliders", "sliders", sliders_page()),
-            ("Choices", "list", choices_page()), ("Progress", "sliders", progress_page()),
+            ("Choices", "success", choices_page()), ("Progress", "clock", progress_page()),
             ("Text", "text", text_page()),
         ):
             nav.add_page(name.lower(), tr(name), _scroll(page), icon=icon)
@@ -453,7 +453,7 @@ class GalleryWindow(QMainWindow):
                 Switch(tr("Show file previews"), checked=True),
                 header=tr("Control styling"),
             ),
-            SettingsCard(tr("Interface density"), self._density, icon="sliders",
+            SettingsCard(tr("Interface density"), self._density, icon="monitor",
                          description=tr("Adjust spacing and control heights across the gallery.")),
             Card(samples, status, header=tr("Button tones and shapes")),
             Card(Row(search, preview, align="center"), header=tr("Input actions and local styling"),

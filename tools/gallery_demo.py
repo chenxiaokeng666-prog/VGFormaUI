@@ -59,6 +59,8 @@ def _capture(
     _verify_fonts()
     output.mkdir(parents=True, exist_ok=True)
     manager = ThemeManager.install(app, preset=PRESETS[0], mode="light")
+    # Screens are grabbed straight after navigation, so animated states must settle at once.
+    manager.set_reduced_motion(True)
     window = GalleryWindow(manager)
     window.resize(1100, 820)
     window.show()

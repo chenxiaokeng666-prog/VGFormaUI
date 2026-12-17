@@ -77,6 +77,7 @@ class ThemeSnapshot:
     revision: int = 0
     reduced_motion: bool = False
     font_family: str = ""
+    mono_family: str = ""
     extra: Mapping[str, object] = field(default_factory=lambda: MappingProxyType({}))
     control_style: str = "standard"
     components: Mapping[str, Mapping[str, str | int | tuple[str, ...]]] = field(default_factory=dict)
@@ -94,7 +95,7 @@ class ThemeSnapshot:
         }))
         object.__setattr__(self, "_controls", resolve_controls(self))
 
-    def control(self, kind: ControlKind) -> ControlTokens:
+    def control(self, kind: ControlKind | str) -> ControlTokens:
         """Return the fully resolved colors and metrics for one control."""
         return self._controls[kind]
 

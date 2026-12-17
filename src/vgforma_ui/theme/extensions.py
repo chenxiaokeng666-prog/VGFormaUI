@@ -6,16 +6,21 @@ from collections.abc import Mapping
 from typing import Any
 
 from vgforma_ui.theme.colors import is_hex_color
-from vgforma_ui.theme.controls import CONTROL_COLORS, CONTROL_METRIC_BOUNDS, CONTROL_METRICS
+from vgforma_ui.theme.controls import (
+    BUTTON_COLORS,
+    BUTTON_METRICS,
+    CONTROL_COLORS,
+    CONTROL_METRIC_BOUNDS,
+    CONTROL_METRICS,
+    metric_group,
+)
 from vgforma_ui.theme.tokens import COLOR_KEYS, METRIC_BOUNDS
 
 DENSITIES = {"compact": 0.8, "normal": 1.0, "comfortable": 1.15}
 EXTENSION_KEYS = {"components", "extra", "density", "typography", "easing"}
 _NAME = re.compile(r"[a-z][a-z0-9_-]{0,47}")
 _FIELDS = {
-    "button": {"background", "foreground", "border", "hover", "pressed", "radius"},
-    "input": {"background", "foreground", "border", "radius"},
-    "card": {"background", "raised", "border", "radius"},
+    "button": set(BUTTON_COLORS) | set(BUTTON_METRICS),
     **{kind: set(colors) | set(CONTROL_METRICS[kind]) for kind, colors in CONTROL_COLORS.items()},
 }
 
@@ -53,9 +58,9 @@ def validate_extensions(doc: Mapping[str, Any]) -> None:
     if doc.get("density", "normal") not in tuple(DENSITIES):
         raise ThemeError("unknown density", "$.density")
     for key, value in _items(doc.get("typography", {}), "$.typography").items():
-        if key == "family":
+        if key in ("family", "mono_family"):
             if not isinstance(value, str) or not re.fullmatch(r"[\w .-]{1,80}", value) or not value.strip():
-                raise ThemeError("expected a font family", "$.typography.family")
+                raise ThemeError("expected a font family", f"$.typography.{key}")
         elif key == "button_weight":
             if type(value) is not int or not 100 <= value <= 900:
                 raise ThemeError("expected 100 through 900", "$.typography.button_weight")
@@ -80,10 +85,11 @@ def validate_extensions(doc: Mapping[str, Any]) -> None:
             for key, value in _items(fields, base).items():
                 if key not in _FIELDS[kind]:
                     raise ThemeError("unknown component field", f"{base}.{key}")
-                metric = CONTROL_METRICS.get(kind, {}).get(key)
+                metric = (BUTTON_METRICS if kind == "button" else CONTROL_METRICS[kind]).get(key)
                 if metric is not None or key == "radius":
-                    group = metric[0] if metric is not None else "radius"
-                    low, high = CONTROL_METRIC_BOUNDS.get((kind, key), METRIC_BOUNDS[group])
+                    group = metric_group(metric) if metric is not None else "radius"
+                    bounds = (100, 900) if key == "font_weight" else METRIC_BOUNDS[group]
+                    low, high = CONTROL_METRIC_BOUNDS.get((kind, key), bounds)
                     if type(value) is not int or not low <= value <= high:
                         raise ThemeError(f"expected an integer from {low} to {high}", f"{base}.{key}")
                 else:
@@ -138,5 +144,5 @@ def resolve_extensions(
                 maximum = METRIC_BOUNDS[group][1]
                 metrics[group][name] = min(maximum, max(floor, round(value * factor)))
     return dict(extra=extra, components=fields, density=density, easing=easing,
-                font_family=typography.get("family", ""),
+                font_family=typography.get("family", ""), mono_family=typography.get("mono_family", ""),
                 button_weight=typography.get("button_weight", 600))

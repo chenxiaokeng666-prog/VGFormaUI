@@ -92,6 +92,59 @@ def test_navigation_keeps_pages_and_footer(qapp, qtbot):
     assert footer.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonTextBesideIcon
 
 
+def test_icon_drawings_are_parsed_once(qapp):
+    from vgforma_ui.components.icons import _renderer
+
+    ThemeManager.install(qapp)
+    icon = themed_icon("folder")
+    first = icon.pixmap(20).toImage()
+    before = _renderer.cache_info()
+    assert icon.pixmap(20).toImage() == first
+    icon.pixmap(48)
+    after = _renderer.cache_info()
+    assert after.misses == before.misses and after.hits > before.hits
+
+
+def _route_nav(qapp, qtbot):
+    nav = NavigationView(title="Library")
+    qtbot.addWidget(nav)
+    nav.add_page("home", "Home", QWidget(), icon="home")
+    nav.add_page("search", "Search", QWidget(), icon="search")
+    nav.resize(640, 480)
+    nav.show()
+    qapp.processEvents()
+    routes = {b.accessibleName(): b for b in nav.findChildren(QToolButton) if b.property("vgf") == "route"}
+    return nav, routes
+
+
+def test_route_text_is_the_label_and_gap_is_a_token(qapp, qtbot):
+    manager = ThemeManager.install(qapp, preset="mist")
+    _, routes = _route_nav(qapp, qtbot)
+    assert routes["Home"].text() == "Home"
+    before = routes["Home"].sizeHint().width()
+    manager.load_theme({"schema_version": 2, "id": "gap", "extends": "mist",
+                        "components": {"navigation_view": {"route_icon_gap": 40}}})
+    gap = manager.snapshot.control("navigation_view").metric("route_icon_gap")
+    assert gap == 40 and routes["Home"].sizeHint().width() > before
+
+
+def test_route_marker_animates_to_the_selected_route(qapp, qtbot):
+    ThemeManager.install(qapp, preset="mist")
+    nav, routes = _route_nav(qapp, qtbot)
+    nav.navigate("search")
+    assert routes["Home"]._marker == 0
+    assert routes["Search"]._marker < 1
+    qtbot.waitUntil(lambda: routes["Search"]._marker == 1)
+
+
+def test_route_marker_is_immediate_with_reduced_motion(qapp, qtbot):
+    manager = ThemeManager.install(qapp, preset="mist")
+    manager.set_reduced_motion(True)
+    nav, routes = _route_nav(qapp, qtbot)
+    nav.navigate("search")
+    assert routes["Search"]._marker == 1
+
+
 def test_gallery_shared_shortcut(qapp, qtbot):
     from vgforma_ui.gallery.app import GalleryWindow
 

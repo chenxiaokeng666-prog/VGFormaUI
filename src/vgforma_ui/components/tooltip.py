@@ -1,10 +1,11 @@
 """A delayed, non-interactive hint attached to a widget."""
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
 from vgforma_ui.components._base import set_props
+from vgforma_ui.components._popup import place_popup, work_area
 from vgforma_ui.theme.manager import current_theme, on_theme_changed
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
@@ -88,8 +89,7 @@ class Tooltip(QObject):
     def _position(self, theme: ThemeSnapshot) -> None:
         owner = self._owner
         origin = owner.mapToGlobal(QPoint(0, 0))
-        screen = self._app.screenAt(owner.mapToGlobal(owner.rect().center())) or owner.screen()
-        work = screen.availableGeometry()
+        work = work_area(owner.mapToGlobal(owner.rect().center()), owner)
         bubble = self._bubble
         bubble.ensurePolished()
         t = theme.control("tooltip")
@@ -98,15 +98,8 @@ class Tooltip(QObject):
         width = min(bubble.sizeHint().width(), t.metric("maximum_width"), work.width())
         height = min(bubble.heightForWidth(width), work.height())
         bubble.resize(width, height)
-        x = origin.x()
-        if owner.layoutDirection() == Qt.LayoutDirection.RightToLeft:
-            x += owner.width() - width
-        gap = t.metric("anchor_gap")
-        y = origin.y() + owner.height() + gap
-        if y + height > work.bottom() + 1:
-            y = origin.y() - height - gap
-        bubble.move(max(work.left(), min(x, work.right() + 1 - width)),
-                    max(work.top(), min(y, work.bottom() + 1 - height)))
+        rtl = owner.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        bubble.move(place_popup(QRect(origin, owner.size()), QSize(width, height), work, t.metric("anchor_gap"), rtl))
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         kind = event.type()

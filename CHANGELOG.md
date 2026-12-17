@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Button, TextInput and Card resolve through `ThemeSnapshot.control()`. Themes can set per-variant Button state
+  colours and metrics, input state colours and heights, and Card spacing. Scrollbars have their own tokens.
+- Fix themed Button variants losing a custom foreground on hover, and ComboBox losing hover on a custom background.
+- 64 new icons (88 in total) and a cache for parsed icon drawings.
+- NavigationView routes use a token for the icon gap and animate the selection marker.
+- Add a `code` text variant and the `typography.mono_family` theme key.
+- Add an internal shared popup surface for upcoming menus; Tooltip uses the same placement logic.
 - Add component tokens for Text variants, Separator thickness and color, and standalone Icon styling.
 
 - Keep the SettingsExpander outline above header and content fills so rounded corners stay continuous.

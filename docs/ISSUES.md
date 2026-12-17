@@ -30,41 +30,42 @@ verified it (read, test, render). Don't reuse or renumber IDs.
 | 1.9 | Checkbox and Radio fall back to the native look with no theme manager installed; other components use Minimal | `components/choice.py` | P3 | Done. Native labels and Minimal indicators render without a manager | Phase 1 over 8d75881 |
 | 1.10 | A tooltip opened by hover closes when the mouse leaves, even if the control then has keyboard focus | `components/tooltip.py` | P3 | Done. Keyboard focus takes over an active hover tooltip | Phase 1 over 8d75881 |
 | 1.11 | Both progress animations start and stop inside the paint code | `components/progress.py` | P3 | Done. Signals, events and queued synchronization control animations outside paint | Phase 1 over 8d75881 |
-| 1.12 | Icons build a new `QSvgRenderer` on every paint; cache rendered pixmaps per size, colour and DPI | `components/icons.py:65` | P2 | Open | 8d75881 |
-| 1.13 | Navigation labels use a `" "` space for icon spacing | `components/navigation.py:70` | P2 | Open | 8d75881 |
+| 1.12 | Icons build a new `QSvgRenderer` on every paint; cache rendered pixmaps per size, colour and DPI | `components/icons.py:65` | P2 | Done. Parsed drawings are cached per path and colour; test counts cache hits | Step 1 working tree over 84006c8 |
+| 1.13 | Navigation labels use a `" "` space for icon spacing | `components/navigation.py:70` | P2 | Done. Route buttons paint their own icon and label; the gap is the `route_icon_gap` token | Step 1 working tree over 84006c8 |
 | 1.14 | Light mode: LoadingOverlay icon tile barely visible (Mist selection 1.02:1 against the elevated surface) | `styles/qss.py` | P2 | Done | 8d75881 |
 | 1.15 | Headings looked regular weight in screenshots | theme typography | P2 | Closed: not a bug. The Windows renderer gives Segoe UI Semibold 600 and Bold 700; only `offscreen` falls back to 400. See 9.10 | 8d75881 |
 | 1.16 | `TextInput.set_size()` doesn't repolish, so size-specific style rules won't apply after a change | `components/text_input.py:64-67` | P2 | Done. Size changes repolish the field | Phase 1 over 8d75881 |
 | 1.17 | LoadingOverlay stays busy for up to the minimum display time after `finish()`, so `begin()` for the next task raises `RuntimeError: LoadingOverlay already has an active operation`. `finish()` should end the task at once (`is_busy()` false) while only the visible panel lingers, and `begin()` should cancel the pending close. Needs a test for `finish()` followed straight away by `begin()`. Verified by script: `is_busy()` True right after `finish()`, `begin()` raised | `components/loading_overlay.py:141, 289-299` | P1 | Done. `finish()` clears `is_busy()` at once; `begin()` during the hold continues on the visible overlay and keeps the first task\'s saved focus and disabled state. Test: `test_begin_straight_after_finish_continues_on_the_held_overlay` | Working tree over 8d75881 |
-| 1.18 | ComboBox loses hover feedback when a theme sets a custom input or combo background: hover is set equal to the background. Verified by reading | `theme/controls.py` (combo_box block in `resolve_controls`) | P2 | Open | Phase 1 working tree over 8d75881 |
-| 1.19 | RadioGroup heading weight is a literal `600` in the stylesheet, and `title_margin` borrows the base font size instead of a spacing token. Verified by reading | `styles/qss.py` (radio-group title rule), `theme/controls.py` | P3 | Open | Phase 1 working tree over 8d75881 |
+| 1.18 | ComboBox loses hover feedback when a theme sets a custom input or combo background: hover is set equal to the background. Verified by reading | `theme/controls.py` (combo_box block in `resolve_controls`) | P2 | Done. Hover is derived from the themed background and text colour; an explicit `hover` wins | Step 1 working tree over 84006c8 |
+| 1.19 | RadioGroup heading weight is a literal `600` in the stylesheet, and `title_margin` borrows the base font size instead of a spacing token. Verified by reading | `styles/qss.py` (radio-group title rule), `theme/controls.py` | P3 | Done. `title_weight` is a token. `title_margin` stays tied to the text size on purpose: it makes room for the title line | Step 1 working tree over 84006c8 |
+| 1.20 | A Button variant with a custom `foreground` lost it on hover and press, and one with a custom `background` kept the preset's border colour in those states | `theme/controls.py` (`_resolve_button`) | P2 | Done. Tests in `tests/widget/test_base_control_tokens.py` | Step 1 working tree over 84006c8 |
 
 ## 2. Foundation (flexibility and architecture)
 
 | ID | Item | Priority | Status | Checked |
 |---|---|---|---|---|
-| 2.1 | Component tokens across existing controls | P1 | Partial. Text, Separator and standalone Icon have resolved groups. Button, TextInput and Card still use first-generation overrides | Phase 2 pilot over 8d75881 |
+| 2.1 | Component tokens across existing controls | P1 | Done. Button (per variant), TextInput and Card resolve through `ThemeSnapshot.control()`; 1,460 renders were pixel-identical before and after the refactor | Step 1 working tree over 84006c8 |
 | 2.2 | Rule for new visual work to read resolved component tokens | P1 | Done. AGENTS.md and the theme skill document the rule. The pilot applies it in painting and QSS | Phase 2 pilot over 8d75881 |
 | 2.3 | Tones beyond Button: ProgressBar, Badge, InfoBar, Text, Icon | P2 | Open | 8d75881 |
 | 2.4 | Shared state model (loading, error, read-only, selected) with one API on every control | P2 | Open | 8d75881 |
-| 2.5 | Type ramp tokens: line height, weight per role, monospace, tabular numbers | P2 | Open | 8d75881 |
-| 2.6 | Elevation tokens: subtle borders and highlights, soft shadows for popups and cards (no per-row shadows) | P2 | Open | 8d75881 |
+| 2.5 | Type ramp tokens: line height, weight per role, monospace, tabular numbers | P2 | Partial. Weights per role are tokens; `code` text variant and `typography.mono_family` added. Line height and tabular numbers remain (QLabel style sheets support neither) | Step 1 working tree over 84006c8 |
+| 2.6 | Elevation tokens: subtle borders and highlights, soft shadows for popups and cards (no per-row shadows) | P2 | Partial. Popup shadow tokens exist. Card highlights and shadows remain | Step 1 working tree over 84006c8 |
 | 2.7 | Let recipes replace built-in kinds, not only `app-` kinds; widen allowed properties carefully | P3 | Open | 8d75881 |
 | 2.8 | Easing as a token for every animated control | P3 | Open | 8d75881 |
 | 2.9 | Per-window theme scopes | P3 | Open | 8d75881 |
 | 2.10 | Responsive container (breakpoints) that never shows a widget the app hid | P3 | Open | 8d75881 |
-| 2.11 | Shared popup surface with screen clamping (from Tooltip's positioning) for ComboBox, Menu, Flyout, AutoSuggest and CommandBar overflow | P1 | Open | 8d75881 |
-| 2.12 | Scrollbars read semantic colours and spacing directly, not component tokens, which goes against 2.2; there is no `scrollbar` kind in `theme/controls.py`, so themes can't restyle them. Verified by reading | P2 | Open | Phase 1 working tree over 8d75881 |
-| 2.13 | Some control defaults are hidden behind unrelated tokens and then multiplied or overwritten in `resolve_controls`: overlay panel width (base font × 32), sidebar width (× 14), tooltip width (× 28), text weights (mapped to a font size, then replaced), `disabled_opacity` (spacing 0, then 50), overlay show delay and minimum (motion, then 180 and 300 ms), tooltip delay (550 ms). `CONTROL_METRICS` shows the wrong default for these. Use an explicit fixed-default entry instead. Verified by reading `theme/controls.py` | P2 | Open | Phase 1 working tree over 8d75881 |
+| 2.11 | Shared popup surface with screen clamping (from Tooltip's positioning) for ComboBox, Menu, Flyout, AutoSuggest and CommandBar overflow | P1 | Done. Internal `PopupSurface` and `place_popup`; Tooltip uses the shared placement. Spec: docs/specs/popup-surface.md | Step 1 working tree over 84006c8 |
+| 2.12 | Scrollbars read semantic colours and spacing directly, not component tokens, which goes against 2.2; there is no `scrollbar` kind in `theme/controls.py`, so themes can't restyle them. Verified by reading | P2 | Done. `scrollbar` component tokens | Step 1 working tree over 84006c8 |
+| 2.13 | Some control defaults are hidden behind unrelated tokens and then multiplied or overwritten in `resolve_controls`: overlay panel width (base font × 32), sidebar width (× 14), tooltip width (× 28), text weights (mapped to a font size, then replaced), `disabled_opacity` (spacing 0, then 50), overlay show delay and minimum (motion, then 180 and 300 ms), tooltip delay (550 ms). `CONTROL_METRICS` shows the wrong default for these. Use an explicit fixed-default entry instead. Verified by reading `theme/controls.py` | P2 | Done. Defaults are declared as `Fixed` or `From` entries; stylesheets and token values were identical before and after | Step 1 working tree over 84006c8 |
 
 ## 3. Visual polish
 
 | ID | Item | Priority | Status | Checked |
 |---|---|---|---|---|
 | 3.1 | Thin, themed scrollbars (no `QScrollBar` rules today) | P1 | Done. Library-owned scrollbars use scoped theme styles | Phase 1 over 8d75881 |
-| 3.2 | Depth on cards, popups and tooltips (needs 2.6) | P2 | Open | 8d75881 |
+| 3.2 | Depth on cards, popups and tooltips (needs 2.6) | P2 | Partial. Popups have themed depth. Cards and tooltips remain | Step 1 working tree over 84006c8 |
 | 3.3 | VirtualList: rounded selection and hover rows, rounded focus ring | P1 | Done. Inset rounded hover, selection and focus treatments | Phase 1 over 8d75881 |
-| 3.4 | Edge-to-edge navigation rail; animated collapse and active indicator | P2 | Open | 8d75881 |
+| 3.4 | Edge-to-edge navigation rail; animated collapse and active indicator | P2 | Partial. Animated selection marker done, instant with reduced motion. Edge-to-edge rail and animated collapse remain | Step 1 working tree over 84006c8 |
 | 3.5 | Tooltip fade in and out (respecting reduced motion); optional title and shortcut line | P3 | Open | 8d75881 |
 | 3.6 | Page transitions in NavigationView | P3 | Open | 8d75881 |
 | 3.7 | Themed ComboBox popup on the shared surface (2.11), consistent with menus | P2 | Open | 8d75881 |
@@ -135,9 +136,9 @@ All Open at 8d75881 unless the Status column says otherwise.
 
 | ID | Item | Priority | Status | Checked |
 |---|---|---|---|---|
-| 6.1 | Cache rendered icons (same as 1.12) | P2 | Open | 8d75881 |
-| 6.2 | Grow from 24 icons to about 80–120: chevrons, eye, warning, error, success, refresh, delete, edit, zoom, sun/moon, camera, cloud, history, tag, copy, more | P1 | Open | 8d75881 |
-| 6.3 | Stop reusing icons for unrelated meanings (the gallery uses `sliders` and `list` twice) | P2 | Open | 8d75881 |
+| 6.1 | Cache rendered icons (same as 1.12) | P2 | Done. See 1.12 | Step 1 working tree over 84006c8 |
+| 6.2 | Grow from 24 icons to about 80–120: chevrons, eye, warning, error, success, refresh, delete, edit, zoom, sun/moon, camera, cloud, history, tag, copy, more | P1 | Done. 88 original icons; contact sheet and gallery checked with the Windows renderer | Step 1 working tree over 84006c8 |
+| 6.3 | Stop reusing icons for unrelated meanings (the gallery uses `sliders` and `list` twice) | P2 | Done. Each gallery page has its own icon | Step 1 working tree over 84006c8 |
 | 6.4 | Icon sizes and stroke weights per density | P3 | Open | 8d75881 |
 
 ## 7. Windows integration

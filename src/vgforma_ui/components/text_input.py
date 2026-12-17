@@ -68,8 +68,9 @@ class TextInput(QLineEdit):
         self._apply_theme(current_theme())
 
     def _apply_theme(self, t: ThemeSnapshot) -> None:
-        self.setMinimumHeight(t.control_height(self._size))
+        style = t.control("input")
+        self.setMinimumHeight(style.metric(f"height_{self._size}"))
         # QSS cannot style placeholder text; the palette role can.
         pal = self.palette()
-        pal.setColor(QPalette.ColorRole.PlaceholderText, to_qcolor(t.color("muted_text")))
+        pal.setColor(QPalette.ColorRole.PlaceholderText, to_qcolor(style.color("placeholder")))
         self.setPalette(pal)
