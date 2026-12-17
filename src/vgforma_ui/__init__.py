@@ -6,6 +6,7 @@ Pre-release (0.0.x): the API may change between versions.
 """
 from vgforma_ui.backdrop import set_window_mica
 from vgforma_ui.components.accent_picker import AccentPicker
+from vgforma_ui.components.badge import Badge
 from vgforma_ui.components.button import Button, ButtonAppearance
 from vgforma_ui.components.card import Card, FormField
 from vgforma_ui.components.choice import Checkbox, RadioGroup
@@ -39,6 +40,7 @@ __all__ = [
     "ICONS",
     "PRESETS",
     "AccentPicker",
+    "Badge",
     "Button",
     "ButtonAppearance",
     "Card",

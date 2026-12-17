@@ -141,6 +141,11 @@ CONTROL_COLORS = {
         "foreground": "accent", "hover": "accent_hover", "pressed": "accent_pressed", "focus": "focus",
         "disabled_foreground": "disabled_text",
     },
+    "badge": {
+        "neutral": "muted_text", "accent": "accent", "info": "info", "success": "success", "warning": "warning",
+        "danger": "danger", "foreground": "text", "disabled_background": "disabled_bg",
+        "disabled_foreground": "disabled_text",
+    },
     "menu": {
         "background": "surface", "border": "border", "shadow": "text", "foreground": "text", "icon": "text",
         "shortcut": "muted_text", "hover": "selection", "hover_foreground": "selection_text",
@@ -271,6 +276,11 @@ CONTROL_METRICS = {
         "font_size_sm": ("font_size", "sm"), "font_size_md": ("font_size", "base"), "font_size_lg": ("font_size", "lg"),
         "icon_size_sm": ("font_size", "base"), "icon_size_md": ("font_size", "lg"), "icon_size_lg": ("font_size", "xl"),
     },
+    "badge": {
+        "radius": ("radius", "pill"), "height": From("font_size", "sm", plus=("spacing", "2")),
+        "padding": ("spacing", "2"), "gap": ("spacing", "2"), "dot_size": ("spacing", "2"),
+        "font_size": ("font_size", "sm"), "font_weight": Fixed(600, "font_size"), "soft_opacity": Fixed(16, "spacing"),
+    },
     "menu": {
         "radius": ("radius", "lg"), "border_width": ("border", "standard"), "padding": ("spacing", "1"),
         "shadow_size": ("spacing", "3"), "item_radius": ("radius", "sm"), "item_height": ("control_height", "md"),
@@ -318,12 +328,15 @@ CONTROL_METRIC_BOUNDS = {
     **{("text", f"{variant}_weight"): (100, 900) for variant in TEXT_STYLES},
     ("radio_group", "title_weight"): (100, 900),
     ("segmented_control", "selected_weight"): (100, 900),
+    ("badge", "font_weight"): (100, 900),
+    ("badge", "soft_opacity"): (0, 100),
 }
 ControlKind = Literal[
     "combo_box", "checkbox", "radio_group", "switch", "slider", "progress_bar", "loading_overlay",
     "tooltip", "navigation_view", "icon_button", "settings_expander", "accent_picker", "virtual_list",
     "text", "separator", "icon", "scrollbar", "input", "card", "popup", "menu",
     "segmented_control", "status_bar", "link_button",
+    "badge",
 ]
 
 

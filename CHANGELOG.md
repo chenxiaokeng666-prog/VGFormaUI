@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `Badge`: state labels and counts as a tinted pill, a solid pill or a dot with text, in six tones.
 - NavigationView's scrollbar is slim (6 px) and has its own `navigation_view` tokens: `scrollbar_thickness`,
   `scrollbar_radius`, `scrollbar_margin` and the `scrollbar_*` colours.
 - Add `LinkButton`: a button painted as a text link, with optional `http`, `https` or `mailto` URL opening, and

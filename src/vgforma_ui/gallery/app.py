@@ -16,6 +16,7 @@ from vgforma_ui import (
     ICONS,
     PRESETS,
     AccentPicker,
+    Badge,
     Button,
     ButtonAppearance,
     Card,
@@ -442,6 +443,32 @@ def links_page() -> QWidget:
     )
 
 
+def badges_page() -> QWidget:
+    tones = (("neutral", tr("Draft")), ("accent", tr("New")), ("info", tr("Syncing")), ("success", tr("Active")),
+             ("warning", tr("Paused")), ("danger", tr("Expired")))
+
+    def row(variant: str, *, enabled: bool = True) -> Row:
+        badges = [Badge(text, tone=tone, variant=variant) for tone, text in tones]
+        for badge in badges:
+            badge.setEnabled(enabled)
+        return Row(*badges, Spacer(), gap=3 if variant != "dot" else 5, align="center")
+
+    counts = []
+    for value in (3, 42, 250):
+        badge = Badge("0", tone="danger", variant="solid")
+        badge.set_count(value)
+        counts.append(badge)
+    return Column(
+        Text(tr("Badges"), variant="title"),
+        Card(row("soft"), header=tr("Soft")),
+        Card(row("solid"), header=tr("Solid")),
+        Card(row("dot"), header=tr("Dot")),
+        Card(Row(*counts, Spacer(), gap=3, align="center"), header=tr("Counts")),
+        Card(row("soft", enabled=False), header=tr("Disabled")),
+        Spacer(), gap=4,
+    )
+
+
 def menus_page() -> QWidget:
     status = Text(tr("No command chosen yet."), variant="muted")
 
@@ -487,7 +514,7 @@ class GalleryWindow(QMainWindow):
             ("Switches", "switch", switches_page(theme)), ("Sliders", "sliders", sliders_page()),
             ("Choices", "success", choices_page()), ("Progress", "clock", progress_page()),
             ("Text", "text", text_page()), ("Menus", "more", menus_page()),
-            ("Tabs", "list", tabs_page()), ("Status", "info", status_page()),
+            ("Tabs", "list", tabs_page()), ("Status", "info", status_page()), ("Badges", "tag", badges_page()),
         ):
             nav.add_page(name.lower(), tr(name), _scroll(page), icon=icon)
         nav.add_section(tr("Data"))
