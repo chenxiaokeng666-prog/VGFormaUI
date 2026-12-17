@@ -46,6 +46,7 @@ from vgforma_ui import (
     Text,
     TextInput,
     ThemeManager,
+    TitleBar,
     Tooltip,
     VirtualList,
     set_window_mica,
@@ -469,6 +470,37 @@ def badges_page() -> QWidget:
     )
 
 
+def title_bar_sample(parent: QWidget | None = None) -> QMainWindow:
+    window = QMainWindow(parent)
+    window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+    window.setWindowTitle(tr("VG-Lense"))
+    window.setWindowIcon(themed_icon("image"))
+    bar = TitleBar(window)
+    search = TextInput(placeholder=tr("Search designs"))
+    search.setAccessibleName(tr("Search designs"))
+    search.setFixedWidth(260)
+    bar.add_widget(search)
+    bar.add_widget(Badge(tr("Trial"), tone="warning"), side="end")
+    body = Column(Text(tr("Drag the empty part of the title bar."), variant="heading"),
+                  Text(tr("Try double-click, resizing from the edges, Alt+Space, and hovering the maximise button "
+                          "for Snap layouts."), variant="muted"), Spacer(), gap=2)
+    window.setCentralWidget(Page(body))
+    window.resize(860, 420)
+    return window
+
+
+def title_bar_page() -> QWidget:
+    note = tr("The title bar holds a search box and a badge. Moving, resizing and Snap stay native.")
+    if not TitleBar.is_supported():
+        note = tr("This system keeps its own title bar, so the sample shows the controls in a row below it.")
+    open_button = Button(tr("Open a sample window"))
+    page = Column(Text(tr("Title bar"), variant="title"),
+                  Card(Text(note, variant="muted"), Row(open_button, Spacer()), header=tr("Custom caption")),
+                  Spacer(), gap=4)
+    open_button.clicked.connect(lambda: title_bar_sample(page.window()).show())
+    return page
+
+
 def menus_page() -> QWidget:
     status = Text(tr("No command chosen yet."), variant="muted")
 
@@ -515,6 +547,7 @@ class GalleryWindow(QMainWindow):
             ("Choices", "success", choices_page()), ("Progress", "clock", progress_page()),
             ("Text", "text", text_page()), ("Menus", "more", menus_page()),
             ("Tabs", "list", tabs_page()), ("Status", "info", status_page()), ("Badges", "tag", badges_page()),
+            ("Title bar", "monitor", title_bar_page()),
         ):
             nav.add_page(name.lower(), tr(name), _scroll(page), icon=icon)
         nav.add_section(tr("Data"))

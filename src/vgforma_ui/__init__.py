@@ -24,6 +24,7 @@ from vgforma_ui.components.status_bar import StatusBar, StatusItem
 from vgforma_ui.components.switch import Switch
 from vgforma_ui.components.text import Separator, Text
 from vgforma_ui.components.text_input import TextInput
+from vgforma_ui.components.title_bar import TitleBar
 from vgforma_ui.components.tooltip import Tooltip
 from vgforma_ui.data.list_view import LazyListModel, ListItemDelegate, VirtualList
 from vgforma_ui.data.provider import ListItem, ListProvider, SequenceProvider
@@ -79,6 +80,7 @@ __all__ = [
     "ThemeError",
     "ThemeManager",
     "ThemeSnapshot",
+    "TitleBar",
     "Tooltip",
     "VirtualList",
     "__version__",

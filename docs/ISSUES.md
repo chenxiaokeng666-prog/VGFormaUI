@@ -103,7 +103,7 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 4.23 | Drawer / side sheet | Dialogs | P3 | Open |
 | 4.24 | SegmentedControl / Tabs with underline | Shell | P1 | Partial. `SegmentedControl` built on `QTabBar` with `pill` and `underline` variants, tests and a gallery page; spec in docs/specs/segmented-control.md. Left: manual Narrator pass and 150% / 200% scaling |
 | 4.25 | StatusBar (regions, status dot, small meter, link) | Shell | P1 | Partial. `StatusBar` on `QStatusBar` with `StatusItem` tones, tests and a gallery page (meter hosted as a ProgressBar); spec in docs/specs/status-bar.md. Link added with 4.30. Left: manual Narrator pass and 150% / 200% scaling |
-| 4.26 | TitleBar: custom frame, snap layouts, native fallback | Shell | P1 | Open |
+| 4.26 | TitleBar: custom frame, snap layouts, native fallback | Shell | P1 | Partial. Built on the native Windows frame with a fallback, tests, `tools/titlebar_check.py` and a gallery page; spec in docs/specs/title-bar.md. Left, by hand: Snap layouts flyout, mixed-DPI monitors, auto-hide taskbar, Narrator |
 | 4.27 | CommandBar / Toolbar with overflow | Shell | P2 | Open |
 | 4.28 | TabView (document tabs: close, reorder, add) | Shell | P2 | Open |
 | 4.29 | BreadcrumbBar | Shell | P2 | Open |
@@ -147,7 +147,7 @@ All Open at 8d75881 unless the Status column says otherwise.
 
 | ID | Item | Priority | Status | Checked |
 |---|---|---|---|---|
-| 7.1 | TitleBar (same as 4.26) | P1 | Open | 8d75881 |
+| 7.1 | TitleBar (same as 4.26) | P1 | Partial. See 4.26 | working tree over 313a95a |
 | 7.2 | Live sync with the Windows accent colour and dark mode | P2 | Open | 8d75881 |
 | 7.3 | Detect Windows high-contrast mode, and add a high-contrast preset | P1 | Open | 8d75881 |
 | 7.4 | Taskbar progress | P2 | Open | 8d75881 |

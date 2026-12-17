@@ -69,6 +69,7 @@ Several AI assistants work on this repository, sometimes at the same time. These
 .venv\Scripts\python -m pytest            # all tests (offscreen Qt)
 .venv\Scripts\python -m ruff check src tests tools
 .venv\Scripts\python -m vgforma_ui.gallery
+.venv\Scripts\python tools\titlebar_check.py  # after touching TitleBar: checks the real Windows frame
 .venv\Scripts\python -m build             # wheel + sdist into dist/
 ```
 

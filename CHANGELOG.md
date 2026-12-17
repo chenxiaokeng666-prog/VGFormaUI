@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `TitleBar`: a themed caption for a `QMainWindow` that holds app controls. On Windows moving, resizing, the
+  system menu and Snap stay native; elsewhere the native title bar is kept.
 - Add `Badge`: state labels and counts as a tinted pill, a solid pill or a dot with text, in six tones.
 - NavigationView's scrollbar is slim (6 px) and has its own `navigation_view` tokens: `scrollbar_thickness`,
   `scrollbar_radius`, `scrollbar_margin` and the `scrollbar_*` colours.
