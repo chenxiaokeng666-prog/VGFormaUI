@@ -10,8 +10,8 @@ import sys
 import threading
 from collections.abc import Callable
 
-from PySide6.QtCore import QCoreApplication, QSignalBlocker, Qt, QTimer
-from PySide6.QtGui import QAction
+from PySide6.QtCore import QCoreApplication, QPointF, QSignalBlocker, Qt, QTimer
+from PySide6.QtGui import QAction, QColor, QImage, QPainter, QPolygonF
 from PySide6.QtWidgets import QApplication, QGridLayout, QMainWindow, QStackedWidget, QWidget
 
 from vgforma_ui import (
@@ -31,6 +31,7 @@ from vgforma_ui import (
     DropZone,
     EmptyState,
     FormField,
+    GridItem,
     Icon,
     IconButton,
     InfoBar,
@@ -60,9 +61,11 @@ from vgforma_ui import (
     TextArea,
     TextInput,
     ThemeManager,
+    TileBadge,
     TitleBar,
     Toaster,
     Tooltip,
+    VirtualGrid,
     VirtualList,
     set_area_style,
     set_window_mica,
@@ -795,6 +798,82 @@ def async_list_page() -> QWidget:
     return col
 
 
+class _GridDesigns:
+    """100,000 tiles whose pictures are drawn on demand, standing in for a photo catalog."""
+
+    def total(self) -> int:
+        return 100_000
+
+    def fetch(self, offset: int, limit: int) -> list[GridItem]:
+        kinds = ("Rings", "Earrings", "Pendants", "Bangles")
+        rows = []
+        for i in range(offset, min(offset + limit, 100_000)):
+            badges: tuple[TileBadge, ...] = ()
+            if i % 7 == 0:
+                badges = (TileBadge("Strong 92%", tone="success"),)
+            elif i % 5 == 0:
+                badges = (TileBadge("Likely 78%", tone="accent"),)
+            if i % 11 == 3:
+                badges += (TileBadge("3D", tone="info", corner="start"),)
+            source = None if i % 37 == 9 else i
+            rows.append(GridItem(i, f"Design {i:05d}", kinds[i % 4], source=source, badges=badges))
+        return rows
+
+
+def _draw_gem(source: object, side: int, cancel: CancelToken) -> QImage | None:
+    if cancel.wait(0.04):  # pretend this is a JPEG coming off a disk
+        return None
+    number = int(source)  # type: ignore[call-overload]
+    image = QImage(side, side, QImage.Format.Format_ARGB32_Premultiplied)
+    hue = number * 47 % 360
+    image.fill(QColor.fromHsl(hue, 90, 232))
+    with QPainter(image) as painter:
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        u = side / 10
+        facets = (
+            (((3, 3), (7, 3), (8.2, 4.6), (1.8, 4.6)), 165),
+            (((1.8, 4.6), (5, 4.6), (5, 8)), 125),
+            (((5, 4.6), (8.2, 4.6), (5, 8)), 95),
+        )
+        for points, lightness in facets:
+            painter.setBrush(QColor.fromHsl(hue, 150, lightness))
+            painter.drawPolygon(QPolygonF([QPointF(x * u, y * u) for x, y in points]))
+    return image
+
+
+def grid_page() -> QWidget:
+    grid = VirtualGrid(_GridDesigns(), tile_width=170, decoder=_draw_gem, multi_select=True)
+    grid.add_hover_action("view", tr("View larger"), icon="eye")
+    grid.add_hover_action("folder", tr("Show in folder"), icon="folder")
+    state = Text(tr("Enter opens, Space previews, Ctrl or Shift selects several."), variant="caption")
+    size = Slider(tr("Tile size"), minimum=110, maximum=300, value=170, suffix=" px")
+    size.setFixedWidth(200)
+    size.valueChanged.connect(grid.set_tile_width)
+
+    def say(message: str) -> Callable[..., None]:
+        return lambda item, *_rest: state.setText(message.format(item.title))
+
+    grid.item_activated.connect(say(tr("Opened {}")))
+    grid.preview_requested.connect(say(tr("Preview of {}")))
+    grid.context_requested.connect(say(tr("Context menu for {}")))
+    grid.action_triggered.connect(lambda key, item: state.setText(f"{key}: {item.title}"))
+
+    def selection_changed() -> None:
+        count = len(grid.selectedIndexes())
+        if count > 1:
+            state.setText(tr("{} designs selected").format(count))
+
+    grid.selectionModel().selectionChanged.connect(selection_changed)
+    info = Text(tr("100,000 tiles. Only the pictures on and just below the screen are decoded, in the background, and "
+                   "scrolling away cancels the rest."), variant="muted")
+    col = Column(Text(tr("Virtual grid"), variant="title"), info,
+                 Row(Text(tr("Tile size"), wrap=False), size, Spacer(), gap=3, align="center"), gap=3)
+    col.add(grid, 1)
+    col.add(state)
+    return col
+
+
 def icons_page() -> QWidget:
     samples = QWidget()
     grid = QGridLayout(samples)
@@ -1051,6 +1130,7 @@ class GalleryWindow(QMainWindow):
         nav.add_section(tr("Data"))
         nav.add_page("list", tr("Virtual list"), list_page(), icon="list")
         nav.add_page("async-list", tr("Async list"), async_list_page(), icon="clock")
+        nav.add_page("grid", tr("Virtual grid"), grid_page(), icon="grid")
 
         self._sidebar_preset = ComboBox(tr("Theme preset"), [tr(p.replace("-", " ").capitalize()) for p in PRESETS])
         self._sidebar_mode = ComboBox(tr("Colour mode"), [tr("System"), tr("Light"), tr("Dark")])

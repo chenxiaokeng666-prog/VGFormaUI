@@ -359,6 +359,14 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
     out.append(_rule('QListView[vgf="list"]:focus',
                      border=f"{border_width}px solid {to_qss(virtual_list.color('focus'))}"))
 
+    grid = t.control("virtual_grid")
+    grid_border = grid.metric("border_width")
+    out.append(_rule('QListView[vgf="grid"]', background_color=to_qss(grid.color("background")),
+                     color=to_qss(grid.color("foreground")),
+                     border=f"{grid_border}px solid {to_qss(grid.color('border'))}",
+                     border_radius=f"{grid.metric('frame_radius')}px", outline=0))
+    out.append(_rule('QListView[vgf="grid"]:focus', border=f"{grid_border}px solid {to_qss(grid.color('focus'))}"))
+
     # Scope scrollbars to the library views and scroll areas. Host scroll areas keep their style.
     scroll = 'QScrollBar[vgf="scrollbar"]'
     sb = t.control("scrollbar")

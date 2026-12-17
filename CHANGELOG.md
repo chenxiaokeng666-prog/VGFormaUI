@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `VirtualGrid`: a grid of image tiles for very large result sets, with badges, multi-select, hover actions and
+  dragging files out. Pictures are decoded in the background, only near the screen, into a cache with a memory limit.
+  Adds `GridItem`, `TileBadge` and the default decoder `decode_image`.
 - `VirtualList` can load from a slow source without freezing the window: give it a provider with
   `fetch_page(offset, limit, cancel)` and pages are fetched in the background. A new provider cancels the old request
   and late results are dropped. Adds `AsyncListProvider`, `PageResult`, `CancelToken`, `loading_changed`,

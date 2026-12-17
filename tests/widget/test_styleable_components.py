@@ -114,6 +114,7 @@ FACTORIES = {
     "TitleBar": lambda **k: ui.TitleBar(_host(QMainWindow), custom=False, **k),
     "Toast": lambda **k: ui.Toast("Saved", _host(), "", "info", "", 0, **k),
     "VirtualList": lambda **k: ui.VirtualList(**k),
+    "VirtualGrid": lambda **k: ui.VirtualGrid(**k),
 }
 
 

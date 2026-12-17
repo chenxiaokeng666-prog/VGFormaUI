@@ -353,6 +353,16 @@ SPECS: dict[str, Spec] = {
         sizes=_f(radius="radius", border_width="border_width", font_size="font_size", padding="horizontal_padding"),
         derive={"background": {"foreground": _readable}},
     ),
+    "VirtualGrid": Spec(
+        "virtual_grid", own_rules=('QListView[vgf="grid"]',),
+        colors=_f(background="background", foreground="foreground subtitle", border="border",
+                  fill="selected_background"),
+        sizes=_f(radius="frame_radius", border_width="border_width", gap="gap", padding="tile_padding",
+                 font_size="font_size"),
+        states={"hover": _f(background="hover"), "focus": _f(border="focus")},
+        derive={"background": {"hover": _hover, "foreground": _readable, "subtitle": _readable},
+                "fill": {"selected_foreground": _readable}},
+    ),
     "VirtualList": Spec(
         "virtual_list", own_rules=('QListView[vgf="list"]',),
         colors=_f(background="background", foreground="foreground subtitle", border="border",

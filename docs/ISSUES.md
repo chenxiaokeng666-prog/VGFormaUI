@@ -118,7 +118,7 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 4.38 | Hero surface with a token-driven gradient, and a token-safe accent word in headings. Built as `HeroSurface` to [the spec](specs/hero-surface.md) and used by the gallery's Search screen; rendered in Mist light, Mist dark and high contrast. Open: Narrator, 150% and 200% scaling | Layout | P2 | Partial |
 | 4.46 | Slider: the handle and track are drawn against the top of the widget. In a 32 px slider the handle's centre is at y 7 instead of 15, so a slider in a row sits above its label. Fix painting and hit-testing together. Found by the Search rebuild | Controls | P1 | Done. Cause: the style pins the groove to one edge unless ticks are on both sides (also affected vertical sliders and TicksAbove). Slider asks for both sides in `initStyleOption`, which Qt also hit-tests with |
 | 4.47 | ComboBox keeps its old width after a theme change: switching the gallery to high contrast elides "Photos + 3D files" to "Photos + 3D fil...". Found by the Search rebuild | Controls | P2 | Done. Not a stale width: the size hint came from Qt and ignored the painted padding and arrow area, so a fresh combo was cut too. Width is now computed from the painted geometry. A `font_size` override, dropped on repolish, now applies |
-| 4.48 | Image tile (thumbnail, title, caption, badges, selectable) and a reflowing grid for a modest number of tiles. The Search example hand-builds both. Large result sets remain 5.2 VirtualGrid. Found by the Search rebuild. To be built as the tile of 5.2, not separately | Data | P1 | Open |
+| 4.48 | Image tile (thumbnail, title, caption, badges, selectable) and a reflowing grid for a modest number of tiles. The Search example hand-builds both. Large result sets remain 5.2 VirtualGrid. Found by the Search rebuild. Built as the tile of 5.2 `VirtualGrid`. Narrator and 150-200% scaling checks remain | Data | P1 | Partial |
 | 4.49 | Accepting file drops over a whole screen needs a hidden `DropZone` today. Offer the filtering, dialog and drop handling without the visible zone. Found by the Search rebuild | Inputs | P2 | Open |
 | 4.50 | NavigationView trailing content: counts with reserved width, badges, labelled status dots. Narrator and 150-200% scaling checks remain | Navigation | P1 | Partial |
 | 4.51 | NavigationView slots: custom header, widgets between sections, pinned footer. Narrator and scaling checks remain | Navigation | P1 | Partial |
@@ -141,7 +141,7 @@ All Open at 8d75881 unless the Status column says otherwise.
 | ID | Item | Priority | Status | Checked |
 |---|---|---|---|---|
 | 5.1 | Async ListProvider: background fetch, cancellation, stale results dropped. Spec: `docs/specs/async-data.md`. Tests: `tests/widget/test_async_list.py` | P1 | Done | over 417bf12 |
-| 5.2 | VirtualGrid for thumbnails: async loading, memory-bounded cache, rounded hover and selection | P1 | Open | 8d75881 |
+| 5.2 | VirtualGrid for thumbnails: async loading, memory-bounded cache, rounded hover and selection. Spec: `docs/specs/virtual-grid.md`. Benchmark: `tools/grid_benchmark.py`. Narrator and 150-200% scaling checks remain | P1 | Partial | over d8a740b |
 | 5.3 | VirtualList item template / delegate hook (icon, thumbnail, badges, extra lines) | P1 | Open | 8d75881 |
 | 5.4 | Optional row eviction for million-row sources (rows are kept today) | P3 | Open | 8d75881 |
 | 5.5 | ImageViewer (zoom, pan, fit, 1:1) | P1 | Open | 8d75881 |
@@ -166,7 +166,7 @@ All Open at 8d75881 unless the Status column says otherwise.
 | ID | Item | Priority | Status | Checked |
 |---|---|---|---|---|
 | 7.1 | TitleBar (same as 4.26) | P1 | Partial. See 4.26 | working tree over 313a95a |
-| 7.2 | Live sync with the Windows accent colour and dark mode | P2 | Open | 8d75881 |
+| 7.2 | Live sync with the Windows accent colour. (Dark mode already follows Windows in System mode) | P2 | Open | 8d75881 |
 | 7.3 | Detect Windows high-contrast mode, and add a high-contrast preset | P1 | Partial. `high-contrast` preset, and ThemeManager follows the system mode and colours; spec in docs/specs/high-contrast.md, tests in `test_high_contrast.py`. Left, by hand: toggle Windows high contrast with an app open, and switch between two contrast themes | working tree over 318e920 |
 | 7.4 | Taskbar progress | P2 | Open | 8d75881 |
 | 7.5 | Native Windows notifications | P3 | Open | 8d75881 |

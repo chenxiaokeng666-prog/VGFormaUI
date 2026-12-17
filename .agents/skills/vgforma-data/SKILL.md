@@ -11,7 +11,8 @@ Read [AGENTS.md](../../../AGENTS.md). Start with `src/vgforma_ui/data/provider.p
 - Keep storage and business queries behind provider interfaces. `ListProvider` is synchronous, for
   fast sources; `AsyncListProvider` is fetched on a worker thread, for slow ones. Its contract is in
   [the async data spec](../../../docs/specs/async-data.md): workers touch no Qt object, stale results
-  are dropped and rows are inserted on the GUI thread.
+  are dropped and rows are inserted on the GUI thread. `VirtualGrid` adds background thumbnails on the
+  same model ([spec](../../../docs/specs/virtual-grid.md)); run `tools/grid_benchmark.py` after changing it.
 - Resolve current, selected and activated items through the displayed index's forwarded
   roles. Proxy rows can differ from source rows. Use stable IDs for selection restoration.
   Test chained sorting and filtering, invalid indexes, empty results and resets.

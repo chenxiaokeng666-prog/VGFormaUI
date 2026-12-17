@@ -213,6 +213,13 @@ CONTROL_COLORS = {
         "selected_background": "selection", "selected_foreground": "selection_text",
         "hover": "elevated", "focus": "focus",
     },
+    "virtual_grid": {
+        "background": "surface", "border": "border", "foreground": "text", "subtitle": "muted_text",
+        "selected_background": "selection", "selected_foreground": "selection_text", "selected_border": "accent",
+        "hover": "elevated", "focus": "focus", "well": "canvas", "placeholder": "muted_text",
+        "check": "accent", "check_mark": "accent_text",
+        "action_background": "surface", "action_foreground": "text", "action_border": "control_border",
+    },
     "text": {f"{variant}_foreground": color for variant, (_, _, color) in TEXT_STYLES.items()},
     "separator": {"color": "border"},
     "icon": {"foreground": "text", "disabled_foreground": "disabled_text"},
@@ -432,6 +439,13 @@ CONTROL_METRICS = {
         "row_inset": ("spacing", "1"), "vertical_padding": ("spacing", "2"),
         "horizontal_padding": ("spacing", "3"), "focus_width": ("border", "standard"),
     },
+    "virtual_grid": {
+        "frame_radius": ("radius", "lg"), "border_width": ("border", "standard"), "focus_width": ("border", "emphasis"),
+        "gap": ("spacing", "2"), "tile_padding": ("spacing", "2"), "tile_radius": ("radius", "lg"),
+        "image_radius": ("radius", "md"), "text_gap": ("spacing", "1"), "overlay_inset": ("spacing", "2"),
+        "font_size": ("font_size", "base"), "caption_font_size": ("font_size", "sm"),
+        "check_size": ("spacing", "6"), "action_size": ("control_height", "sm"),
+    },
     "text": {
         **{f"{variant}_size": ("font_size", size) for variant, (size, _, _) in TEXT_STYLES.items()},
         **{f"{variant}_weight": Fixed(weight, "font_size") for variant, (_, weight, _) in TEXT_STYLES.items()},
@@ -473,7 +487,7 @@ CONTROL_METRIC_BOUNDS = {
 ControlKind = Literal[
     "combo_box", "checkbox", "radio_group", "switch", "slider", "progress_bar",
     "progress_ring", "empty_state", "loading_overlay",
-    "tooltip", "navigation_view", "icon_button", "settings_expander", "accent_picker", "virtual_list",
+    "tooltip", "navigation_view", "icon_button", "settings_expander", "accent_picker", "virtual_list", "virtual_grid",
     "text", "separator", "icon", "scrollbar", "input", "card", "popup", "menu",
     "segmented_control", "status_bar", "link_button",
     "badge", "title_bar", "settings_section", "info_bar", "toast", "dialog", "search_box",

@@ -40,6 +40,8 @@ from vgforma_ui.components.text_input import TextInput
 from vgforma_ui.components.title_bar import TitleBar
 from vgforma_ui.components.toast import Toast, Toaster
 from vgforma_ui.components.tooltip import Tooltip
+from vgforma_ui.data._thumbnails import decode_image
+from vgforma_ui.data.grid_view import GridItem, TileBadge, VirtualGrid
 from vgforma_ui.data.list_view import LazyListModel, ListItemDelegate, VirtualList
 from vgforma_ui.data.provider import (
     AsyncListProvider,
@@ -63,6 +65,10 @@ __all__ = [
     "PRESETS",
     "AccentPicker",
     "AsyncListProvider",
+    "GridItem",
+    "TileBadge",
+    "VirtualGrid",
+    "decode_image",
     "Avatar",
     "CancelToken",
     "Badge",
