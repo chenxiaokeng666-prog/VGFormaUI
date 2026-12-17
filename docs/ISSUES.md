@@ -149,7 +149,7 @@ All Open at 8d75881 unless the Status column says otherwise.
 |---|---|---|---|---|
 | 7.1 | TitleBar (same as 4.26) | P1 | Partial. See 4.26 | working tree over 313a95a |
 | 7.2 | Live sync with the Windows accent colour and dark mode | P2 | Open | 8d75881 |
-| 7.3 | Detect Windows high-contrast mode, and add a high-contrast preset | P1 | Open | 8d75881 |
+| 7.3 | Detect Windows high-contrast mode, and add a high-contrast preset | P1 | Partial. `high-contrast` preset, and ThemeManager follows the system mode and colours; spec in docs/specs/high-contrast.md, tests in `test_high_contrast.py`. Left, by hand: toggle Windows high contrast with an app open, and switch between two contrast themes | working tree over 318e920 |
 | 7.4 | Taskbar progress | P2 | Open | 8d75881 |
 | 7.5 | Native Windows notifications | P3 | Open | 8d75881 |
 | 7.6 | Save and restore window size, position and pane sizes | P2 | Open | 8d75881 |
@@ -165,7 +165,7 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 8.3 | Live language change | P2 | Open | 8d75881 |
 | 8.4 | QLocale for numbers and dates in NumberBox, DatePicker and ProgressBar | P2 | Open | 8d75881 |
 | 8.5 | Manual Narrator pass on every component | P1 | Open | 8d75881 |
-| 8.6 | High contrast (same as 7.3) | P1 | Open | 8d75881 |
+| 8.6 | High contrast (same as 7.3) | P1 | Partial. See 7.3 | working tree over 318e920 |
 
 ## 9. Quality and release gates
 

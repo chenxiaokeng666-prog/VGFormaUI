@@ -232,6 +232,13 @@ For grouped options compose SettingsRow inside Card or SettingsExpander. TextInp
 accept QIcon or QAction. Parent actions to an object that outlives the input. Use a Row for arbitrary
 neighbouring controls and Qt's setItemDelegate for custom VirtualList drawing.
 
+## High contrast
+
+`high-contrast` is a built-in preset with light and dark modes. Separately, while the operating system's
+high-contrast mode is on, the theme manager replaces the theme's colours with the user's system colours and keeps its
+metrics. Apps need no code for this. `manager.snapshot.high_contrast` says when it is active, for apps that paint
+their own colours, and `manager.set_follow_system_contrast(False)` turns it off.
+
 ## Base controls, scrollbars and popups
 
 Scrollbars in library views read the `scrollbar` group. The NavigationView sidebar has its own, slimmer scrollbar,

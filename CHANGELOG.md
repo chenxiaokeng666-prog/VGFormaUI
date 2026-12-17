@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add the `high-contrast` preset. While Windows high contrast is on, `ThemeManager` uses the user's system colours
+  and restores the app's theme afterwards; `set_follow_system_contrast(False)` opts out.
+- Fix the progress rail being too close to the fill in themes with strong borders.
 - Add `TitleBar`: a themed caption for a `QMainWindow` that holds app controls. On Windows moving, resizing, the
   system menu and Snap stay native; elsewhere the native title bar is kept.
 - Add `Badge`: state labels and counts as a tinted pill, a solid pill or a dot with text, in six tones.

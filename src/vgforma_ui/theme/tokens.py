@@ -84,6 +84,8 @@ class ThemeSnapshot:
     density: str = "normal"
     button_weight: int = 600
     easing: str = "OutCubic"
+    #: True while the operating system's high-contrast colours replace the theme's colours.
+    high_contrast: bool = False
     _controls: Mapping[str, ControlTokens] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:

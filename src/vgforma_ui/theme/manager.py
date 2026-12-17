@@ -7,6 +7,8 @@
 Rules:
 - The host owns QApplication. ``install`` never creates one and never replaces the app's QStyle or palette.
 - The library's rules are added to the app's style sheet between markers; whatever the host put there is kept.
+- While the operating system's high-contrast mode is on, its colours replace the theme's colours. The theme's
+  metrics stay, and the theme comes back when the mode goes off. See ``set_follow_system_contrast``.
 - Every change is one transaction: validate, resolve, then apply and emit ``theme_changed`` exactly once.
   A bad theme raises :class:`ThemeError` and the previous theme stays active.
 """
@@ -22,6 +24,7 @@ from PySide6.QtWidgets import QApplication
 
 from vgforma_ui.styles.qss import build_stylesheet
 from vgforma_ui.styles.registry import Recipe, recipe_sheet, validate_name, validate_paths
+from vgforma_ui.theme import system_contrast
 from vgforma_ui.theme.accents import ACCENTS, accent_colors
 from vgforma_ui.theme.schema import load_preset, resolve, resolve_all, validate_document, validate_overrides
 from vgforma_ui.theme.tokens import Mode, ModeSetting, ThemeSnapshot
@@ -107,6 +110,9 @@ class ThemeManager(QObject):
         self._revision = 0
         self._snapshot: ThemeSnapshot | None = None
         self._system_hooked = False
+        self._follow_contrast = True
+        self._contrast_hooked = False
+        self._contrast_state: object = None
 
     # ---- installation -------------------------------------------------------------------------------------------
     @classmethod
@@ -151,6 +157,7 @@ class ThemeManager(QObject):
         if self._system_hooked:
             self._app.styleHints().colorSchemeChanged.disconnect(self._on_system_scheme)
             self._system_hooked = False
+        self._hook_contrast(False)
         if ThemeManager._instance is self:
             ThemeManager._instance = None
 
@@ -226,6 +233,20 @@ class ThemeManager(QObject):
     def set_reduced_motion(self, reduced: bool) -> None:
         self._commit(reduced_motion=bool(reduced))
 
+    @property
+    def follows_system_contrast(self) -> bool:
+        return self._follow_contrast
+
+    def set_follow_system_contrast(self, enabled: bool) -> None:
+        """Use the operating system's colours while its high-contrast mode is on. On by default."""
+        enabled = bool(enabled)
+        if enabled == self._follow_contrast:
+            return
+        self._follow_contrast = enabled
+        self._hook_contrast(enabled)
+        if self._read_contrast() != self._contrast_state:
+            self._commit()
+
     # ---- internals ----------------------------------------------------------------------------------------------
     def _effective_mode(self, setting: ModeSetting) -> Mode:
         if setting != "system":
@@ -269,9 +290,22 @@ class ThemeManager(QObject):
         new_density = density if installing or change_density else self._density
         colors, metrics, style, options = resolve_all(new_doc, effective, overrides=resolved_overrides,
                                                      density=new_density)
+        contrast = self._read_contrast()
+        if contrast is not None:
+            # The theme above is still resolved: it is validated, and its metrics and fonts stay in effect.
+            if isinstance(contrast, system_contrast.SystemColors):
+                effective = system_contrast.mode_of(contrast)
+                colors = dict(system_contrast.color_roles(contrast))
+            else:
+                colors, _ = resolve(load_preset("high-contrast"), effective)
+            style = "standard"
+            options["components"] = {
+                kind: {key: value for key, value in fields.items() if type(value) is int}
+                for kind, fields in options.get("components", {}).items()
+            }
         snapshot = ThemeSnapshot(str(new_doc["id"]), effective, colors, metrics,
                                  revision=self._revision + 1, reduced_motion=new_reduced,
-                                 control_style=style, **options)
+                                 control_style=style, high_contrast=contrast is not None, **options)
         new_recipes = self._recipes if recipes is None else recipes
         self._building = True
         try:
@@ -286,12 +320,14 @@ class ThemeManager(QObject):
         if installing:
             self._host_first = not host_overrides
         self._accent = new_accent
+        self._contrast_state = contrast
         self._revision = snapshot.revision
         self._snapshot = snapshot
         # Publish only after validation, before Qt style events or listener callbacks.
         if installing:
             ThemeManager._instance = self
         self._hook_system(new_mode == "system")
+        self._hook_contrast(self._follow_contrast)
         self._apply_sheet(sheet)
         self.theme_changed.emit(snapshot)
         theme_bus().changed.emit(snapshot)
@@ -317,6 +353,30 @@ class ThemeManager(QObject):
         elif not want and self._system_hooked:
             hints.colorSchemeChanged.disconnect(self._on_system_scheme)
             self._system_hooked = False
+
+    def _read_contrast(self) -> object:
+        """None when high contrast is off or not followed; otherwise the system colours, or True without them."""
+        if not self._follow_contrast or not system_contrast.is_active(self._app):
+            return None
+        return system_contrast.read_colors(self._app) or True
+
+    def _hook_contrast(self, want: bool) -> None:
+        hints = self._app.styleHints()
+        accessibility = getattr(hints, "accessibility", None)
+        if accessibility is None or want == self._contrast_hooked:
+            return
+        # Changing between two contrast themes leaves the preference as it is but changes the colour scheme.
+        signals = (accessibility().contrastPreferenceChanged, hints.colorSchemeChanged)
+        for signal in signals:
+            if want:
+                signal.connect(self._on_system_contrast)
+            else:
+                signal.disconnect(self._on_system_contrast)
+        self._contrast_hooked = want
+
+    def _on_system_contrast(self, *_: object) -> None:
+        if ThemeManager.instance() is self and self._read_contrast() != self._contrast_state:
+            self._commit()
 
     def _on_system_scheme(self, *_: object) -> None:
         if self._mode == "system" and self._effective_mode("system") != self.snapshot.mode:

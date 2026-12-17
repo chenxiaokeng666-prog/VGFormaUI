@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "id": "high-contrast",
+  "name": "High contrast",
+  "extends": "minimal",
+  "modes": {
+    "light": {
+      "color": {
+        "canvas": "#FFFFFF",
+        "surface": "#FFFFFF",
+        "elevated": "#E8E8E8",
+        "border": "#000000",
+        "control_border": "#000000",
+        "text": "#000000",
+        "muted_text": "#1F1F1F",
+        "accent": "#0033A0",
+        "accent_text": "#FFFFFF",
+        "accent_hover": "#00287D",
+        "accent_pressed": "#001C5A",
+        "focus": "@accent",
+        "danger": "#8E0000",
+        "danger_text": "#FFFFFF",
+        "danger_hover": "#640000",
+        "warning": "#663C00",
+        "success": "#004F1A",
+        "info": "#0033A0",
+        "selection": "#C7DBFF",
+        "selection_text": "#000000",
+        "disabled_bg": "#E0E0E0",
+        "disabled_text": "#3D3D3D",
+        "overlay": "#000000B3"
+      }
+    },
+    "dark": {
+      "color": {
+        "canvas": "#000000",
+        "surface": "#000000",
+        "elevated": "#242424",
+        "border": "#FFFFFF",
+        "control_border": "#FFFFFF",
+        "text": "#FFFFFF",
+        "muted_text": "#E6E6E6",
+        "accent": "#6FE3FF",
+        "accent_text": "#000000",
+        "accent_hover": "#A3EDFF",
+        "accent_pressed": "#45C8E6",
+        "focus": "@accent",
+        "danger": "#FF9C94",
+        "danger_text": "#000000",
+        "danger_hover": "#FFBCB6",
+        "warning": "#FFD24A",
+        "success": "#62E69B",
+        "info": "#9EC1FF",
+        "selection": "#103A75",
+        "selection_text": "#FFFFFF",
+        "disabled_bg": "#1C1C1C",
+        "disabled_text": "#C2C2C2",
+        "overlay": "#000000CC"
+      }
+    }
+  }
+}

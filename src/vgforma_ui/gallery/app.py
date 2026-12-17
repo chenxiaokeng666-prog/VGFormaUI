@@ -553,7 +553,7 @@ class GalleryWindow(QMainWindow):
         nav.add_section(tr("Data"))
         nav.add_page("list", tr("Virtual list"), list_page(), icon="list")
 
-        self._sidebar_preset = ComboBox(tr("Theme preset"), [tr(p.title()) for p in PRESETS])
+        self._sidebar_preset = ComboBox(tr("Theme preset"), [tr(p.replace("-", " ").capitalize()) for p in PRESETS])
         self._sidebar_mode = ComboBox(tr("Colour mode"), [tr("System"), tr("Light"), tr("Dark")])
         for combo in (self._preset, self._sidebar_preset):
             combo.currentIndexChanged.connect(self._select_preset)
@@ -665,7 +665,7 @@ class GalleryWindow(QMainWindow):
             self._theme.set_density(("compact", "normal", "comfortable")[index])
 
     def _appearance(self) -> QWidget:
-        self._preset = ComboBox(tr("Design preset"), [tr(p.title()) for p in PRESETS])
+        self._preset = ComboBox(tr("Design preset"), [tr(p.replace("-", " ").capitalize()) for p in PRESETS])
         self._mode = ComboBox(tr("Appearance mode"), [tr("System"), tr("Light"), tr("Dark")])
         self._mica = Switch(tr("Mica"), checked=True)
         self._frame_status = Text("", variant="muted")

@@ -494,6 +494,14 @@ def _progress_rail(theme: ThemeSnapshot, fill: str) -> str:
         candidate = "#{:02x}{:02x}{:02x}".format(*channels)
         if contrast_ratio(fill, candidate) >= 3:
             return candidate
+    if contrast_ratio(fill, theme.color("border")) < 3:
+        # Themes with strong borders, such as high contrast: lighten the rail towards the surface instead.
+        surface = rgba(theme.color("surface"))[:3]
+        for amount in (.45, .35, .25, .15):
+            channels = [round(a + (b - a) * amount) for a, b in zip(surface, edge, strict=True)]
+            candidate = "#{:02x}{:02x}{:02x}".format(*channels)
+            if contrast_ratio(fill, candidate) >= 3:
+                return candidate
     return theme.color("border")
 
 
