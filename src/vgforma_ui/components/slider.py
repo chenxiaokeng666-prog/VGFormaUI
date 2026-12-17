@@ -54,6 +54,13 @@ class Slider(QSlider):
             size.setWidth(max(height, size.width()))
         return size
 
+    def initStyleOption(self, option: QStyleOptionSlider) -> None:
+        # The style decides where the groove sits from the tick setting, and pins it to one edge unless there are
+        # ticks on both sides. Qt hit-tests with this same option, so this centres painting and the mouse together.
+        # Ticks are painted by this class from tickPosition(), which is unaffected.
+        super().initStyleOption(option)
+        option.tickPosition = QSlider.TickPosition.TicksBothSides
+
     def _handle(self, opt: QStyleOptionSlider) -> QRect:
         return self.style().subControlRect(QStyle.ComplexControl.CC_Slider, opt,
                                            QStyle.SubControl.SC_SliderHandle, self)

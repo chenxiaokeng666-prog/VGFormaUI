@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix `Slider` drawing its track and handle against one edge: they are now centred, with or without ticks and in both
+  orientations, and the handle is grabbed where it is drawn.
 - A collapsed `NavigationView` keeps the `UserCard` as its avatar, with the account menu opening beside it. Any header
   or footer widget with a `set_compact(bool)` method can do the same. Focus moves to the sidebar toggle if the focused
   widget hides on collapse.
