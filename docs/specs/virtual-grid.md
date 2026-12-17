@@ -45,14 +45,17 @@ grid.action_triggered.connect(run_action)                # (key, item)
 
 - `GridItem` is a `ListItem` with `source` (any hashable value, handed to the decoder), `badges` and `file` (a path;
   items that have one can be dragged out as files). A plain `ListItem` shows as a tile with no preview.
-- `TileBadge(text, tone="neutral", corner="end")`: tones are Badge's; corner is `start` or `end`.
+- `TileBadge(text, tone="neutral", corner="end", color="")`: tones are Badge's; corner is `start` or `end`. `color` is
+  an opaque `#RRGGBB` for a meaning of the app's own: a solid pill with black or white text, whichever contrasts more.
+  High-contrast themes ignore it and use `tone`. The text must carry the meaning; colour alone does not.
 - `decoder(source, side, cancel) -> QImage | None` runs on a worker thread and returns an image no larger than needed
   for `side` pixels, or None if there is none. The default, `decode_image`, reads image files with EXIF rotation. An
   app with its own formats wraps it.
 - `tile_width` is the narrowest a tile may be; columns share the row. `aspect` is well height / width.
 - `tile_width()` / `set_tile_width()`, `reload_thumbnails()`.
 - From `VirtualList`, with the same meaning: `set_provider`, `list_model`, `current_item`, `selected_items`,
-  `is_loading`, `error`, `retry`, `loading_changed`, `load_failed`.
+  `is_loading`, `error`, `retry`, `loading_changed`, `load_failed`, `total`, `total_changed`, `set_empty_widget`,
+  `empty_widget`.
 
 ## Thumbnails
 
@@ -91,7 +94,8 @@ None. Thumbnails appear when they are ready.
 
 ## Tests
 
-`tests/widget/test_virtual_grid.py`. Performance is checked by `tools/grid_benchmark.py` on the Windows renderer, not
+`tests/widget/test_virtual_grid.py`, and `tests/widget/test_virtual_results.py` for the result count, the empty state
+and badge colours. Performance is checked by `tools/grid_benchmark.py` on the Windows renderer, not
 by the unit tests.
 
 ## Not in this version

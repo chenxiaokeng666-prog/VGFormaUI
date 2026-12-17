@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `VirtualList` and `VirtualGrid` report how many results there are with `total()` and `total_changed`, and show a
+  widget of yours, such as an `EmptyState`, when a query finishes with none (`set_empty_widget()`). `TileBadge` takes
+  an optional `color` for meanings the six tones do not cover.
 - Add `VirtualGrid`: a grid of image tiles for very large result sets, with badges, multi-select, hover actions and
   dragging files out. Pictures are decoded in the background, only near the screen, into a cache with a memory limit.
   Adds `GridItem`, `TileBadge` and the default decoder `decode_image`.

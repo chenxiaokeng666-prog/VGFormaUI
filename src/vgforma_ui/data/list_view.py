@@ -30,6 +30,7 @@ from PySide6.QtWidgets import QAbstractItemView, QListView, QStyle, QStyledItemD
 from vgforma_ui.components._base import mark_scrollbars, set_props, themed
 from vgforma_ui.components._styleable import styleable
 from vgforma_ui.components._styleable import tokens as control_tokens
+from vgforma_ui.data._empty import EmptySlot
 from vgforma_ui.data.provider import AsyncListProvider, CancelToken, ListItem, ListProvider, PageResult
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.tokens import ThemeSnapshot
@@ -69,6 +70,7 @@ class LazyListModel(QAbstractListModel):
 
     loading_changed = Signal(bool)
     load_failed = Signal(object)  # the exception an AsyncListProvider raised
+    total_changed = Signal(object)  # int, or None while unknown
 
     def __init__(
         self, provider: ListProvider | AsyncListProvider | None = None, *, page_size: int = 200, parent: Any = None,
@@ -80,6 +82,7 @@ class LazyListModel(QAbstractListModel):
         self._provider: ListProvider | AsyncListProvider | None = None
         self._rows: list[ListItem] = []
         self._done = True
+        self._total: int | None = None
         self._request: _Request | None = None
         self._waiting = False  # a fetch is wanted, but too many superseded requests are still running
         self._loading = False
@@ -104,11 +107,24 @@ class LazyListModel(QAbstractListModel):
         self._provider = provider
         self._rows = []
         self._done = provider is None
+        had_total, self._total = self._total is not None, None
         self.endResetModel()
+        if had_total:
+            self.total_changed.emit(None)
         self._sync_loading()
 
     def provider(self) -> ListProvider | AsyncListProvider | None:
         return self._provider
+
+    def total(self) -> int | None:
+        """How many rows the current provider has in all, loaded or not. None until that is known."""
+        return self._total
+
+    def _update_total(self, reported: int | None) -> None:
+        total = len(self._rows) if self._done else reported if reported is not None else self._total
+        if total != self._total:
+            self._total = total
+            self.total_changed.emit(total)
 
     def is_loading(self) -> bool:
         """True while rows are being fetched in the background."""
@@ -166,6 +182,7 @@ class LazyListModel(QAbstractListModel):
                 self.beginInsertRows(QModelIndex(), start, loaded - 1)
                 self._rows.extend(batch)
                 self.endInsertRows()
+            self._update_total(outcome.total)
             self._sync_loading()
         if not self._running:
             self._poll.stop()
@@ -215,6 +232,7 @@ class LazyListModel(QAbstractListModel):
             self.endInsertRows()
         if len(batch) < self._page or (total is not None and len(self._rows) >= total):
             self._done = True
+        self._update_total(total)
 
 
 class ListItemDelegate(QStyledItemDelegate):
@@ -278,6 +296,7 @@ class VirtualList(QListView):
     item_activated = Signal(object)  # ListItem (Enter / double-click)
     loading_changed = Signal(bool)
     load_failed = Signal(object)  # the exception an AsyncListProvider raised
+    total_changed = Signal(object)  # int, or None while unknown
 
     def __init__(
         self,
@@ -293,7 +312,9 @@ class VirtualList(QListView):
         self._model = LazyListModel(provider, page_size=page_size, parent=self)
         self._model.loading_changed.connect(self.loading_changed)
         self._model.load_failed.connect(self.load_failed)
+        self._model.total_changed.connect(self.total_changed)
         self.setModel(self._model)
+        self._empty = EmptySlot(self, self._model)
         self.setItemDelegate(ListItemDelegate(self))
         self.setUniformItemSizes(True)
         self.setMouseTracking(True)
@@ -308,6 +329,17 @@ class VirtualList(QListView):
 
     def set_provider(self, provider: ListProvider | AsyncListProvider | None) -> None:
         self._model.set_provider(provider)
+
+    def total(self) -> int | None:
+        """How many results there are in all, loaded or not. None until the provider has said."""
+        return self._model.total()
+
+    def empty_widget(self) -> QWidget | None:
+        return self._empty.widget()
+
+    def set_empty_widget(self, widget: QWidget | None) -> None:
+        """Show ``widget``, such as an ``EmptyState``, when loading has finished with no results."""
+        self._empty.set_widget(widget)
 
     def is_loading(self) -> bool:
         return self._model.is_loading()

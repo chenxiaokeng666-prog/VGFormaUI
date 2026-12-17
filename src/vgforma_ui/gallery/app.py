@@ -767,10 +767,13 @@ def async_list_page() -> QWidget:
         error = view.error()
         retry.setEnabled(error is not None)
         loaded = view.list_model().loaded_count()
+        total = view.total()
         if error is not None:
             state.setText(tr("Could not load: {}. {} rows kept.").format(error, loaded))
         elif view.is_loading():
             state.setText(tr("Loading… {} rows so far").format(loaded))
+        elif total is not None:
+            state.setText(tr("{:,} designs, {:,} loaded").format(total, loaded))
         else:
             state.setText(tr("{} rows loaded").format(loaded))
 
@@ -783,6 +786,11 @@ def async_list_page() -> QWidget:
 
     view.loading_changed.connect(lambda _loading: show_state())
     view.load_failed.connect(failed)
+    view.total_changed.connect(lambda _total: show_state())
+    empty = EmptyState(tr("No designs found"), message=tr("Try a shorter number."), icon="search",
+                       action=tr("Clear filter"))
+    empty.action_triggered.connect(search.clear)
+    view.set_empty_widget(empty)
     switch.toggled.connect(arm)
     retry.clicked.connect(lambda: (view.retry(), show_state()))
     search.query_changed.connect(lambda text: view.set_provider(_SlowDesigns(text, fail_once)))
@@ -810,7 +818,9 @@ class _GridDesigns:
         for i in range(offset, min(offset + limit, 100_000)):
             badges: tuple[TileBadge, ...] = ()
             if i % 7 == 0:
-                badges = (TileBadge("Strong 92%", tone="success"),)
+                badges = (TileBadge("Strong 92%", color="#E5B869"),)
+            elif i % 13 == 1:
+                badges = (TileBadge("Confirmed", color="#7C3AED"),)
             elif i % 5 == 0:
                 badges = (TileBadge("Likely 78%", tone="accent"),)
             if i % 11 == 3:

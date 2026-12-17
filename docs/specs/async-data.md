@@ -35,6 +35,12 @@ view.set_provider(DesignSource(new_text))     # a new query: the old one is canc
   True, on cancellation.
 - `VirtualList` and `LazyListModel`: `is_loading()`, `error()`, `retry()`, and the state signals
   `loading_changed(bool)` and `load_failed(object)`.
+- `total()` and `total_changed(object)`: how many rows there are in all, loaded or not. None until known: it comes from
+  the first page that carries a `total`, or from the number of rows loaded once the list has ended. A new provider
+  resets it to None. A failure leaves it as it was.
+- `VirtualList.set_empty_widget(widget)`: the widget covers the list only when `total()` is 0, nothing is loading and
+  there is no error, so it never flashes during a query or stands in for a failure. The view owns it; replacing it or
+  passing None deletes the old one, unless the new widget contains it.
 
 ## Behaviour
 

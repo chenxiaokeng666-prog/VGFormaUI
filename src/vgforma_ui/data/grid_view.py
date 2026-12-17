@@ -52,11 +52,13 @@ from vgforma_ui.components._base import check_choice, mark_scrollbars, set_props
 from vgforma_ui.components._styleable import styleable
 from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.icons import themed_icon
+from vgforma_ui.data._empty import EmptySlot
 from vgforma_ui.data._thumbnails import Decoder, Thumbnails, decode_image
 from vgforma_ui.data.list_view import LazyListModel
 from vgforma_ui.data.provider import AsyncListProvider, ListItem, ListProvider
-from vgforma_ui.theme.colors import to_qcolor
+from vgforma_ui.theme.colors import contrast_ratio, is_hex_color, to_qcolor
 from vgforma_ui.theme.controls import ControlTokens
+from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 _Index = QModelIndex | QPersistentModelIndex
@@ -68,17 +70,34 @@ _SIDE_STEP = 64
 
 @dataclass(frozen=True)
 class TileBadge:
-    """A short label painted in a top corner of a tile's picture."""
+    """A short label painted in a top corner of a tile's picture.
+
+    ``color`` is for meanings of your own that the tones do not cover: an opaque ``#RRGGBB`` fill, with black or white
+    text chosen for contrast. High-contrast themes ignore it and draw the badge in its ``tone``.
+    """
 
     text: str
     tone: str = "neutral"
     corner: str = "end"
+    color: str = ""
 
     def __post_init__(self) -> None:
         if not self.text.strip():
             raise ValueError("text must not be empty")
         check_choice("tone", self.tone, _TONES)
         check_choice("corner", self.corner, _CORNERS)
+        if self.color and not (is_hex_color(self.color) and len(self.color) == 7):
+            raise ValueError(f"color must be an opaque #RRGGBB colour; got {self.color!r}")
+
+
+def _badge_colors(badge: TileBadge, theme: ThemeSnapshot, owner: object = None) -> tuple[str, str, str]:
+    """(fill, text, border) for a badge."""
+    if badge.color and not (theme.high_contrast or theme.theme_id == "high-contrast"):
+        text = max(("#FFFFFF", "#000000"), key=lambda ink: contrast_ratio(ink, badge.color))
+        return badge.color, text, badge.color
+    tone = (control_tokens(owner, "badge") if owner is not None else theme.control("badge")).color(badge.tone)
+    surface = (control_tokens(owner, "virtual_grid") if owner is not None else theme.control("virtual_grid"))
+    return surface.color("background"), tone, tone
 
 
 @dataclass(frozen=True)
@@ -207,7 +226,7 @@ class _TileDelegate(QStyledItemDelegate):
     ) -> None:
         if not badges:
             return
-        tones = control_tokens(self._grid, "badge")
+        theme = current_theme()
         font = QFont(self._grid.font())
         font.setPixelSize(t.metric("caption_font_size"))
         font.setWeight(QFont.Weight.DemiBold)
@@ -226,11 +245,11 @@ class _TileDelegate(QStyledItemDelegate):
             on_left = (badge.corner == "start") != rtl
             left = well.left() + inset if on_left else well.right() + 1 - inset - width
             pill = QRectF(left, top, width, height)
-            tone = to_qcolor(tones.color(badge.tone))
-            painter.setPen(QPen(tone, t.metric("border_width")))
-            painter.setBrush(to_qcolor(t.color("background")))
+            fill, ink, edge = _badge_colors(badge, theme, self._grid)
+            painter.setPen(QPen(to_qcolor(edge), t.metric("border_width")))
+            painter.setBrush(to_qcolor(fill))
             painter.drawRoundedRect(pill, height / 2, height / 2)
-            painter.setPen(tone)
+            painter.setPen(to_qcolor(ink))
             painter.drawText(pill, Qt.AlignmentFlag.AlignCenter,
                              metrics.elidedText(badge.text, Qt.TextElideMode.ElideRight, int(width - pad)))
 
@@ -273,6 +292,7 @@ class VirtualGrid(QListView):
     action_triggered = Signal(str, object)       # hover action key, ListItem
     loading_changed = Signal(bool)
     load_failed = Signal(object)                 # the exception an AsyncListProvider raised
+    total_changed = Signal(object)               # int, or None while unknown
 
     def __init__(
         self,
@@ -309,10 +329,12 @@ class VirtualGrid(QListView):
         self._model = _GridModel(provider, page_size=page_size, parent=self)
         self._model.loading_changed.connect(self.loading_changed)
         self._model.load_failed.connect(self.load_failed)
+        self._model.total_changed.connect(self.total_changed)
         self._model.rowsInserted.connect(self._schedule)
         self._model.modelReset.connect(self._schedule)
         self.setModel(self._model)
         self.setItemDelegate(_TileDelegate(self))
+        self._empty = EmptySlot(self, self._model)
 
         self.setFlow(QListView.Flow.LeftToRight)
         self.setWrapping(True)
@@ -340,6 +362,17 @@ class VirtualGrid(QListView):
         self._pressed = None
         self._model.set_provider(provider)
         self.scrollToTop()
+
+    def total(self) -> int | None:
+        """How many results there are in all, loaded or not. None until the provider has said."""
+        return self._model.total()
+
+    def empty_widget(self) -> QWidget | None:
+        return self._empty.widget()
+
+    def set_empty_widget(self, widget: QWidget | None) -> None:
+        """Show ``widget``, such as an ``EmptyState``, when loading has finished with no results."""
+        self._empty.set_widget(widget)
 
     def is_loading(self) -> bool:
         return self._model.is_loading()
