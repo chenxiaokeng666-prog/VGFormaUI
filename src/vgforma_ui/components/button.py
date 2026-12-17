@@ -52,7 +52,7 @@ class ButtonAppearance:
 _ACTIVATE_KEYS = {Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Select}
 
 
-class Button(QPushButton):
+class Button(_style.StyledComponent, QPushButton):
     """A push button.
 
     Args:
@@ -65,6 +65,7 @@ class Button(QPushButton):
         icon: Optional icon shown before the label: a QIcon, or a named icon that takes the label's colour.
         style: Overrides for this button only, such as ``{"background": "#7C3AED", "radius": 20}``. A ``background``
             brings matching text, hover and pressed colours unless those are given too.
+        look: The name of a style registered with ``ThemeManager.register_look``. ``style`` wins over it.
 
     ``clicked`` is the normal QPushButton signal. While :meth:`set_loading` is on, the button keeps its size and
     label space, shows a spinner, reports itself busy to assistive technology and ignores mouse and keyboard
@@ -85,8 +86,9 @@ class Button(QPushButton):
         shape: str = "rounded",
         appearance: ButtonAppearance | None = None,
         style: Mapping[str, object] | None = None,
+        look: str | None = None,
     ) -> None:
-        self._overrides = _style.WidgetStyle(_button_style.SCHEMA, style)
+        self._overrides = _style.WidgetStyle(_button_style.SCHEMA, style, look)
         self._style_id = ""
         self._icon_name = icon if isinstance(icon, str) else None
         if self._icon_name is not None:
@@ -116,19 +118,9 @@ class Button(QPushButton):
         if isinstance(icon, QIcon):
             self.setIcon(icon)
         self._apply_theme(themed(self))
+        self._style_ready = True
 
     # ---- per-widget style ---------------------------------------------------------------------------------------
-    def style_overrides(self) -> dict[str, object]:
-        """A copy of this button's own style overrides."""
-        return self._overrides.raw()
-
-    def set_style_overrides(self, style: Mapping[str, object] | None) -> None:
-        """Replace this button's own style overrides. ``None`` returns it to the theme."""
-        self._overrides.replace(style)
-        self._apply_theme(current_theme())
-        repolish(self)
-        self.updateGeometry()
-
     def _sync_sheet(self, t: ThemeSnapshot, variant: str) -> None:
         sheet = self._appearance.stylesheet(t) if self._appearance else ""
         if self._overrides:
@@ -216,6 +208,7 @@ class Button(QPushButton):
     # ---- theme / paint ------------------------------------------------------------------------------------------
     def _apply_theme(self, t: ThemeSnapshot) -> None:
         active = self._variant if self._variant in button_variants(t) else "secondary"
+        self._overrides.refresh(self)
         self._sync_sheet(t, active)
         if set_props(self, variant=active):
             repolish(self)

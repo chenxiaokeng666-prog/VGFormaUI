@@ -13,15 +13,15 @@ from vgforma_ui.components import _style
 from vgforma_ui.components.progress import ProgressBar
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.controls import ControlTokens, _progress_rail
-from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import SIZES, ThemeSnapshot
 
 _STYLE = _style.StyleSchema(
     "ProgressRing", keys=("fill", "rail", "foreground", "diameter", "thickness", "font_size"), states=("disabled",),
+    derives={"fill": ("rail",)},
 )
 
 
-class ProgressRing(ProgressBar):
+class ProgressRing(_style.StyledComponent, ProgressBar):
     """Circular progress. Use range (0, 0) for busy work, which turns until it is given a value.
 
     ``show_text`` draws the percentage inside the ring when there is room for it, which in practice means ``lg``.
@@ -31,23 +31,16 @@ class ProgressRing(ProgressBar):
     _kind = "progress_ring"
 
     def __init__(self, parent: QWidget | None = None, *, label: str = "", size: str = "md",
-                 show_text: bool = False, style: Mapping[str, object] | None = None) -> None:
-        self._overrides = _style.WidgetStyle(_STYLE, style)
+                 show_text: bool = False, style: Mapping[str, object] | None = None,
+                 look: str | None = None) -> None:
+        self._overrides = _style.WidgetStyle(_STYLE, style, look)
         super().__init__(parent, label=label, show_text=show_text, size=size)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-
-    def style_overrides(self) -> dict[str, object]:
-        """A copy of this ring's own style overrides."""
-        return self._overrides.raw()
-
-    def set_style_overrides(self, style: Mapping[str, object] | None) -> None:
-        """Replace this ring's own style overrides. ``None`` returns it to the theme."""
-        self._overrides.replace(style)
-        self._apply_theme(current_theme())
-        self.updateGeometry()
+        self._style_ready = True
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
         super()._apply_theme(theme)
+        self._overrides.refresh(self)
         if not self._overrides:
             return
         colors, metrics = dict(self._tokens.colors), dict(self._tokens.metrics)

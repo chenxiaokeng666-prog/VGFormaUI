@@ -16,6 +16,7 @@ SCHEMA = _style.StyleSchema(
     "Button",
     keys=("background", "foreground", "border", "border_width", "radius", "padding", "font_size"),
     states=("hover", "pressed", "checked", "focus", "disabled"),
+    derives={"background": ("foreground", "border")},
 )
 
 # How far a state moves from the resting fill: (shade factor for opaque fills, added opacity for translucent ones).

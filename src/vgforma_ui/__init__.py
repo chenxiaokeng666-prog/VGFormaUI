@@ -5,6 +5,7 @@
 Pre-release (0.0.x): the API may change between versions.
 """
 from vgforma_ui.backdrop import set_window_mica
+from vgforma_ui.components._style import set_area_style
 from vgforma_ui.components.accent_picker import AccentPicker
 from vgforma_ui.components.badge import Badge
 from vgforma_ui.components.button import Button, ButtonAppearance
@@ -99,6 +100,7 @@ __all__ = [
     "__version__",
     "current_theme",
     "on_theme_changed",
+    "set_area_style",
     "set_window_mica",
     "themed_icon",
 ]

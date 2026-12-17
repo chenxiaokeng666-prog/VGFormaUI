@@ -103,6 +103,7 @@ class ThemeManager(QObject):
         self._host_first = True
         self._recipes: dict[str, Recipe] = {}
         self._icons: dict[str, str] = {}
+        self._looks: dict[str, dict[str, dict[str, object]]] = {}
         self._building = False
         self._sheet = ""
         self._accent: str | None = None
@@ -154,6 +155,7 @@ class ThemeManager(QObject):
         self._app.setStyleSheet(strip_block(self._app.styleSheet()))
         self._recipes.clear()
         self._icons.clear()
+        self._looks.clear()
         if self._system_hooked:
             self._app.styleHints().colorSchemeChanged.disconnect(self._on_system_scheme)
             self._system_hooked = False
@@ -225,6 +227,30 @@ class ThemeManager(QObject):
         recipes = self._recipes.copy()
         del recipes[name]
         self._commit(recipes=recipes)
+
+    def register_look(self, name: str, styles: Mapping[str, object], *, replace: bool = False) -> None:
+        """Name a set of per-component styles, to use as ``look=name`` or with ``set_area_style``.
+
+            theme.register_look("brand", {"Button": {"background": "#7C3AED"}, "Card": {"border": "#7C3AED"}})
+
+        ``replace=True`` changes an existing look, and widgets already using it update.
+        """
+        from vgforma_ui.components._style import validate_components  # components import this module
+
+        if self._building:
+            raise RuntimeError("recipe builders cannot register looks")
+        validate_name(name)
+        if name in self._looks and not replace:
+            raise ValueError("duplicate look name")
+        self._looks = {**self._looks, name: validate_components(styles)}
+        self._commit()
+
+    def unregister_look(self, name: str) -> None:
+        """Remove a look. Widgets using it go back to the theme."""
+        looks = self._looks.copy()
+        del looks[name]
+        self._looks = looks
+        self._commit()
 
     def set_density(self, density: str | None) -> None:
         """Use compact, normal or comfortable. None restores the theme setting."""

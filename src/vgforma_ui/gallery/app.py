@@ -7,6 +7,7 @@ The core library never imports this module.
 from __future__ import annotations
 
 import sys
+from collections.abc import Callable
 
 from PySide6.QtCore import QCoreApplication, QSignalBlocker, Qt, QTimer
 from PySide6.QtGui import QAction
@@ -55,6 +56,7 @@ from vgforma_ui import (
     Toaster,
     Tooltip,
     VirtualList,
+    set_area_style,
     set_window_mica,
     themed_icon,
 )
@@ -253,7 +255,44 @@ _STYLED = {
 }
 
 
+_LOOK = "gallery-brand"
+_LOOK_STYLES = {
+    "Button": {"background": "#0F766E", "radius": 999},
+    "Card": {"background": "#F0FDFA", "border": "#0F766E", "radius": 16,
+             "modes": {"dark": {"background": "#042F2E", "border": "#2DD4BF"}}},
+    "ProgressRing": {"fill": "#0F766E", "modes": {"dark": {"fill": "#2DD4BF"}}},
+}
+
+
+def _looks_demo() -> tuple[QWidget, Callable[[bool], None]]:
+    manager = ThemeManager.instance()
+    if manager is not None and _LOOK not in manager._looks:
+        manager.register_look(_LOOK, _LOOK_STYLES)
+    ring = ProgressRing(label=tr("Ring with the same look"))
+    ring.setValue(60)
+    named = [Button(tr("Same look"), icon="check"), Button(tr("Same look, red"), icon="delete"), ring]
+    named[1].set_style_overrides({"background": "#B91C1C"})
+    look_card = Card(Text(tr("One look, defined once"), variant="heading"),
+                     Text(tr('Each of these says look="gallery-brand". The red button changes one thing on top.'),
+                          variant="muted"),
+                     Row(*named, Spacer(), gap=3, align="center"))
+    area = Card(Text(tr("One area"), variant="heading"),
+                Text(tr("None of these buttons has a style. The card around them styles every button inside it."),
+                     variant="muted"),
+                Row(Button(tr("New"), icon="add"), Button(tr("Share"), icon="share"),
+                    Button(tr("Download"), icon="download"), Spacer(), gap=3))
+
+    def apply(styled: bool) -> None:
+        for widget in (look_card, *named):
+            widget.set_look(_LOOK if styled and manager is not None else None)
+        named[1].set_style_overrides({"background": "#B91C1C"} if styled else None)
+        set_area_style(area, {"Button": {"background": "#1E3A8A", "radius": 999}} if styled else None)
+
+    return Column(look_card, area, gap=4), apply
+
+
 def styling_page() -> QWidget:
+    looks, apply_looks = _looks_demo()
     inner = Card(Text(tr("Inner card"), variant="heading"),
                  Text(tr("Has its own style. Nothing from the outer card reaches it."), variant="muted"))
     outer = Card(Text(tr("Outer card"), variant="heading"),
@@ -275,6 +314,7 @@ def styling_page() -> QWidget:
     code = Text("", variant="code", selectable=True)
 
     def apply(styled: bool) -> None:
+        apply_looks(styled)
         for key, widget in targets.items():
             widget.set_style_overrides(_STYLED[key] if styled else None)
         code.setText(
@@ -299,7 +339,7 @@ def styling_page() -> QWidget:
         Text(tr("A theme restyles every widget of a kind. style= restyles one widget. High contrast keeps its own "
                 "colours and applies only the sizes."), variant="muted"),
         Row(switch, Spacer()), row, dark_card, Row(*buttons.values(), Spacer(), gap=3, align="center"),
-        Card(code), Spacer(), gap=4,
+        looks, Card(code), Spacer(), gap=4,
     )
 
 

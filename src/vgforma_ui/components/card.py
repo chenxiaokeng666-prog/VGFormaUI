@@ -8,7 +8,7 @@ from PySide6.QtGui import QPainter, QPaintEvent
 from PySide6.QtWidgets import QFrame, QVBoxLayout, QWidget
 
 from vgforma_ui.components import _style
-from vgforma_ui.components._base import check_choice, repolish, set_props, themed
+from vgforma_ui.components._base import check_choice, set_props, themed
 from vgforma_ui.components.text import Text
 from vgforma_ui.theme.colors import rgba
 from vgforma_ui.theme.manager import current_theme
@@ -16,11 +16,11 @@ from vgforma_ui.theme.tokens import ThemeSnapshot
 
 _STYLE = _style.StyleSchema(
     "Card", keys=("background", "foreground", "border", "border_width", "radius", "padding", "gap"),
-    states=("hover", "disabled"), resting=("foreground",),
+    states=("hover", "disabled"), resting=("foreground",), derives={"background": ("foreground",)},
 )
 
 
-class Card(QFrame):
+class Card(_style.StyledComponent, QFrame):
     """A surface with optional header and footer.
 
         Card(Text("Body"), header="Storage", footer=Row(Spacer(), Button("Save")))
@@ -39,8 +39,9 @@ class Card(QFrame):
         elevation: str = "flat",
         parent: QWidget | None = None,
         style: Mapping[str, object] | None = None,
+        look: str | None = None,
     ) -> None:
-        self._overrides = _style.WidgetStyle(_STYLE, style)
+        self._overrides = _style.WidgetStyle(_STYLE, style, look)
         self._style_id = ""
         self._owned_sheet = ""
         self._colors_text = False
@@ -61,17 +62,7 @@ class Card(QFrame):
             self.add(widget)
         if footer is not None:
             self.set_footer(footer)
-
-    def style_overrides(self) -> dict[str, object]:
-        """A copy of this card's own style overrides."""
-        return self._overrides.raw()
-
-    def set_style_overrides(self, style: Mapping[str, object] | None) -> None:
-        """Replace this card's own style overrides. ``None`` returns it to the theme."""
-        self._overrides.replace(style)
-        self._apply_theme(current_theme())
-        repolish(self)
-        self.update()
+        self._style_ready = True
 
     def add(self, widget: QWidget, stretch: int = 0) -> None:
         """Append a widget to the body."""
@@ -97,6 +88,7 @@ class Card(QFrame):
         self.layout().addWidget(footer)
 
     def _apply_theme(self, t: ThemeSnapshot) -> None:
+        self._overrides.refresh(self)
         style = t.control("card")
         own = self._overrides.values(t)
         p = int(own.get("padding", t.space(self._padding)))

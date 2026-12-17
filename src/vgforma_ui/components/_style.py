@@ -11,12 +11,14 @@ from difflib import get_close_matches
 from itertools import count
 from types import MappingProxyType
 
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import QEvent, QRectF, Qt
 from PySide6.QtGui import QBrush, QLinearGradient, QPainter, QPen
+from PySide6.QtWidgets import QWidget
 
+from vgforma_ui.components._base import repolish
 from vgforma_ui.theme.colors import contrast_ratio, is_hex_color, rgba, to_qcolor
 from vgforma_ui.theme.controls import ink_on
-from vgforma_ui.theme.manager import current_theme
+from vgforma_ui.theme.manager import ThemeManager, current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 _TINT = re.compile(r"([a-z_]+)/(\d{1,3})")
@@ -29,6 +31,9 @@ _SIZES = {
 _EMPTY: Mapping[str, object] = MappingProxyType({})
 
 _ids = count(1)
+
+# Every component that takes style=, by name, so looks and area styles can be validated against it.
+SCHEMAS: dict[str, StyleSchema] = {}
 
 
 def unique_id() -> str:
@@ -45,8 +50,13 @@ class StyleSchema:
     """The keys and states one component accepts."""
 
     def __init__(self, component: str, keys: Collection[str], states: Collection[str],
-                 resting: Collection[str] = ()) -> None:
-        """``resting`` names colour keys that have one value for all states, so state blocks reject them."""
+                 resting: Collection[str] = (), derives: Mapping[str, Collection[str]] | None = None) -> None:
+        """``resting`` names colour keys that have one value for all states, so state blocks reject them.
+
+        ``derives`` names, for a colour key, the other keys that are worked out from it when they are not given.
+        """
+        self.derives = dict(derives or {})
+        SCHEMAS[component] = self
         self.component = component
         self.keys = frozenset(keys)
         self.states = frozenset(states)
@@ -109,17 +119,155 @@ class StyleSchema:
         return f"{self.component} does not support {where}.{hint} Available: {', '.join(sorted(known))}"
 
 
-class WidgetStyle:
-    """One widget's overrides, resolved once per theme snapshot and cached."""
+def validate_components(styles: Mapping[str, object]) -> dict[str, dict[str, object]]:
+    """A private copy of a ``{"Button": {...}, "Card": {...}}`` mapping, as looks and area styles are written."""
+    _mapping(styles, "styles")
+    out = {}
+    for component, style in styles.items():
+        schema = SCHEMAS.get(component)
+        if schema is None:
+            close = get_close_matches(str(component), sorted(SCHEMAS), n=1)
+            hint = f" Did you mean {close[0]!r}?" if close else ""
+            raise ValueError(f"{component!r} is not a component that takes a style.{hint} "
+                             f"Available: {', '.join(sorted(SCHEMAS))}")
+        out[component] = schema.validate(style)
+    return out
 
-    def __init__(self, schema: StyleSchema, style: Mapping[str, object] | None) -> None:
+
+def _looks() -> Mapping[str, Mapping[str, dict]]:
+    manager = ThemeManager.instance()
+    return manager._looks if manager is not None else {}
+
+
+def _unknown_look(name: object) -> ValueError:
+    names = sorted(_looks())
+    close = get_close_matches(str(name), names, n=1)
+    hint = f" Did you mean {close[0]!r}?" if close else ""
+    available = ", ".join(names) if names else "none. Add one with ThemeManager.register_look()"
+    return ValueError(f"No look named {name!r}.{hint} Available: {available}")
+
+
+def set_area_style(widget: QWidget, style: str | Mapping[str, object] | None) -> None:
+    """Style every supporting component inside ``widget``.
+
+    ``style`` is the name of a registered look, a mapping such as ``{"Button": {"radius": 999}}``, or None to clear.
+    A component's own ``look=`` and ``style=`` win over the area, and an inner area wins over an outer one. ``widget``
+    itself is not styled, and windows opened from inside it are not either.
+    """
+    if style is None:
+        area = None
+    elif isinstance(style, str):
+        if style not in _looks():
+            raise _unknown_look(style)
+        area = style
+    else:
+        area = validate_components(style)
+    widget._vgf_area = area  # type: ignore[attr-defined]
+    for child in widget.findChildren(QWidget):
+        sync = getattr(child, "_sync_style", None)
+        if sync is not None:
+            sync()
+
+
+def _inherited_layers(widget: QWidget, component: str, look: str | None) -> list[dict]:
+    """Style layers from the areas around ``widget`` and from its look, weakest first."""
+    looks = _looks()
+    layers = []
+    current = widget
+    while not current.isWindow():
+        current = current.parentWidget()
+        if current is None:
+            break
+        area = getattr(current, "_vgf_area", None)
+        if isinstance(area, str):  # looked up each time, so a re-registered look reaches the area
+            area = looks.get(area)
+        if area and area.get(component):
+            layers.append(area[component])
+    layers.reverse()
+    if look is not None and looks.get(look, {}).get(component):
+        layers.append(looks[look][component])
+    return layers
+
+
+class StyledComponent:
+    """Mixin for components that take ``style=`` and ``look=``. The widget keeps its WidgetStyle in ``_overrides``."""
+
+    _overrides: WidgetStyle
+    _style_ready = False
+
+    def style_overrides(self) -> dict[str, object]:
+        """A copy of this widget's own style overrides."""
+        return self._overrides.raw()
+
+    def set_style_overrides(self, style: Mapping[str, object] | None) -> None:
+        """Replace this widget's own style overrides. ``None`` removes them."""
+        self._overrides.replace(style)
+        self._restyle()
+
+    def look(self) -> str | None:
+        """The name of this widget's look, if it has one."""
+        return self._overrides.look
+
+    def set_look(self, name: str | None) -> None:
+        """Use a look registered with ``ThemeManager.register_look``. ``None`` removes it."""
+        self._overrides.set_look(name)
+        self._overrides.refresh(self)
+        self._restyle()
+
+    def _restyle(self) -> None:
+        self._apply_theme(current_theme())
+        repolish(self)
+        self.updateGeometry()
+        self.update()
+
+    def _sync_style(self) -> None:
+        """Pick up area styles after this widget was shown or moved, or an area around it changed."""
+        if self._style_ready and self._overrides.refresh(self):
+            self._restyle()
+
+    def showEvent(self, event) -> None:
+        self._sync_style()
+        super().showEvent(event)
+
+    def changeEvent(self, event) -> None:
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.ParentChange:
+            self._sync_style()
+
+
+class WidgetStyle:
+    """One widget's style layers, resolved once per theme snapshot and cached."""
+
+    def __init__(self, schema: StyleSchema, style: Mapping[str, object] | None, look: str | None = None) -> None:
         self._schema = schema
         self._raw = schema.validate(style)
+        self._inherited: list[dict] = []
+        self.look: str | None = None
+        self.set_look(look)
         self._theme: ThemeSnapshot | None = None
         self._resolved: dict[str | None, Mapping[str, object]] = {}
 
     def __bool__(self) -> bool:
-        return bool(self._raw)
+        return bool(self._raw or self._inherited)
+
+    def set_look(self, name: str | None) -> None:
+        if name is not None:
+            look = _looks().get(name)
+            if look is None:
+                raise _unknown_look(name)
+            if self._schema.component not in look:
+                raise ValueError(f"Look {name!r} has no style for {self._schema.component}. "
+                                 f"It styles: {', '.join(sorted(look))}")
+        self.look = name
+
+    def refresh(self, widget: QWidget) -> bool:
+        """Read the look and the areas around ``widget`` again. True if they changed."""
+        layers = _inherited_layers(widget, self._schema.component, self.look)
+        if layers == self._inherited:
+            return False
+        self._inherited = layers
+        self._theme = None
+        return True
 
     def replace(self, style: Mapping[str, object] | None) -> None:
         raw = self._schema.validate(style)  # raises before anything changes
@@ -139,9 +287,25 @@ class WidgetStyle:
         return self._resolved.get(state, _EMPTY)
 
     def _resolve(self, theme: ThemeSnapshot, state: str | None) -> Mapping[str, object]:
-        sources = [self._raw]
+        out: dict[str, object] = {}
+        for layer in (*self._inherited, self._raw):
+            resting = self._resolve_layer(layer, theme, None)
+            # A stronger layer that sets a colour takes it over completely: a weaker layer's state colours for it,
+            # and whatever a weaker layer derived from it, were chosen for the colour being replaced.
+            for key in resting.keys() & _COLORS:
+                if state is not None:
+                    out.pop(key, None)
+                for derived in self._schema.derives.get(key, ()):
+                    if state is not None or derived not in resting:
+                        out.pop(derived, None)
+            out.update(resting if state is None else self._resolve_layer(layer, theme, state))
+        return MappingProxyType(out)
+
+    @staticmethod
+    def _resolve_layer(layer: Mapping, theme: ThemeSnapshot, state: str | None) -> dict[str, object]:
+        sources = [layer]
         if theme.is_dark:
-            sources.append(self._raw.get("modes", {}).get("dark", {}))  # type: ignore[union-attr]
+            sources.append(layer.get("modes", {}).get("dark", {}))
         out: dict[str, object] = {}
         for source in sources:
             block = source if state is None else source.get("states", {}).get(state, {})
@@ -149,7 +313,7 @@ class WidgetStyle:
                 if key in ("states", "modes") or (key in _COLORS and colors_locked(theme)):
                     continue
                 out[key] = _resolve_value(key, value, theme, key)
-        return MappingProxyType(out)
+        return out
 
 
 def _mapping(value: object, path: str) -> None:

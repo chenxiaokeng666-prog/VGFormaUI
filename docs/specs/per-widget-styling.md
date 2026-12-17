@@ -1,6 +1,6 @@
 # Per-widget styling
 
-Status: agreed with the owner · Spec written at commit: 8741862 · Roadmap: "Styling system", stages 1 and 2
+Status: agreed with the owner · Spec written at commit: 8741862 · Roadmap: "Styling system", stages 1 to 3
 
 ## Purpose
 A theme restyles every widget of a kind. This lets an app restyle one widget, without subclassing it or writing QSS.
@@ -88,6 +88,34 @@ was chosen for the theme's background, so it must not survive the override:
 - The loading spinner takes the text colour.
 - With `border_width` or `padding` set, the focus ring takes its extra width out of the padding.
 
+## Looks and area styles
+```python
+theme.register_look("brand", {
+    "Button": {"background": "#0F766E", "radius": 999},
+    "Card":   {"border": "#0F766E", "radius": 16},
+})
+Button("Save", look="brand")
+Button("Delete", look="brand", style={"background": "#B91C1C"})   # the look, with one thing changed
+button.set_look(None)
+
+set_area_style(toolbar, {"Button": {"radius": 999}})   # every Button inside toolbar
+set_area_style(sidebar, "brand")                        # or a registered look, for everything it styles
+set_area_style(sidebar, None)
+```
+
+A look or area style is a mapping from component name to the same value `style=` takes. It is validated whole when
+it is registered or set, so a typo changes nothing.
+
+Layers, weakest first: theme, outer area, inner area, `look=`, `style=`. They combine key by key. When a stronger
+layer sets a resting colour, the weaker layers' state colours for that key are dropped, and so are the colours they
+gave for anything derived from it: a look's navy hover does not survive `style={"background": "red"}`.
+
+- `register_look(name, styles, replace=True)` updates widgets already using the look. `unregister_look` returns them
+  to the theme. Looks belong to the installed ThemeManager.
+- `look=` must name a registered look that has an entry for that component.
+- An area styles its descendants, not the container itself, and stops at windows: a dialog opened from inside an area
+  is not styled by it. A widget picks up its areas when it is created, shown or reparented, and when an area changes.
+
 ## Rules
 - Overrides are deep-copied on the way in and on the way out.
 - A wrong key or value raises and leaves the previous overrides in place.
@@ -110,7 +138,8 @@ pushes to the Text inside it when its overrides or the theme change. An unstyled
 ## Later stages
 - Shadows, transitions and whole-widget opacity, as their own step: they raise clipping questions, and Qt allows one
   graphics effect per widget, which anything that already fades is using.
-- Gradients as override values, named looks, area styles, looks that change with width, and the other components.
+- Gradients as override values, looks defined in theme files, looks that change with width, and the other components.
 
 ## Tests
-`tests/widget/test_per_widget_styling.py` and `test_per_widget_styling_button.py`. Gallery page: Styling.
+`tests/widget/test_per_widget_styling.py`, `test_per_widget_styling_button.py` and `test_looks_and_areas.py`.
+Gallery page: Styling.
