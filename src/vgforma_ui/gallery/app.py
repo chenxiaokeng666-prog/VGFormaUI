@@ -117,7 +117,8 @@ def progress_page() -> QWidget:
     overlay = LoadingOverlay(
         Card(Row(Icon("folder", role="accent"), Text(tr("Import files"), variant="heading"), gap=2, align="center"),
              Text(tr("Add files to a collection and create previews for browsing."), variant="muted"),
-             collection, Checkbox(tr("Create thumbnail previews")), Row(start, Spacer(), align="center")),
+             collection, Checkbox(tr("Create thumbnail previews")), Checkbox(tr("Skip existing files")),
+             Row(start, Spacer(), align="center")),
         icon="download",
     )
     result = Text(tr("Ready"), variant="muted")
@@ -129,7 +130,10 @@ def progress_page() -> QWidget:
         nonlocal ticks
         ticks = 0
         result.setText("")
-        overlay.begin(tr("Preparing import"), detail=tr("Checking the selected collection."), cancellable=True)
+        overlay.begin(
+            tr("Importing files"), detail=tr("Checking the selected collection."), cancellable=True,
+            steps=(tr("Check collection"), tr("Create previews"), tr("Update index")),
+        )
         clock.start()
 
     def advance() -> None:
@@ -141,11 +145,15 @@ def progress_page() -> QWidget:
                 overlay.finish()
                 result.setText(tr("Import cancelled"))
             return
-        if ticks >= 8:
+        if ticks == 8:
+            overlay.set_step(2)
+        if 8 <= ticks < 56:
             completed = ticks - 8
             overlay.set_progress(completed, maximum=48)
             overlay.set_message(tr("Importing files"), detail=tr("{} of {} previews created").format(completed, 48))
-        if ticks >= 56:
+        if ticks == 56:
+            overlay.set_step(3, detail=tr("Making the imported files available for search."))
+        if ticks >= 66:
             clock.stop()
             overlay.finish()
             result.setText(tr("Import completed"))

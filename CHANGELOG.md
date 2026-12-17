@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Align stacked progress rails, improve rail contrast and use a higher-contrast loading icon tile.
+- Add a configurable loading overlay show delay, optional named steps and coalesced announcements.
+
 - Refine progress visuals with rounded rails, sizes, trailing values and optional motion.
 - Give LoadingOverlay a lighter scrim, an optional task icon and a stable action row during cancellation.
 

@@ -144,8 +144,10 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
     out.append(_rule('QWidget[vgf="loading-overlay"]',
                      background_color=f"rgba({scrim.red()}, {scrim.green()}, {scrim.blue()}, {scrim.alpha()})"))
     out.append(_rule('QScrollArea[vgf="loading-scroll"]', background="transparent"))
-    out.append(_rule('QFrame[vgf="loading-icon"]', background_color=c["selection"],
+    out.append(_rule('QFrame[vgf="loading-icon"]', background_color=c["accent"],
                      border_radius=f"{t.radius('md')}px"))
+    out.append(_rule('QLabel[vgf="text"][variant][vgf_loading_step="current"]',
+                     color=c["text"], font_weight=600))
     out.append(_rule('QFrame[vgf="card"][vgf_loading_panel="true"]',
                      border=f"{bw}px solid {c['control_border']}"))
 

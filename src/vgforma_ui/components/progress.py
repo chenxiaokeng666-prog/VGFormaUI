@@ -8,10 +8,21 @@ from PySide6.QtGui import QHideEvent, QPainter, QPaintEvent
 from PySide6.QtWidgets import QProgressBar, QStyle, QWidget
 
 from vgforma_ui.components._base import check_choice, set_props, themed
-from vgforma_ui.theme.colors import to_qcolor
+from vgforma_ui.theme.colors import contrast_ratio, rgba, to_qcolor
 from vgforma_ui.theme.tokens import SIZES, ThemeSnapshot
 
 _RAIL_SPACE = {"sm": 1, "md": 2, "lg": 3}
+
+
+def _rail_color(theme: ThemeSnapshot) -> str:
+    base = rgba(theme.color("border"))[:3]
+    edge = rgba(theme.color("control_border"))[:3]
+    for amount in (.55, .35, .15):
+        channels = [round(a + (b - a) * amount) for a, b in zip(base, edge, strict=True)]
+        candidate = "#{:02x}{:02x}{:02x}".format(*channels)
+        if contrast_ratio(theme.color("accent"), candidate) >= 3:
+            return candidate
+    return theme.color("border")
 
 
 class ProgressBar(QProgressBar):
@@ -19,9 +30,11 @@ class ProgressBar(QProgressBar):
 
     def __init__(
         self, parent: QWidget | None = None, *, label: str = "", show_text: bool = False, size: str = "sm",
+        value_sample: str = "",
     ) -> None:
         super().__init__(parent)
         self._size = check_choice("size", size, SIZES)
+        self._value_sample = value_sample
         set_props(self, vgf="progress", vgf_size=self._size)
         self.setAccessibleName(label or self.tr("Progress"))
         self.setTextVisible(show_text)
@@ -39,6 +52,7 @@ class ProgressBar(QProgressBar):
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
         self._theme = theme
+        self._rail = to_qcolor(_rail_color(theme))
         if theme.motion("slow") == 0:
             self._motion.stop()
         else:
@@ -96,17 +110,21 @@ class ProgressBar(QProgressBar):
         vertical = self.orientation() == Qt.Orientation.Vertical
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         reverse = self.invertedAppearance()
-        text = self.text() if self.isTextVisible() else ""
-        if self.isTextVisible() and self.minimum() == self.maximum() == 0:
-            text = self.tr("Working…")
+        with_label = self.isTextVisible()
+        busy_label = self.tr("Working…")
+        text = self.text() if with_label else ""
+        if with_label and self.minimum() == self.maximum() == 0:
+            text = busy_label
         theme = self._theme
         length = self.height() if vertical else self.width()
         breadth = self.width() if vertical else self.height()
         thickness = min(breadth, max(1, theme.space(_RAIL_SPACE[self._size])))
-        gap = theme.space(2) if text else 0
+        gap = theme.space(2) if with_label else 0
         metrics = self.fontMetrics()
-        label_width = min(max(metrics.horizontalAdvance(text), metrics.horizontalAdvance("100%")), length // 2)
-        label_width = label_width if text else 0
+        label_width = 0
+        if with_label:
+            samples = (busy_label, self.locale().toString(100) + self.locale().percent(), self._value_sample)
+            label_width = min(max(metrics.horizontalAdvance(sample) for sample in samples), length // 2)
         track_width = max(0, length - label_width - gap)
         label_first = rtl and not vertical
         track = QRectF(label_width + gap if label_first else 0, (breadth - thickness) / 2, track_width, thickness)
@@ -123,7 +141,7 @@ class ProgressBar(QProgressBar):
                 offset = 1 - offset - fraction
             enabled = self.isEnabled()
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(to_qcolor(theme.color("border" if enabled else "disabled_bg")))
+            painter.setBrush(self._rail if enabled else to_qcolor(theme.color("disabled_bg")))
             radius = min(theme.radius("pill"), thickness / 2, track_width / 2)
             painter.drawRoundedRect(track, radius, radius)
             if fraction > 0 and track_width > 0:

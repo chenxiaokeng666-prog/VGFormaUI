@@ -6,6 +6,8 @@ from shiboken6 import isValid
 
 from vgforma_ui import LoadingOverlay, ProgressBar, ThemeManager
 from vgforma_ui.gallery.app import GalleryWindow
+from vgforma_ui.theme.colors import contrast_ratio
+from vgforma_ui.theme.schema import PRESETS
 
 
 def test_native_progress_values(qapp, qtbot):
@@ -34,16 +36,16 @@ def test_progress_rail_and_value_stay_separate_in_both_directions(qapp, qtbot):
     bar.setValue(50)
     bar.show()
     accent = theme.snapshot.color("accent").lower()
-    rail = theme.snapshot.color("border").lower()
+    rail = bar._rail.name()
     image = bar.grab().toImage()
     assert image.pixelColor(60, 20).name() == accent
-    assert image.pixelColor(135, 20).name() == rail
+    assert image.pixelColor(110, 20).name() == rail
     assert image.pixelColor(220, 20).name() != accent
 
     bar.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
     image = bar.grab().toImage()
     assert image.pixelColor(180, 20).name() == accent
-    assert image.pixelColor(100, 20).name() == rail
+    assert image.pixelColor(130, 20).name() == rail
     assert image.pixelColor(20, 20).name() != accent
 
 
@@ -91,7 +93,7 @@ def pane(qapp, qtbot):
     qtbot.addWidget(window)
     layout = QVBoxLayout(window)
     field = QLineEdit("keep my input")
-    overlay = LoadingOverlay(field)
+    overlay = LoadingOverlay(field, show_delay_ms=0)
     outside = QPushButton("Outside the busy panel")
     layout.addWidget(overlay, 1)
     layout.addWidget(outside)
@@ -159,7 +161,7 @@ def test_overlay_preserves_external_focus_and_explicit_disable(pane, qtbot):
 
 def test_short_panel_scrolls_without_growing_and_destroys_safely(qapp, qtbot):
     ThemeManager.install(qapp)
-    overlay = LoadingOverlay(QLineEdit())
+    overlay = LoadingOverlay(QLineEdit(), show_delay_ms=0)
     overlay.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
     overlay.setFixedSize(200, 110)
     overlay.show()
@@ -173,6 +175,95 @@ def test_short_panel_scrolls_without_growing_and_destroys_safely(qapp, qtbot):
     qtbot.waitUntil(lambda: not isValid(overlay))
 
 
+@pytest.mark.parametrize("preset", PRESETS)
+@pytest.mark.parametrize("mode", ("light", "dark"))
+def test_rail_contrast_on_raised_surfaces(qapp, qtbot, preset, mode):
+    theme = ThemeManager.install(qapp, preset=preset, mode=mode)
+    bar = ProgressBar()
+    qtbot.addWidget(bar)
+    rail = bar._rail.name()
+    assert contrast_ratio(rail, theme.snapshot.color("elevated")) >= 1.5
+    assert contrast_ratio(rail, theme.snapshot.color("accent")) >= 3
+
+
+def test_stacked_bars_reserve_one_value_column(qapp, qtbot):
+    theme = ThemeManager.install(qapp, preset="mist", mode="dark")
+    theme.set_reduced_motion(True)
+    ends = []
+    for value in (64, None):
+        bar = ProgressBar(show_text=True)
+        qtbot.addWidget(bar)
+        bar.resize(320, 32)
+        if value is None:
+            bar.setRange(0, 0)
+        else:
+            bar.setValue(value)
+        bar.show()
+        image = bar.grab().toImage()
+        ends.append(max(x for x in range(320) if image.pixelColor(x, 16).name() == bar._rail.name()))
+    assert ends[0] == ends[1]
+
+
+def test_delayed_overlay_blocks_input_without_flashing_and_preserves_focus(qapp, qtbot):
+    ThemeManager.install(qapp)
+    field = QLineEdit()
+    overlay = LoadingOverlay(field, show_delay_ms=60)
+    qtbot.addWidget(overlay)
+    overlay.show()
+    overlay.activateWindow()
+    qtbot.waitUntil(overlay.isActiveWindow)
+    field.setFocus()
+    qtbot.waitUntil(field.hasFocus)
+
+    overlay.begin("Quick")
+    assert overlay.is_busy() and not field.isEnabled()
+    assert overlay.hasFocus() and not overlay._cover.isVisible()
+    overlay.finish()
+    qtbot.wait(90)
+    assert not overlay._cover.isVisible()
+    assert field.hasFocus()
+
+    overlay.begin("Slow", cancellable=True)
+    qtbot.waitUntil(overlay._cover.isVisible)
+    assert overlay._cancel.hasFocus()
+    overlay.finish()
+    assert field.hasFocus()
+
+
+def test_steps_and_announcements_are_coalesced(qapp, qtbot, monkeypatch):
+    ThemeManager.install(qapp)
+    overlay = LoadingOverlay(QLineEdit(), show_delay_ms=0)
+    qtbot.addWidget(overlay)
+    overlay.show()
+    spoken = []
+    monkeypatch.setattr(overlay, "_announce_now", spoken.append)
+    overlay._announce_timer.setInterval(30)
+    overlay.begin("Import", steps=("Prepare", "Copy", "Index"), cancellable=True)
+    assert spoken == ["Import. Step 1 of 3. Prepare"]
+    assert overlay._step_rows[0][2].accessibleName().endswith("Current")
+    overlay.set_progress(50)
+    overlay.set_step(2, detail="Copying")
+    assert overlay._bar.minimum() == overlay._bar.maximum() == 0
+    overlay.set_step(3)
+    assert overlay._step_rows[0][2].accessibleName().endswith("Completed")
+    assert overlay._step_rows[2][2].accessibleName().endswith("Current")
+    qtbot.waitUntil(lambda: len(spoken) == 2)
+    assert spoken[-1] == "Step 3 of 3. Index"
+
+    overlay.set_message("Wrapping up")
+    overlay.request_cancel()
+    assert spoken[-1] == "Cancelling…"
+    qtbot.wait(60)
+    assert len(spoken) == 3
+    overlay.finish()
+    overlay.begin("Next")
+    assert overlay._step_list.isHidden()
+    overlay.set_message("Almost there")
+    overlay.finish()
+    qtbot.wait(60)
+    assert spoken[-1] == "Next"
+
+
 def test_progress_gallery_demo(qapp, qtbot):
     theme = ThemeManager.install(qapp, preset="mist", mode="dark")
     window = GalleryWindow(theme)
@@ -183,6 +274,6 @@ def test_progress_gallery_demo(qapp, qtbot):
     start = next(button for button in overlay.findChildren(QPushButton) if button.text() == "Start import")
     qtbot.mouseClick(start, Qt.MouseButton.LeftButton)
     qtbot.waitUntil(overlay.is_busy)
-    assert overlay._bar.isVisible()
+    qtbot.waitUntil(overlay._bar.isVisible)
     qtbot.mouseClick(overlay._cancel, Qt.MouseButton.LeftButton)
     qtbot.waitUntil(lambda: not overlay.is_busy())

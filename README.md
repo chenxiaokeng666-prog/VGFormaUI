@@ -21,14 +21,18 @@ A component library for Python desktop applications, built on PySide6 (Qt 6).
 ## Progress and busy panels
 
 Use `ProgressBar(label="Export progress", show_text=True)` with Qt's `setRange` and `setValue`.
-Choose `size="sm"`, `"md"` or `"lg"` to set rail thickness. Values appear beside the rail.
+Choose `size="sm"`, `"md"` or `"lg"` to set rail thickness. Values appear beside the rail in a stable
+column. When stacking bars that use custom formats, pass the same `value_sample` to each bar with
+the widest expected formatted value.
 Set the range to `(0, 0)` for indeterminate progress. Reduced motion keeps the busy indicator still
 and applies determinate values immediately.
 
 Add `LoadingOverlay(content_widget, icon="download")` to a layout in place of the content widget.
-The icon is optional. On the GUI thread,
-call `begin("Exporting files", cancellable=True)` and report counts with `set_progress(done, maximum=total)`.
-Use `set_message(title, detail=step)` when the task changes steps. Connect `cancel_requested` to request
+The icon is optional. The overlay blocks panel input immediately and appears after 180 ms by default.
+Pass `show_delay_ms=0` to show it immediately. On the GUI thread, call
+`begin("Exporting files", cancellable=True, steps=("Prepare", "Write"))` and report counts with
+`set_progress(done, maximum=total)`. Use `set_step(2, detail="Writing files")` for named steps, or
+`set_message(title, detail=detail)` for tasks with free-form status. Connect `cancel_requested` to request
 cancellation and call `finish()` after the job completes, fails or acknowledges that request.
 Use the **Progress** gallery page to try the interaction.
 
