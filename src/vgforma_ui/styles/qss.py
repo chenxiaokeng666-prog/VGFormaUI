@@ -139,6 +139,9 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
                          width=f"{side}px", height=f"{side}px"))
     out.append(_rule('QGroupBox[vgf="radio-group"]', color=c["text"]))
 
+    out.append(_rule('QWidget[vgf="loading-overlay"]', background_color=c["overlay"]))
+    out.append(_rule('QScrollArea[vgf="loading-scroll"]', background="transparent"))
+
     # Text
     out.append(_rule('QLabel[vgf="text"]', color=c["text"], background="transparent",
                      font_size=f"{t.font_size('base')}px"))

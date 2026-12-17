@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import QCoreApplication, QSignalBlocker, Qt
+from PySide6.QtCore import QCoreApplication, QSignalBlocker, Qt, QTimer
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QGridLayout, QMainWindow, QScrollArea, QWidget
 
@@ -25,8 +25,10 @@ from vgforma_ui import (
     FormField,
     Icon,
     IconButton,
+    LoadingOverlay,
     NavigationView,
     Page,
+    ProgressBar,
     RadioGroup,
     Row,
     Separator,
@@ -101,6 +103,67 @@ def buttons_page() -> QWidget:
     col.add(Card(Row(save, stop, Spacer(), gap=2), status, header=tr("Busy state")))
     col.add(Spacer())
     return col
+
+
+def progress_page() -> QWidget:
+    finished = ProgressBar(label=tr("Files imported"), show_text=True)
+    finished.setValue(64)
+    waiting = ProgressBar(label=tr("Waiting for results"))
+    waiting.setRange(0, 0)
+
+    start = Button(tr("Start import"))
+    collection = TextInput(placeholder=tr("Collection name"))
+    collection.setAccessibleName(tr("Collection name"))
+    overlay = LoadingOverlay(Card(Text(tr("Import files"), variant="heading"),
+                                  Text(tr("A simulated import shows preparation, progress, and cancellation."),
+                                       variant="muted"),
+                                  collection, Checkbox(tr("Create thumbnail previews")), start))
+    result = Text(tr("Ready"), variant="muted")
+    clock = QTimer(overlay)
+    clock.setInterval(70)
+    ticks = 0
+
+    def run() -> None:
+        nonlocal ticks
+        ticks = 0
+        result.setText(tr("Importing files…"))
+        overlay.begin(tr("Preparing import"), detail=tr("Checking the selected collection."), cancellable=True)
+        clock.start()
+
+    def advance() -> None:
+        nonlocal ticks
+        ticks += 1
+        if overlay.is_cancelling():
+            if ticks >= 6:
+                clock.stop()
+                overlay.finish()
+                result.setText(tr("Import cancelled"))
+            return
+        if ticks == 8:
+            overlay.set_message(tr("Importing files"), detail=tr("Adding previews to the collection."))
+        if ticks >= 8:
+            overlay.set_progress(ticks - 8, maximum=48)
+        if ticks >= 56:
+            clock.stop()
+            overlay.finish()
+            result.setText(tr("Import completed"))
+
+    def cancel() -> None:
+        nonlocal ticks
+        ticks = 0
+
+    clock.timeout.connect(advance)
+    start.clicked.connect(run)
+    overlay.cancel_requested.connect(cancel)
+    return Column(
+        Text(tr("Progress"), variant="title"),
+        Card(Text(tr("Files imported"), variant="heading"), finished,
+             Text(tr("Waiting for results"), variant="muted"), waiting),
+        overlay,
+        result,
+        Spacer(),
+        gap=4,
+    )
 
 
 def choices_page() -> QWidget:
@@ -274,7 +337,8 @@ class GalleryWindow(QMainWindow):
             ("Icons", "grid", icons_page()),
             ("Buttons", "button", buttons_page()), ("Inputs", "input", inputs_page()),
             ("Switches", "switch", switches_page(theme)), ("Sliders", "sliders", sliders_page()),
-            ("Choices", "list", choices_page()), ("Text", "text", text_page()),
+            ("Choices", "list", choices_page()), ("Progress", "sliders", progress_page()),
+            ("Text", "text", text_page()),
         ):
             nav.add_page(name.lower(), tr(name), _scroll(page), icon=icon)
         nav.add_section(tr("Data"))

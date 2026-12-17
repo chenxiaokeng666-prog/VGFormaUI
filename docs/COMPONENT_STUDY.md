@@ -37,8 +37,8 @@ The roadmap contains some historical backlog entries. Recheck the working tree b
 | ContentDialog / ConfirmDialog | Compose | QDialog with title, arbitrary content and explicit action roles. Confirmation adds a matching-text requirement. Escape cancels, focus returns and Enter cannot trigger an unconfirmed destructive action. |
 | InfoBar | Build | Inline severity icon, message, optional action and dismiss button. Test wrapping, action focus and a non-colour status cue. |
 | Toast | Build | Per-window bounded queue. Announce once, pause dismissal on focus or hover, keep essential actions available elsewhere and remove timers on close. |
-| ProgressBar + ProgressRing | Build | Share progress range, value and indeterminate semantics. Use QProgressBar as the native baseline. Show static busy text under reduced motion. Verify accessible values. |
-| LoadingOverlay | Compose | Cover only the target panel, block input to its content, retain accessible Cancel and restore focus. Cancel requests work to stop. Dismiss after acknowledgement or completion. |
+| ProgressBar + ProgressRing | Partial | ProgressBar uses native QProgressBar values and a static busy indicator under reduced motion. ProgressRing is pending. |
+| LoadingOverlay | Implemented | Wraps the target panel, disables its content, preserves focus and keeps progress on screen until the caller acknowledges cancellation or finishes. |
 | Checkbox, RadioGroup | Implemented | QCheckBox supports mixed state. Use QButtonGroup and QRadioButton for mutually exclusive choices with stable IDs. Test arrow navigation and programmatic changes. Keep Switch binary. |
 | SettingsCard / SettingsExpander | Extend | [SettingsExpander](../src/vgforma_ui/components/settings.py) already animates, reverses and restores focus. Add a shared SettingsRow with icon, title, description and trailing QWidget. Compose Card around it and reuse it for expandable headers. |
 | Tooltip | Implemented | Shared delayed help on hover and keyboard focus. Dismiss with Escape, hide on owner destruction and constrain placement to the active screen. Keep the accessible name independent. |

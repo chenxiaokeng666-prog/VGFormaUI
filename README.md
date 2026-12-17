@@ -12,10 +12,22 @@ A component library for Python desktop applications, built on PySide6 (Qt 6).
 | Theme | `ThemeManager`: presets **Minimal**, **Enterprise** and **Mist**, light / dark / system mode, validated JSON themes with `extends` and `@alias` colours, overrides, reduced motion, WCAG contrast checks |
 | Components | `Button` (6 built-in variants, 3 sizes, busy state), `TextInput`, `FormField`, `Text`, `Card`, `Separator` |
 | Controls | `Switch`, `Slider`, `ComboBox`, `Checkbox`, `RadioGroup`, `Tooltip`, `SettingsExpander`, `AccentPicker` |
+| Feedback | `ProgressBar`, `LoadingOverlay` |
 | Navigation | `NavigationView`, `Icon`, `IconButton`, `themed_icon` |
 | Layout | `Row`, `Column`, `Page`, `Spacer`, `Gap` |
 | Data | `VirtualList`, `LazyListModel`, `ListProvider`, `SequenceProvider` |
 | Tools | Component gallery: `python -m vgforma_ui.gallery` |
+
+## Progress and busy panels
+
+Use `ProgressBar(label="Export progress", show_text=True)` with Qt's `setRange` and `setValue`.
+Set the range to `(0, 0)` for indeterminate progress. Reduced motion makes the indicator static.
+
+Add `LoadingOverlay(content_widget)` to a layout in place of the content widget. On the GUI thread,
+call `begin("Exporting files", cancellable=True)` and report counts with `set_progress(done, maximum=total)`.
+Use `set_message(title, detail=step)` when the task changes steps. Connect `cancel_requested` to request
+cancellation and call `finish()` after the job completes, fails or acknowledges that request.
+Use the **Progress** gallery page to try the interaction.
 
 ## Customization (M1 preview)
 

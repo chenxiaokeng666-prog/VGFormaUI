@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add ProgressBar with native ranges and values, determinate and indeterminate modes,
+  and a static busy indicator under reduced motion.
+- Add LoadingOverlay with panel-local input blocking, progress and cancellation,
+  focus restoration and a simulated import on the Progress gallery page.
+
 - Add native tri-state Checkbox and exclusive RadioGroup with stable selection keys.
 - Add owner-scoped Tooltip with delayed hover and keyboard focus, Escape dismissal and
   screen-aware placement. See the Choices gallery page.

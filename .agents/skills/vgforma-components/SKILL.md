@@ -26,6 +26,8 @@ Read the [root instructions](../../../AGENTS.md) and follow the component comple
    test selection, cancellation, focus return and duplicate signal prevention.
 4. Parent animations to their owner. Keep logical state immediate. Reverse from current
    progress and settle on hide or reduced motion. Check `Switch` and `SettingsExpander`.
+   Keep busy states readable without animation. LoadingOverlay is panel-local. Disable only
+   wrapped content and keep the overlay visible after Cancel until the caller finishes the job.
 5. Exercise keyboard-only operation, accessible names and values, disabled states, long
    labels, RTL and focus visibility. Verify the selected state has a non-colour cue.
    Check both themes and narrow layouts. Use synthetic gallery examples with no system
