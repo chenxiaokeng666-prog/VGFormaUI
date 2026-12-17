@@ -1,13 +1,14 @@
 """A themed status bar and the icon-and-text items shown in it."""
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QRect, QSize, Qt
+from PySide6.QtCore import QEvent, QRect, QSize, Qt, QUrl
 from PySide6.QtGui import QFont, QFontMetrics, QHelpEvent, QIcon, QPainter, QPaintEvent
 from PySide6.QtWidgets import QLabel, QSizePolicy, QStatusBar, QToolTip, QWidget
 from shiboken6 import isValid
 
 from vgforma_ui.components._base import check_choice, set_props, themed
 from vgforma_ui.components.icons import themed_icon
+from vgforma_ui.components.link_button import LinkButton
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
@@ -177,6 +178,18 @@ class StatusBar(QStatusBar):
         else:
             self.addWidget(item)
         return item
+
+    def add_link(
+        self, text: str, *, side: str = "start", url: str | QUrl | None = None, icon: str | None = None,
+    ) -> LinkButton:
+        """Create a small ``LinkButton``, add it to one side and return it."""
+        check_choice("side", side, ("start", "end"))
+        link = LinkButton(text, url=url, icon=icon, size="sm")
+        if side == "end":
+            self.addPermanentWidget(link)
+        else:
+            self.addWidget(link)
+        return link
 
     def addPermanentWidget(self, widget: QWidget, stretch: int = 0) -> None:
         self._trailing.append(widget)

@@ -126,8 +126,9 @@ flexibility study's acceptance checks pass for all of them.
 - [x] Menu / ContextMenu on `QMenu`, sharing the popup surface painting (4.21). Manual Narrator and scaling checks remain.
 - [x] Themed ComboBox popup on the same surface (3.7). Manual checks are listed in ISSUES.
 - [x] SegmentedControl / Tabs (4.24). Manual Narrator and scaling checks remain.
-- [x] StatusBar (4.25). Its link waits for LinkButton; manual Narrator and scaling checks remain.
-- [ ] LinkButton (4.30), Badge and status dot (4.15).
+- [x] StatusBar (4.25). Manual Narrator and scaling checks remain.
+- [x] LinkButton (4.30). Manual Narrator and scaling checks remain.
+- [ ] Badge and status dot (4.15).
 - [ ] TitleBar with snap layouts and a native fallback (4.26).
 - [ ] Windows high-contrast detection and a high-contrast preset (7.3).
 - [ ] Proposed, owner to confirm: raise the responsive container (2.10) and FlowLayout (4.36) to P1 here,

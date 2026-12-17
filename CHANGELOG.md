@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `LinkButton`: a button painted as a text link, with optional `http`, `https` or `mailto` URL opening, and
+  `StatusBar.add_link()`.
 - Add `StatusBar`, a themed `QStatusBar`, and `StatusItem` for icon-and-text entries with tones, eliding text and
   a reserved width for changing counts.
 - Add `SegmentedControl`: a themed `QTabBar` for switching views, as a pill track or underlined tabs, with keyed

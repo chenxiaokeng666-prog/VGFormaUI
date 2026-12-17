@@ -11,6 +11,7 @@ from vgforma_ui.components.card import Card, FormField
 from vgforma_ui.components.choice import Checkbox, RadioGroup
 from vgforma_ui.components.combo_box import ComboBox
 from vgforma_ui.components.icons import ICONS, Icon, IconButton, themed_icon
+from vgforma_ui.components.link_button import LinkButton
 from vgforma_ui.components.loading_overlay import LoadingOverlay
 from vgforma_ui.components.menu import Menu
 from vgforma_ui.components.navigation import NavigationView
@@ -49,6 +50,7 @@ __all__ = [
     "Icon",
     "IconButton",
     "LazyListModel",
+    "LinkButton",
     "ListItem",
     "ListItemDelegate",
     "ListProvider",

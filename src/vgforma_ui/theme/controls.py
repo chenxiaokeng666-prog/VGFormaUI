@@ -135,6 +135,10 @@ CONTROL_COLORS = {
         "disabled_foreground": "disabled_text", "icon": "muted_text", "info": "info", "success": "success",
         "warning": "warning", "danger": "danger", "busy": "accent",
     },
+    "link_button": {
+        "foreground": "accent", "hover": "accent_hover", "pressed": "accent_pressed", "focus": "focus",
+        "disabled_foreground": "disabled_text",
+    },
     "menu": {
         "background": "surface", "border": "border", "shadow": "text", "foreground": "text", "icon": "text",
         "shortcut": "muted_text", "hover": "selection", "hover_foreground": "selection_text",
@@ -255,6 +259,14 @@ CONTROL_METRICS = {
         "font_size": ("font_size", "sm"), "icon_size": ("font_size", "base"),
         "padding": ("spacing", "2"), "gap": ("spacing", "2"),
     },
+    "link_button": {
+        "radius": ("radius", "sm"), "focus_width": ("border", "emphasis"),
+        "padding": ("spacing", "2"), "gap": ("spacing", "1"),
+        "height_sm": ("control_height", "sm"), "height_md": ("control_height", "md"),
+        "height_lg": ("control_height", "lg"),
+        "font_size_sm": ("font_size", "sm"), "font_size_md": ("font_size", "base"), "font_size_lg": ("font_size", "lg"),
+        "icon_size_sm": ("font_size", "base"), "icon_size_md": ("font_size", "lg"), "icon_size_lg": ("font_size", "xl"),
+    },
     "menu": {
         "radius": ("radius", "lg"), "border_width": ("border", "standard"), "padding": ("spacing", "1"),
         "shadow_size": ("spacing", "3"), "item_radius": ("radius", "sm"), "item_height": ("control_height", "md"),
@@ -307,7 +319,7 @@ ControlKind = Literal[
     "combo_box", "checkbox", "radio_group", "switch", "slider", "progress_bar", "loading_overlay",
     "tooltip", "navigation_view", "icon_button", "settings_expander", "accent_picker", "virtual_list",
     "text", "separator", "icon", "scrollbar", "input", "card", "popup", "menu",
-    "segmented_control", "status_bar",
+    "segmented_control", "status_bar", "link_button",
 ]
 
 

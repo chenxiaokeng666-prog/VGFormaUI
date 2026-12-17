@@ -25,6 +25,7 @@ from vgforma_ui import (
     FormField,
     Icon,
     IconButton,
+    LinkButton,
     LoadingOverlay,
     Menu,
     NavigationView,
@@ -375,6 +376,7 @@ def status_page() -> QWidget:
     idle.add_item(tr("12,480 images"), icon="image")
     idle.add_item(tr("AI ready"), tone="success")
     idle.add_item(tr("Synced 4 min ago"), icon="clock")
+    idle.add_link(tr("3 files skipped, view"), icon="warning")
     memory = ProgressBar(label=tr("Memory in use"))
     memory.setValue(58)
     memory.setFixedWidth(90)
@@ -412,6 +414,30 @@ def status_page() -> QWidget:
         Card(busy, header=tr("While work runs")),
         Card(*tones, header=tr("Tones")),
         Card(message, Row(show, Spacer()), header=tr("Temporary message")),
+        Spacer(), gap=4,
+    )
+
+
+def links_page() -> QWidget:
+    status = Text(tr("Nothing opened yet."), variant="muted")
+
+    def link(text: str, **options: str) -> LinkButton:
+        button = LinkButton(text, **options)
+        button.clicked.connect(lambda: status.setText(tr("Activated: {}").format(text)))
+        return button
+
+    disabled = link(tr("Unavailable"))
+    disabled.setEnabled(False)
+    sentence = Text(tr("Some previews could not be created."))
+    sentence.setWordWrap(False)
+    return Column(
+        Text(tr("Links"), variant="title"),
+        Card(Row(link(tr("View skipped files")), link(tr("Change folder"), icon="folder"), disabled, Spacer(),
+                 gap=2), status, header=tr("Underlined on hover")),
+        Card(Row(sentence, link(tr("See why"), underline="always"), Spacer(),
+                 align="center"), header=tr("Next to body text")),
+        Card(Row(*(link(tr("Size {}").format(size), size=size) for size in ("sm", "md", "lg")), Spacer(),
+                 gap=2, align="center"), header=tr("Sizes")),
         Spacer(), gap=4,
     )
 
@@ -457,7 +483,7 @@ class GalleryWindow(QMainWindow):
         for name, icon, page in (
             ("Appearance", "palette", self._appearance()), ("Customize", "edit", self._customize()),
             ("Icons", "grid", icons_page()),
-            ("Buttons", "button", buttons_page()), ("Inputs", "input", inputs_page()),
+            ("Buttons", "button", buttons_page()), ("Links", "link", links_page()), ("Inputs", "input", inputs_page()),
             ("Switches", "switch", switches_page(theme)), ("Sliders", "sliders", sliders_page()),
             ("Choices", "success", choices_page()), ("Progress", "clock", progress_page()),
             ("Text", "text", text_page()), ("Menus", "more", menus_page()),
