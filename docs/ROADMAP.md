@@ -143,7 +143,8 @@ today's screenshot, checked with the Windows renderer in light and dark.
 
 - [x] InfoBar and Toast (4.13, 4.14). Manual Narrator and scaling checks remain.
 - [x] ProgressRing and EmptyState (4.12, 4.16). Manual Narrator and scaling checks remain.
-- [ ] ContentDialog and ConfirmDialog with typed confirmation for risky actions (4.19, 4.20).
+- [x] ContentDialog and ConfirmDialog with typed confirmation for risky actions (4.19, 4.20). Manual checks are
+  listed in ISSUES.
 - [ ] SearchBox (4.1), TextArea (4.3), DropZone (4.9), PasswordInput (4.2), public ScrollArea (4.33).
 - [ ] Hero surface with a token-driven gradient (4.38).
 - [ ] Every library string goes through Qt translation (8.1); Narrator pass on each new component (8.5).

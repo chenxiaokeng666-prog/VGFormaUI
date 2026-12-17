@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `ContentDialog`: a themed modal dialog with a message, custom content and up to three buttons.
+- Add `ConfirmDialog` for actions that are hard to undo. `danger=True` opens with Cancel focused, and
+  `type_to_confirm` requires typing a word before the dialog can be accepted.
 - Add `ProgressRing`: circular progress with the same values and motion rules as `ProgressBar`.
 - Add `EmptyState`: an icon, a title, an explanation and up to two actions, for a view with nothing in it.
 - Add `InfoBar`, an inline message with a tone, an optional action and a close button.

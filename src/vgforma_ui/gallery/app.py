@@ -23,6 +23,8 @@ from vgforma_ui import (
     Checkbox,
     Column,
     ComboBox,
+    ConfirmDialog,
+    ContentDialog,
     EmptyState,
     FormField,
     Icon,
@@ -170,6 +172,63 @@ def buttons_page() -> QWidget:
     col.add(Card(Row(save, stop, Spacer(), gap=2), status, header=tr("Busy state")))
     col.add(Spacer())
     return col
+
+
+def dialogs_page() -> QWidget:
+    result = Text(tr("Nothing opened yet."), variant="muted")
+    outcomes = {"primary": "Confirmed.", "secondary": "Chose the second option.", "cancel": "Cancelled."}
+
+    def message() -> ContentDialog:
+        return ContentDialog(tr("Update installed"), page.window(), cancel_text="",
+                             message=tr("The new version starts the next time you open the app."))
+
+    def form() -> ContentDialog:
+        dialog = ContentDialog(tr("Rename collection"), page.window(), primary_text=tr("Rename"))
+        name = TextInput(tr("Summer catalogue"))
+        dialog.set_content(FormField(tr("Name"), name, help=tr("Rename is available once there is a name.")))
+        name.textChanged.connect(lambda text: dialog.set_primary_enabled(bool(text.strip())))
+        return dialog
+
+    def save() -> ContentDialog:
+        return ContentDialog(tr("Save your changes?"), page.window(), primary_text=tr("Save"),
+                             secondary_text=tr("Don't save"),
+                             message=tr("You edited the tags on 12 photos and have not saved them."))
+
+    def danger() -> ContentDialog:
+        return ConfirmDialog(tr("Remove this folder?"), page.window(), confirm_text=tr("Remove folder"), danger=True,
+                             message=tr("Its 4,210 photos will no longer appear in search. The files stay on your "
+                                        "disk."))
+
+    def typed() -> ContentDialog:
+        return ConfirmDialog(tr("Rebuild the whole index?"), page.window(), confirm_text=tr("Rebuild"), danger=True,
+                             type_to_confirm="REINDEX",
+                             message=tr("Every photo will be read again. On a large library this takes hours, and "
+                                        "search is incomplete until it finishes."))
+
+    def show(build) -> None:
+        dialog = build()
+
+        def closed(_code: int) -> None:
+            result.setText(tr(outcomes[dialog.choice()]))
+            dialog.deleteLater()
+
+        dialog.finished.connect(closed)
+        dialog.open()
+
+    page = Column(
+        Text(tr("Dialogs"), variant="title"),
+        Text(tr("For something that must be answered before going on. A dangerous confirmation opens with Cancel "
+                "focused, and the riskiest ones ask the user to type a word first."), variant="muted"),
+        gap=4,
+    )
+    for label, build in (("Message", message), ("Form", form), ("Save changes", save),
+                         ("Remove a folder", danger), ("Rebuild the index", typed)):
+        button = Button(tr(label), variant="outline")
+        button.clicked.connect(lambda _checked=False, build=build: show(build))
+        page.add(Row(button, Spacer()))
+    page.add(result)
+    page.add(Spacer())
+    return page
 
 
 def empty_states_page() -> QWidget:
@@ -645,6 +704,7 @@ class GalleryWindow(QMainWindow):
             ("Title bar", "monitor", title_bar_page()),
             ("Notifications", "bell", notifications_page()),
             ("Empty states", "image", empty_states_page()),
+            ("Dialogs", "files", dialogs_page()),
         ):
             nav.add_page(name.lower(), tr(name), _scroll(page), icon=icon)
         nav.add_section(tr("Examples"))

@@ -96,8 +96,8 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 4.16 | EmptyState | Feedback | P1 | Partial. `EmptyState` with icon, message and up to two actions, tests and a gallery page; spec in docs/specs/progress-ring-and-empty-state.md. Left: manual Narrator pass and 150% / 200% scaling |
 | 4.17 | Skeleton placeholders | Feedback | P2 | Open |
 | 4.18 | TeachingTip (pointer bubble for onboarding) | Feedback | P3 | Open |
-| 4.19 | ContentDialog | Dialogs | P1 | Open |
-| 4.20 | ConfirmDialog, including typed confirmation for risky actions | Dialogs | P1 | Open |
+| 4.19 | ContentDialog | Dialogs | P1 | Partial. `ContentDialog` on a frameless window-modal `QDialog`, with up to three buttons, custom content and a dimmed parent; tests and gallery; spec in docs/specs/dialogs.md. Left: manual Narrator pass, 150% / 200% scaling and a window on a second monitor |
+| 4.20 | ConfirmDialog, including typed confirmation for risky actions | Dialogs | P1 | Partial. `ConfirmDialog` with `danger` and `type_to_confirm`, tests and gallery; spec in docs/specs/dialogs.md. Left: manual Narrator pass and 150% / 200% scaling |
 | 4.21 | Menu / ContextMenu (icons, shortcuts, checkable items, submenus) | Dialogs | P1 | Partial. `Menu` built and tested, with a gallery page; spec in docs/specs/menu.md. Left: manual Narrator pass, 150% / 200% scaling, and submenu placement by hand on a real screen |
 | 4.22 | Flyout / Popover | Dialogs | P2 | Open |
 | 4.23 | Drawer / side sheet | Dialogs | P3 | Open |

@@ -158,6 +158,7 @@ CONTROL_COLORS = {
         "background": "elevated", "border": "control_border",
         "info": "info", "success": "success", "warning": "warning", "danger": "danger",
     },
+    "dialog": {"background": "elevated", "border": "control_border", "scrim": "overlay"},
     "title_bar": {
         "background": "surface", "border": "border", "foreground": "text", "inactive_foreground": "muted_text",
         "glyph": "text", "hover": "elevated", "pressed": "border", "close_hover": "danger",
@@ -325,6 +326,11 @@ CONTROL_METRICS = {
         "padding": ("spacing", "2"), "gap": ("spacing", "3"), "icon_size": ("font_size", "lg"),
         "width": From("font_size", "base", times=26), "margin": ("spacing", "4"), "stack_gap": ("spacing", "2"),
     },
+    "dialog": {
+        "radius": ("radius", "lg"), "border_width": ("border", "standard"),
+        "padding": ("spacing", "5"), "gap": ("spacing", "4"), "margin": ("spacing", "4"),
+        "width": From("font_size", "base", times=32),
+    },
     "title_bar": {
         "height": ("control_height", "lg"), "button_width": From("control_height", "md", plus=("spacing", "3")),
         "border_width": Fixed(1, "border"), "glyph_size": Fixed(10, "spacing"), "glyph_width": Fixed(1, "border"),
@@ -398,6 +404,7 @@ CONTROL_METRIC_BOUNDS = {
     ("info_bar", "tint_opacity"): (0, 100),
     ("info_bar", "border_opacity"): (0, 100),
     ("toast", "width"): (120, 4096),
+    ("dialog", "width"): (160, 4096),
 }
 ControlKind = Literal[
     "combo_box", "checkbox", "radio_group", "switch", "slider", "progress_bar",
@@ -405,7 +412,7 @@ ControlKind = Literal[
     "tooltip", "navigation_view", "icon_button", "settings_expander", "accent_picker", "virtual_list",
     "text", "separator", "icon", "scrollbar", "input", "card", "popup", "menu",
     "segmented_control", "status_bar", "link_button",
-    "badge", "title_bar", "settings_section", "info_bar", "toast",
+    "badge", "title_bar", "settings_section", "info_bar", "toast", "dialog",
 ]
 
 
@@ -589,6 +596,10 @@ def resolve_controls(theme: ThemeSnapshot) -> Mapping[str, ControlTokens]:
             if isinstance(raised := card.get("raised"), str):
                 colors["panel_background"] = raised
             metrics["panel_radius"] = int(card.get("radius", metrics["panel_radius"]))
+            scrim = to_qcolor(colors["scrim"])
+            scrim.setAlphaF(scrim.alphaF() * (.7 if theme.is_dark else .48))
+            colors["scrim"] = scrim.name() + f"{scrim.alpha():02x}"
+        if kind == "dialog":
             scrim = to_qcolor(colors["scrim"])
             scrim.setAlphaF(scrim.alphaF() * (.7 if theme.is_dark else .48))
             colors["scrim"] = scrim.name() + f"{scrim.alpha():02x}"
