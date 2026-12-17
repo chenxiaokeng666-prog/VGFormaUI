@@ -119,6 +119,7 @@ Card, Button and ProgressRing are described above. The rest take the same `style
 | StatusBar | `background`, `border`, `foreground` | `font_size`, `padding`, `gap` | disabled (foreground) |
 | Switch | `background`, `border`, `fill`, `foreground`, `thumb` | `border_width`, `padding`, `gap` | hover (background, fill); pressed (background, fill); focus (border); disabled (background, border, foreground) |
 | Text | `foreground` | `font_size` | - |
+| TextArea, PasswordInput | `background`, `foreground`, `border` | `radius`, `border_width`, `padding`, `font_size` | hover (border); focus (border); disabled (background, foreground, border) |
 | TextInput | `background`, `foreground`, `border` | `radius`, `border_width`, `padding`, `font_size` | hover (border); focus (border); disabled (background, foreground, border) |
 | TitleBar | `background`, `border`, `foreground` | `font_size`, `padding`, `gap` | hover (background); pressed (background) |
 | Toast | `background`, `border`, `fill` | `radius`, `border_width`, `padding`, `gap` | - |

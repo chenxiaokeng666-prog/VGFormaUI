@@ -159,7 +159,8 @@ docs/specs/per-widget-styling.md. Done before more components are added, so they
   listed in ISSUES.
 - [x] SearchBox (4.1). Manual Narrator, scaling and input-method checks remain.
 - [x] DropZone (4.9). Manual Explorer drag, Narrator and scaling checks remain.
-- [ ] TextArea (4.3), PasswordInput (4.2), public ScrollArea (4.33).
+- [x] TextArea (4.3), PasswordInput (4.2). Manual Narrator, scaling and input-method checks remain.
+- [ ] Public ScrollArea (4.33).
 - [ ] Hero surface with a token-driven gradient (4.38).
 - [ ] Every library string goes through Qt translation (8.1); Narrator pass on each new component (8.5).
 

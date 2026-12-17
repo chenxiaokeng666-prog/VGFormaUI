@@ -103,6 +103,8 @@ FACTORIES = {
     "StatusBar": lambda **k: ui.StatusBar(**k),
     "Switch": lambda **k: ui.Switch("Dark mode", **k),
     "Text": lambda **k: ui.Text("Hello", **k),
+    "PasswordInput": lambda **k: ui.PasswordInput(**k),
+    "TextArea": lambda **k: ui.TextArea(**k),
     "TextInput": lambda **k: ui.TextInput(**k),
     "TitleBar": lambda **k: ui.TitleBar(_host(QMainWindow), custom=False, **k),
     "Toast": lambda **k: ui.Toast("Saved", _host(), "", "info", "", 0, **k),

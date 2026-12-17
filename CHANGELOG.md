@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `TextArea`: multi-line text with the TextInput look and an optional character counter. The limit is soft, so
+  pasted text is never cut off.
+- Add `PasswordInput`: a hidden text field with a keyboard-reachable show/hide button. It hides the text again when
+  disabled or off screen.
 - Add `DropZone`: take files or folders by drag and drop, a file dialog or the clipboard, filtered by extension and
   count. It says why something was refused, and can take drops over another widget such as the whole window.
 - Add `SearchBox`: a search field with a debounced `query_changed`, `search_requested` for Enter and an optional

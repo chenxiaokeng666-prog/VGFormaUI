@@ -314,6 +314,22 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
     out.append(_rule(f"{sel}:disabled", background_color=ic["disabled_background"], color=ic["disabled_foreground"],
                      border_color=ic["disabled_border"]))
 
+    area = 'QPlainTextEdit[vgf="input"]'
+    pad_x, pad_y = max(pad - 4, 0), pad // 2  # the document has a 4px margin of its own
+    out.append(_rule(area, background_color=ic["background"], color=ic["foreground"],
+                     border=f"{field.metric('border_width')}px solid {ic['border']}",
+                     border_radius=f"{field.metric('radius')}px",
+                     padding=f"{pad_y}px {pad_x}px", font_size=f"{field.metric('font_size')}px",
+                     selection_background_color=ic["selection_background"], selection_color=ic["selection_foreground"]))
+    out.append(_rule(f"{area}:hover", border_color=ic["hover_border"]))
+    out.append(_rule(f"{area}:focus", border=f"{focus_width}px solid {ic['focus']}",
+                     padding=f"{max(pad_y - give, 0)}px {max(pad_x - give, 0)}px"))
+    out.append(_rule(f'{area}[invalid="true"]', border_color=ic["error"]))
+    out.append(_rule(f'{area}[invalid="true"]:focus', border=f"{focus_width}px solid {ic['error']}"))
+    out.append(_rule(f'{area}[readOnly="true"]', background_color=ic["read_only_background"]))
+    out.append(_rule(f"{area}:disabled", background_color=ic["disabled_background"], color=ic["disabled_foreground"],
+                     border_color=ic["disabled_border"]))
+
     # Search field. Its icon and buttons are placed inside it by the component, which also sets the text margins.
     search = t.control("search_box")
     sc = {key: to_qss(value) for key, value in search.colors.items()}

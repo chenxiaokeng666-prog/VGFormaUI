@@ -21,6 +21,7 @@ from vgforma_ui.components.link_button import LinkButton
 from vgforma_ui.components.loading_overlay import LoadingOverlay
 from vgforma_ui.components.menu import Menu
 from vgforma_ui.components.navigation import NavigationView
+from vgforma_ui.components.password_input import PasswordInput
 from vgforma_ui.components.progress import ProgressBar
 from vgforma_ui.components.progress_ring import ProgressRing
 from vgforma_ui.components.search_box import SearchBox
@@ -30,6 +31,7 @@ from vgforma_ui.components.slider import Slider
 from vgforma_ui.components.status_bar import StatusBar, StatusItem
 from vgforma_ui.components.switch import Switch
 from vgforma_ui.components.text import Separator, Text
+from vgforma_ui.components.text_area import TextArea
 from vgforma_ui.components.text_input import TextInput
 from vgforma_ui.components.title_bar import TitleBar
 from vgforma_ui.components.toast import Toast, Toaster
@@ -92,6 +94,8 @@ __all__ = [
     "StatusItem",
     "Switch",
     "Text",
+    "PasswordInput",
+    "TextArea",
     "TextInput",
     "ThemeError",
     "ThemeManager",

@@ -37,6 +37,7 @@ from vgforma_ui import (
     Menu,
     NavigationView,
     Page,
+    PasswordInput,
     ProgressBar,
     ProgressRing,
     RadioGroup,
@@ -52,6 +53,7 @@ from vgforma_ui import (
     StatusBar,
     Switch,
     Text,
+    TextArea,
     TextInput,
     ThemeManager,
     TitleBar,
@@ -657,6 +659,8 @@ def inputs_page() -> QWidget:
     disabled.setReadOnly(True)
     off = TextInput(tr("Disabled"))
     off.setEnabled(False)
+    locked = PasswordInput("not editable now")
+    locked.setEnabled(False)
     return Column(
         Text(tr("Inputs"), variant="title"),
         Card(FormField(tr("Collection name"), name, help=tr("Shown in search results.")), code_field,
@@ -664,6 +668,12 @@ def inputs_page() -> QWidget:
              header=tr("Form fields")),
         Row(*(TextInput(placeholder=tr("Size {}").format(s), size=s) for s in ("sm", "md", "lg")),
             gap=2, align="center"),
+        Card(FormField(tr("Notes"), TextArea(placeholder=tr("Anything the workshop should know"), rows=3,
+                                             max_length=120), help=tr("Type past 120 characters to see the limit.")),
+             header=tr("Text area")),
+        Card(FormField(tr("Secret key"), PasswordInput("correct horse battery"),
+                       help=tr("The eye shows it. Leaving the page hides it again.")),
+             FormField(tr("Locked key"), locked), header=tr("Password")),
         Spacer(),
         gap=4,
     )
