@@ -123,6 +123,22 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
     out.append(_rule('QFrame[vgf="card"][vgf_elevation="raised"]', background=surface("raised", "elevated")))
     out.append(_rule('QFrame[vgf="separator"]', background_color=c["border"], border="none"))
 
+    out.append(_rule('QLabel[vgf="tooltip"]', background_color=c["elevated"], color=c["text"],
+                     border=f"{bw}px solid {c['control_border']}", border_radius=f"{t.radius('md')}px",
+                     font_size=f"{t.font_size('sm')}px"))
+
+    for control in ("QCheckBox", "QRadioButton"):
+        choice = f'{control}[vgf="choice"]'
+        out.append(_rule(choice, color=c["text"], border=f"{ring}px solid transparent",
+                         border_radius=f"{t.radius('md')}px", padding=f"{t.space(1)}px",
+                         min_height=f"{t.control_height('sm')}px", spacing=f"{t.space(2)}px"))
+        out.append(_rule(choice + ":focus", border_color=c["focus"]))
+        out.append(_rule(choice + ":disabled", color=c["disabled_text"]))
+        side = t.control_height("sm") * 2 // 3
+        out.append(_rule(choice + "::indicator", background="transparent",
+                         width=f"{side}px", height=f"{side}px"))
+    out.append(_rule('QGroupBox[vgf="radio-group"]', color=c["text"]))
+
     # Text
     out.append(_rule('QLabel[vgf="text"]', color=c["text"], background="transparent",
                      font_size=f"{t.font_size('base')}px"))

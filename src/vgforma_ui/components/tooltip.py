@@ -1,0 +1,126 @@
+"""A delayed, non-interactive hint attached to a widget."""
+from __future__ import annotations
+
+from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
+from PySide6.QtWidgets import QApplication, QLabel, QWidget
+
+from vgforma_ui.components._base import set_props
+from vgforma_ui.theme.manager import current_theme, on_theme_changed
+from vgforma_ui.theme.tokens import ThemeSnapshot
+
+_KEYBOARD_FOCUS = (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason,
+                   Qt.FocusReason.ShortcutFocusReason)
+
+
+class Tooltip(QObject):
+    """Attach a plain-text hint. Use one per widget and label the control separately.
+
+    The delay is measured in milliseconds. The owner controls the tooltip lifetime.
+    """
+
+    def __init__(self, owner: QWidget, text: str, *, delay: int = 550) -> None:
+        if not 0 <= delay <= 2_147_483_647:
+            raise ValueError("Invalid tooltip delay")
+        if owner.findChild(Tooltip, options=Qt.FindChildOption.FindDirectChildrenOnly) is not None:
+            raise ValueError("Widget already has a Tooltip")
+        super().__init__(owner)
+        self._owner = owner
+        self._app = QApplication.instance()
+        self._bubble = QLabel(owner, Qt.WindowType.ToolTip | Qt.WindowType.WindowTransparentForInput)
+        self._bubble.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self._bubble.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._bubble.setTextFormat(Qt.TextFormat.PlainText)
+        self._bubble.setWordWrap(True)
+        set_props(self._bubble, vgf="tooltip")
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setInterval(delay)
+        self._timer.timeout.connect(self._show)
+        self._listening = False
+        self._via_focus = False
+        self.set_text(text)
+        owner.installEventFilter(self)
+        on_theme_changed(self, self._theme_changed)
+
+    def set_text(self, text: str) -> None:
+        self._owner.setToolTip(text)
+        self._bubble.setText(text)
+        if not text:
+            self.dismiss()
+        elif self.is_visible():
+            self._position(current_theme())
+
+    def is_visible(self) -> bool:
+        return self._bubble.isVisible()
+
+    def dismiss(self) -> None:
+        self._timer.stop()
+        self._bubble.hide()
+        if self._listening:
+            self._app.removeEventFilter(self)
+            self._listening = False
+
+    def _schedule(self, *, focus: bool) -> None:
+        if not self._listening and self._bubble.text() and self._owner.isVisible():
+            self._via_focus = focus
+            self._app.installEventFilter(self)
+            self._listening = True
+            self._timer.start()
+
+    def _show(self) -> None:
+        if self._owner.isVisible():
+            self._position(current_theme())
+            self._bubble.show()
+        else:
+            self.dismiss()
+
+    def _theme_changed(self, theme: ThemeSnapshot) -> None:
+        if self.is_visible():
+            self._position(theme)
+
+    def _position(self, theme: ThemeSnapshot) -> None:
+        owner = self._owner
+        origin = owner.mapToGlobal(QPoint(0, 0))
+        screen = self._app.screenAt(owner.mapToGlobal(owner.rect().center())) or owner.screen()
+        work = screen.availableGeometry()
+        bubble = self._bubble
+        bubble.ensurePolished()
+        margin = theme.space(3)
+        bubble.setContentsMargins(margin, theme.space(2), margin, theme.space(2))
+        width = min(bubble.sizeHint().width(), theme.font_size("base") * 28, work.width())
+        height = min(bubble.heightForWidth(width), work.height())
+        bubble.resize(width, height)
+        x = origin.x()
+        if owner.layoutDirection() == Qt.LayoutDirection.RightToLeft:
+            x += owner.width() - width
+        y = origin.y() + owner.height() + theme.space(1)
+        if y + height > work.bottom() + 1:
+            y = origin.y() - height - theme.space(1)
+        bubble.move(max(work.left(), min(x, work.right() + 1 - width)),
+                    max(work.top(), min(y, work.bottom() + 1 - height)))
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        kind = event.type()
+        if self._listening:
+            if kind in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress) and event.key() == Qt.Key.Key_Escape:
+                visible = self.is_visible()
+                if kind == QEvent.Type.ShortcutOverride and visible:
+                    event.accept()
+                    return True
+                if kind == QEvent.Type.KeyPress:
+                    self.dismiss()
+                    return visible
+            if kind in (QEvent.Type.MouseButtonPress, QEvent.Type.WindowDeactivate):
+                self.dismiss()
+        if watched is self._owner:
+            if kind == QEvent.Type.ToolTip:
+                return True
+            if kind == QEvent.Type.Enter:
+                self._schedule(focus=False)
+            elif kind == QEvent.Type.FocusIn and event.reason() in _KEYBOARD_FOCUS:
+                self._schedule(focus=True)
+            elif (kind == QEvent.Type.Hide
+                  or kind == QEvent.Type.Leave and not self._via_focus
+                  or kind == QEvent.Type.FocusOut and self._via_focus):
+                self.dismiss()
+        return False

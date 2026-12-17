@@ -39,9 +39,9 @@ The roadmap contains some historical backlog entries. Recheck the working tree b
 | Toast | Build | Per-window bounded queue. Announce once, pause dismissal on focus or hover, keep essential actions available elsewhere and remove timers on close. |
 | ProgressBar + ProgressRing | Build | Share progress range, value and indeterminate semantics. Use QProgressBar as the native baseline. Show static busy text under reduced motion. Verify accessible values. |
 | LoadingOverlay | Compose | Cover only the target panel, block input to its content, retain accessible Cancel and restore focus. Cancel requests work to stop. Dismiss after acknowledgement or completion. |
-| Checkbox, RadioGroup | Build | QCheckBox supports mixed state. Use QButtonGroup and QRadioButton for mutually exclusive choices with stable IDs. Test arrow navigation and programmatic changes. Keep Switch binary. |
+| Checkbox, RadioGroup | Implemented | QCheckBox supports mixed state. Use QButtonGroup and QRadioButton for mutually exclusive choices with stable IDs. Test arrow navigation and programmatic changes. Keep Switch binary. |
 | SettingsCard / SettingsExpander | Extend | [SettingsExpander](../src/vgforma_ui/components/settings.py) already animates, reverses and restores focus. Add a shared SettingsRow with icon, title, description and trailing QWidget. Compose Card around it and reuse it for expandable headers. |
-| Tooltip | Build | Shared delayed help on hover and keyboard focus. Dismiss with Escape, hide on owner destruction and constrain placement to the active screen. Keep the accessible name independent. |
+| Tooltip | Implemented | Shared delayed help on hover and keyboard focus. Dismiss with Escape, hide on owner destruction and constrain placement to the active screen. Keep the accessible name independent. |
 
 ## Tier 2 · Desktop interactions
 

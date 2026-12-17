@@ -8,6 +8,7 @@ from vgforma_ui.backdrop import set_window_mica
 from vgforma_ui.components.accent_picker import AccentPicker
 from vgforma_ui.components.button import Button, ButtonAppearance
 from vgforma_ui.components.card import Card, FormField
+from vgforma_ui.components.choice import Checkbox, RadioGroup
 from vgforma_ui.components.combo_box import ComboBox
 from vgforma_ui.components.icons import ICONS, Icon, IconButton, themed_icon
 from vgforma_ui.components.navigation import NavigationView
@@ -16,6 +17,7 @@ from vgforma_ui.components.slider import Slider
 from vgforma_ui.components.switch import Switch
 from vgforma_ui.components.text import Separator, Text
 from vgforma_ui.components.text_input import TextInput
+from vgforma_ui.components.tooltip import Tooltip
 from vgforma_ui.data.list_view import LazyListModel, ListItemDelegate, VirtualList
 from vgforma_ui.data.provider import ListItem, ListProvider, SequenceProvider
 from vgforma_ui.layouts.boxes import Column, Gap, Page, Row, Spacer
@@ -34,6 +36,7 @@ __all__ = [
     "Button",
     "ButtonAppearance",
     "Card",
+    "Checkbox",
     "Column",
     "ComboBox",
     "FormField",
@@ -46,6 +49,7 @@ __all__ = [
     "ListProvider",
     "NavigationView",
     "Page",
+    "RadioGroup",
     "Row",
     "Separator",
     "SequenceProvider",
@@ -60,6 +64,7 @@ __all__ = [
     "ThemeError",
     "ThemeManager",
     "ThemeSnapshot",
+    "Tooltip",
     "VirtualList",
     "__version__",
     "current_theme",

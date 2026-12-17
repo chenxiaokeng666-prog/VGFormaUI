@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add native tri-state Checkbox and exclusive RadioGroup with stable selection keys.
+- Add owner-scoped Tooltip with delayed hover and keyboard focus, Escape dismissal and
+  screen-aware placement. See the Choices gallery page.
+
 - Add optional schema 2, inherited component tokens and custom button variants, extra colours
   and gradients, density, typography and easing. Keep schema 1 and default QSS ordering.
 - Add scoped application recipes, icon sets, host_overrides, ButtonAppearance, tones,

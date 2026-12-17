@@ -11,7 +11,7 @@ A component library for Python desktop applications, built on PySide6 (Qt 6).
 |---|---|
 | Theme | `ThemeManager`: presets **Minimal**, **Enterprise** and **Mist**, light / dark / system mode, validated JSON themes with `extends` and `@alias` colours, overrides, reduced motion, WCAG contrast checks |
 | Components | `Button` (6 built-in variants, 3 sizes, busy state), `TextInput`, `FormField`, `Text`, `Card`, `Separator` |
-| Controls | `Switch`, `Slider`, `ComboBox`, `SettingsExpander`, `AccentPicker` |
+| Controls | `Switch`, `Slider`, `ComboBox`, `Checkbox`, `RadioGroup`, `Tooltip`, `SettingsExpander`, `AccentPicker` |
 | Navigation | `NavigationView`, `Icon`, `IconButton`, `themed_icon` |
 | Layout | `Row`, `Column`, `Page`, `Spacer`, `Gap` |
 | Data | `VirtualList`, `LazyListModel`, `ListProvider`, `SequenceProvider` |
@@ -92,6 +92,12 @@ accent roles. `theme.set_accent(None)` restores those roles without losing other
 Call `picker.set_accent(theme.accent)` to reflect external changes without emitting a new action.
 
 ## Interactive controls (unreleased)
+
+The **Choices** gallery page demonstrates checkbox states, exclusive choices and keyboard help.
+Use `Checkbox("Select all", tristate=True)` with Qt's `checkStateChanged` signal when mixed state
+matters. Create a `RadioGroup("View", [("grid", "Grid"), ("list", "List")])` and connect
+`selection_changed` to receive the selected key. Attach `Tooltip(widget, "Helpful detail")`
+for optional help on hover or keyboard focus. Give the widget its own accessible name.
 
 Use `Switch("Show previews", checked=True)` from `vgforma_ui` for binary settings. Connect
 `toggled(bool)` to apply the value immediately. Motion follows the theme's reduced-motion setting.

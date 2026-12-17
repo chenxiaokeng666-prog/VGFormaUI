@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import QCoreApplication, QSignalBlocker
+from PySide6.QtCore import QCoreApplication, QSignalBlocker, Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QGridLayout, QMainWindow, QScrollArea, QWidget
 
@@ -19,6 +19,7 @@ from vgforma_ui import (
     Button,
     ButtonAppearance,
     Card,
+    Checkbox,
     Column,
     ComboBox,
     FormField,
@@ -26,6 +27,7 @@ from vgforma_ui import (
     IconButton,
     NavigationView,
     Page,
+    RadioGroup,
     Row,
     Separator,
     SettingsCard,
@@ -37,6 +39,7 @@ from vgforma_ui import (
     Text,
     TextInput,
     ThemeManager,
+    Tooltip,
     VirtualList,
     set_window_mica,
     themed_icon,
@@ -98,6 +101,27 @@ def buttons_page() -> QWidget:
     col.add(Card(Row(save, stop, Spacer(), gap=2), status, header=tr("Busy state")))
     col.add(Spacer())
     return col
+
+
+def choices_page() -> QWidget:
+    binary = Checkbox(tr("Include subfolders"))
+    mixed = Checkbox(tr("Select all results"), tristate=True, state=Qt.CheckState.PartiallyChecked)
+    unavailable = Checkbox(tr("Include archived results"), state=Qt.CheckState.Checked)
+    unavailable.setEnabled(False)
+    options = RadioGroup(tr("Default view"), [
+        ("grid", tr("Grid")), ("list", tr("List")), ("details", tr("Details")),
+    ])
+    options.button("details").setEnabled(False)
+    Tooltip(binary, tr("Search inside folders nested under each selected folder."))
+    Tooltip(mixed, tr("The dash indicates that only some results are selected."))
+    return Column(
+        Text(tr("Choices"), variant="title"),
+        Text(tr("Hover or Tab to a checkbox for help. Use arrow keys to change the view."), variant="muted"),
+        Card(Column(binary, mixed, unavailable, gap=1)),
+        Card(options),
+        Spacer(),
+        gap=4,
+    )
 
 
 def sliders_page() -> QWidget:
@@ -250,7 +274,7 @@ class GalleryWindow(QMainWindow):
             ("Icons", "grid", icons_page()),
             ("Buttons", "button", buttons_page()), ("Inputs", "input", inputs_page()),
             ("Switches", "switch", switches_page(theme)), ("Sliders", "sliders", sliders_page()),
-            ("Text", "text", text_page()),
+            ("Choices", "list", choices_page()), ("Text", "text", text_page()),
         ):
             nav.add_page(name.lower(), tr(name), _scroll(page), icon=icon)
         nav.add_section(tr("Data"))
