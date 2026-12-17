@@ -23,6 +23,7 @@ from vgforma_ui import (
     Checkbox,
     Column,
     ComboBox,
+    EmptyState,
     FormField,
     Icon,
     IconButton,
@@ -33,6 +34,7 @@ from vgforma_ui import (
     NavigationView,
     Page,
     ProgressBar,
+    ProgressRing,
     RadioGroup,
     Row,
     SegmentedControl,
@@ -170,6 +172,42 @@ def buttons_page() -> QWidget:
     return col
 
 
+def empty_states_page() -> QWidget:
+    cases = (
+        EmptyState(tr("No photos match"), icon="search", message=tr("Try fewer words, or search every folder."),
+                   action=tr("Clear search"), secondary_action=tr("Search all folders")),
+        EmptyState(tr("Add your first folder"), icon="folder-add",
+                   message=tr("Photos stay where they are. The app only reads them to make them searchable."),
+                   action=tr("Add folder")),
+        EmptyState(tr("Nothing to review"), icon="success", message=tr("New duplicates will appear here.")),
+    )
+    page = Column(Text(tr("Empty states"), variant="title"),
+                  Text(tr("Shown where content would be, with the reason and a way forward."), variant="muted"), gap=4)
+    for case in cases:
+        card = Card(case)
+        page.add(card)
+    page.add(Spacer())
+    return page
+
+
+def _rings() -> QWidget:
+    row = Row(gap=6, align="center")
+    for size in ("sm", "md", "lg"):
+        ring = ProgressRing(label=tr("Loading photos"), size=size)
+        ring.setRange(0, 0)
+        row.add(ring)
+    done = ProgressRing(label=tr("Photos indexed"), size="lg", show_text=True)
+    done.setValue(64)
+    off = ProgressRing(label=tr("Paused"), size="lg", show_text=True)
+    off.setValue(30)
+    off.setEnabled(False)
+    row.add(done)
+    row.add(off)
+    row.add(Spacer())
+    return Card(Text(tr("Rings"), variant="heading"),
+                Text(tr("Busy in three sizes, then 64% done, then disabled."), variant="muted"), row)
+
+
 def progress_page() -> QWidget:
     finished = ProgressBar(label=tr("Files imported"), show_text=True)
     finished.setValue(64)
@@ -234,6 +272,7 @@ def progress_page() -> QWidget:
         Text(tr("Progress"), variant="title"),
         Card(Text(tr("Files imported"), variant="heading"), finished,
              Text(tr("Checking for new files"), variant="muted"), waiting),
+        _rings(),
         overlay,
         result,
         Spacer(),
@@ -605,6 +644,7 @@ class GalleryWindow(QMainWindow):
             ("Tabs", "list", tabs_page()), ("Status", "info", status_page()), ("Badges", "tag", badges_page()),
             ("Title bar", "monitor", title_bar_page()),
             ("Notifications", "bell", notifications_page()),
+            ("Empty states", "image", empty_states_page()),
         ):
             nav.add_page(name.lower(), tr(name), _scroll(page), icon=icon)
         nav.add_section(tr("Examples"))

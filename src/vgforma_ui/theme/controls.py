@@ -99,6 +99,11 @@ CONTROL_COLORS = {
         "rail": "border", "fill": "accent", "foreground": "text",
         "disabled_rail": "disabled_bg", "disabled_fill": "control_border", "disabled_foreground": "disabled_text",
     },
+    "progress_ring": {
+        "rail": "border", "fill": "accent", "foreground": "text",
+        "disabled_rail": "disabled_bg", "disabled_fill": "control_border", "disabled_foreground": "disabled_text",
+    },
+    "empty_state": {"icon": "accent", "circle": "accent"},
     "loading_overlay": {
         "scrim": "overlay", "panel_background": "elevated", "panel_border": "control_border",
         "title": "text", "detail": "muted_text", "status": "muted_text", "current_step": "text",
@@ -219,6 +224,19 @@ CONTROL_METRICS = {
         "thickness_sm": ("spacing", "1"), "thickness_md": ("spacing", "2"), "thickness_lg": ("spacing", "3"),
         "radius": ("radius", "pill"), "label_gap": ("spacing", "2"),
         "fill_duration": ("motion", "normal"), "busy_cycle_duration": From("motion", "slow", times=6),
+    },
+    "progress_ring": {
+        "diameter_sm": ("font_size", "lg"), "diameter_md": ("control_height", "md"),
+        "diameter_lg": From("control_height", "lg", times=8, divide=5),
+        "thickness_sm": Fixed(2, "border"), "thickness_md": Fixed(3, "border"), "thickness_lg": Fixed(5, "border"),
+        "font_size": ("font_size", "sm"),
+        "fill_duration": ("motion", "normal"), "busy_cycle_duration": From("motion", "slow", times=5),
+    },
+    "empty_state": {
+        "circle_size": From("control_height", "lg", times=8, divide=5), "circle_opacity": Fixed(10, "spacing"),
+        "icon_size": ("font_size", "2xl"), "icon_gap": ("spacing", "4"), "text_gap": ("spacing", "1"),
+        "action_gap": ("spacing", "4"), "padding": ("spacing", "6"),
+        "text_width": From("font_size", "base", times=30),
     },
     "loading_overlay": {
         "horizontal_padding": ("spacing", "3"), "vertical_padding": ("spacing", "2"),
@@ -357,6 +375,13 @@ CONTROL_METRICS = {
 CONTROL_METRIC_BOUNDS = {
     ("slider", "track_width"): (0, 16),
     ("progress_bar", "busy_cycle_duration"): (0, 12_000),
+    ("progress_ring", "busy_cycle_duration"): (0, 12_000),
+    ("progress_ring", "diameter_sm"): (8, 512),
+    ("progress_ring", "diameter_md"): (8, 512),
+    ("progress_ring", "diameter_lg"): (8, 512),
+    ("empty_state", "circle_opacity"): (0, 100),
+    ("empty_state", "circle_size"): (16, 512),
+    ("empty_state", "text_width"): (80, 4096),
     ("loading_overlay", "panel_width"): (80, 4096),
     ("tooltip", "maximum_width"): (32, 4096),
     ("navigation_view", "sidebar_width"): (48, 1024),
@@ -375,7 +400,8 @@ CONTROL_METRIC_BOUNDS = {
     ("toast", "width"): (120, 4096),
 }
 ControlKind = Literal[
-    "combo_box", "checkbox", "radio_group", "switch", "slider", "progress_bar", "loading_overlay",
+    "combo_box", "checkbox", "radio_group", "switch", "slider", "progress_bar",
+    "progress_ring", "empty_state", "loading_overlay",
     "tooltip", "navigation_view", "icon_button", "settings_expander", "accent_picker", "virtual_list",
     "text", "separator", "icon", "scrollbar", "input", "card", "popup", "menu",
     "segmented_control", "status_bar", "link_button",
@@ -556,7 +582,7 @@ def resolve_controls(theme: ThemeSnapshot) -> Mapping[str, ControlTokens]:
                     str(fields.get("background", colors["background"])),
                     str(fields.get("foreground", colors["foreground"])),
                 )
-        if kind == "progress_bar":
+        if kind in ("progress_bar", "progress_ring"):
             colors["rail"] = _progress_rail(theme, str(fields.get("fill", colors["fill"])))
         if kind == "loading_overlay":
             card = theme.components.get("card", {})
@@ -598,7 +624,7 @@ def resolve_controls(theme: ThemeSnapshot) -> Mapping[str, ControlTokens]:
         if theme.reduced_motion:
             if kind in ("switch", "settings_expander", "navigation_view", "segmented_control"):
                 metrics["motion"] = 0
-            if kind == "progress_bar":
+            if kind in ("progress_bar", "progress_ring"):
                 metrics["fill_duration"] = metrics["busy_cycle_duration"] = 0
         controls[kind] = ControlTokens(MappingProxyType(colors), MappingProxyType(metrics), MappingProxyType(fills))
     custom = tuple(key[7:] for key in theme.components if key.startswith("button."))

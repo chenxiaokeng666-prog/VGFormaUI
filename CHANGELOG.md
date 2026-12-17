@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `ProgressRing`: circular progress with the same values and motion rules as `ProgressBar`.
+- Add `EmptyState`: an icon, a title, an explanation and up to two actions, for a view with nothing in it.
 - Add `InfoBar`, an inline message with a tone, an optional action and a close button.
 - Add `Toaster` and `Toast`: queued notifications in a corner of a window. They dismiss themselves unless they have
   an action or report an error, and wait while the pointer or focus is on them.

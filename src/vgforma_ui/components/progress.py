@@ -15,6 +15,8 @@ from vgforma_ui.theme.tokens import SIZES, ThemeSnapshot
 class ProgressBar(QProgressBar):
     """A rounded track with an optional trailing value. Use range (0, 0) for busy work."""
 
+    _kind = "progress_bar"  # token namespace; ProgressRing reuses everything here but the painting
+
     def __init__(
         self, parent: QWidget | None = None, *, label: str = "", show_text: bool = False, size: str = "sm",
         value_sample: str = "",
@@ -43,7 +45,7 @@ class ProgressBar(QProgressBar):
         self._apply_theme(themed(self))
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        self._tokens = theme.control("progress_bar")
+        self._tokens = theme.control(self._kind)
         self._rail = to_qcolor(self._tokens.color("rail"))
         self._motion.setDuration(self._tokens.metric("busy_cycle_duration"))
         self._fill.setDuration(self._tokens.metric("fill_duration"))
