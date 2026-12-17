@@ -3,21 +3,34 @@
     view = VirtualList(provider=MyProvider())
     view.item_activated.connect(lambda item: open_design(item.id))
 
-M0 fetches pages synchronously on the GUI thread, which suits in-memory or fast local sources. Slow sources
-(network, large databases) need the async provider planned in milestone F-08.
+A ``ListProvider`` is fetched synchronously on the GUI thread, which suits in-memory or fast local sources. An
+``AsyncListProvider`` is fetched on a worker thread, for slow sources such as a network or a large database.
 """
 from __future__ import annotations
 
+import queue
+import threading
+from dataclasses import dataclass, field
 from typing import Any
 
-from PySide6.QtCore import QAbstractListModel, QModelIndex, QPersistentModelIndex, QRect, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import (
+    QAbstractListModel,
+    QModelIndex,
+    QPersistentModelIndex,
+    QRect,
+    QRectF,
+    QSize,
+    Qt,
+    QTimer,
+    Signal,
+)
 from PySide6.QtGui import QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import QAbstractItemView, QListView, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QWidget
 
 from vgforma_ui.components._base import mark_scrollbars, set_props, themed
 from vgforma_ui.components._styleable import styleable
 from vgforma_ui.components._styleable import tokens as control_tokens
-from vgforma_ui.data.provider import ListItem, ListProvider
+from vgforma_ui.data.provider import AsyncListProvider, CancelToken, ListItem, ListProvider, PageResult
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
@@ -27,30 +40,135 @@ SubtitleRole = Qt.ItemDataRole.UserRole + 3
 
 _Index = QModelIndex | QPersistentModelIndex
 
+# The current request, plus one superseded request whose provider has not noticed the cancellation yet.
+_MAX_RUNNING = 2
+_POLL_MS = 15
+
+
+@dataclass(eq=False)
+class _Request:
+    offset: int
+    limit: int
+    token: CancelToken = field(default_factory=CancelToken)
+
+
+def _run(provider: AsyncListProvider, request: _Request, results: queue.SimpleQueue) -> None:
+    # Worker thread. Touches no Qt object: the model drains `results` on the GUI thread.
+    try:
+        page = provider.fetch_page(request.offset, request.limit, request.token)
+        if not isinstance(page, PageResult):
+            raise TypeError(f"fetch_page must return a PageResult, got {type(page).__name__}")
+        outcome: PageResult | Exception = PageResult(list(page.items)[:request.limit], page.total)
+    except Exception as error:  # reported to the app through load_failed
+        outcome = error
+    results.put((request, outcome))
+
 
 class LazyListModel(QAbstractListModel):
     """Fetches ``page_size`` rows at a time through Qt's canFetchMore / fetchMore."""
 
-    def __init__(self, provider: ListProvider | None = None, *, page_size: int = 200, parent: Any = None) -> None:
+    loading_changed = Signal(bool)
+    load_failed = Signal(object)  # the exception an AsyncListProvider raised
+
+    def __init__(
+        self, provider: ListProvider | AsyncListProvider | None = None, *, page_size: int = 200, parent: Any = None,
+    ) -> None:
         super().__init__(parent)
         if page_size < 1:
             raise ValueError("page_size must be at least 1")
         self._page = page_size
-        self._provider: ListProvider | None = None
+        self._provider: ListProvider | AsyncListProvider | None = None
         self._rows: list[ListItem] = []
         self._done = True
+        self._request: _Request | None = None
+        self._waiting = False  # a fetch is wanted, but too many superseded requests are still running
+        self._loading = False
+        self._error: Exception | None = None
+        self._results: queue.SimpleQueue = queue.SimpleQueue()
+        self._running: set[_Request] = set()
+        self._poll = QTimer(self)
+        self._poll.setInterval(_POLL_MS)
+        self._poll.timeout.connect(self._drain)
+        running = self._running  # not self: this runs while the model is being destroyed
+        self.destroyed.connect(lambda: [request.token.cancel() for request in running])
         if provider is not None:
             self.set_provider(provider)
 
-    def set_provider(self, provider: ListProvider | None) -> None:
+    def set_provider(self, provider: ListProvider | AsyncListProvider | None) -> None:
+        if self._request is not None:
+            self._request.token.cancel()
+            self._request = None
+        self._waiting = False
+        self._error = None
         self.beginResetModel()
         self._provider = provider
         self._rows = []
         self._done = provider is None
         self.endResetModel()
+        self._sync_loading()
 
-    def provider(self) -> ListProvider | None:
+    def provider(self) -> ListProvider | AsyncListProvider | None:
         return self._provider
+
+    def is_loading(self) -> bool:
+        """True while rows are being fetched in the background."""
+        return self._loading
+
+    def error(self) -> Exception | None:
+        """What the last background fetch raised, until ``retry`` or a new provider."""
+        return self._error
+
+    def retry(self) -> None:
+        """Ask again for the page that failed. Does nothing if nothing failed."""
+        if self._error is not None:
+            self._error = None
+            self.fetchMore()
+
+    def _sync_loading(self) -> None:
+        loading = self._request is not None or self._waiting
+        if loading != self._loading:
+            self._loading = loading
+            self.loading_changed.emit(loading)
+
+    def _start_request(self, provider: AsyncListProvider) -> None:
+        if self._request is not None:
+            return
+        self._waiting = len(self._running) >= _MAX_RUNNING
+        if not self._waiting:
+            request = _Request(len(self._rows), self._page)
+            self._request = request
+            self._running.add(request)
+            threading.Thread(target=_run, args=(provider, request, self._results),
+                             name="vgforma-fetch", daemon=True).start()
+            self._poll.start()
+        self._sync_loading()
+
+    def _drain(self) -> None:
+        while not self._results.empty():
+            request, outcome = self._results.get()
+            self._running.discard(request)
+            if request is not self._request:  # superseded: drop it, and start whatever was waiting for the slot
+                if self._waiting:
+                    self._waiting = False
+                    self.fetchMore()
+                continue
+            self._request = None
+            if isinstance(outcome, Exception):
+                self._error = outcome
+                self._sync_loading()
+                self.load_failed.emit(outcome)
+                continue
+            batch = outcome.items
+            loaded = len(self._rows) + len(batch)
+            self._done = len(batch) < request.limit or (outcome.total is not None and loaded >= outcome.total)
+            if batch:
+                start = len(self._rows)
+                self.beginInsertRows(QModelIndex(), start, loaded - 1)
+                self._rows.extend(batch)
+                self.endInsertRows()
+            self._sync_loading()
+        if not self._running:
+            self._poll.stop()
 
     def item(self, row: int) -> ListItem:
         return self._rows[row]
@@ -79,10 +197,13 @@ class LazyListModel(QAbstractListModel):
         return None
 
     def canFetchMore(self, parent: _Index = QModelIndex()) -> bool:  # noqa: B008
-        return not parent.isValid() and not self._done
+        return not parent.isValid() and not self._done and self._error is None
 
     def fetchMore(self, parent: _Index = QModelIndex()) -> None:  # noqa: B008
-        if parent.isValid() or self._done or self._provider is None:
+        if parent.isValid() or self._done or self._error is not None or self._provider is None:
+            return
+        if isinstance(self._provider, AsyncListProvider):
+            self._start_request(self._provider)
             return
         start = len(self._rows)
         total = self._provider.total()
@@ -155,10 +276,12 @@ class VirtualList(QListView):
     """A list that loads rows on demand and paints them; handles hundreds of thousands of rows."""
 
     item_activated = Signal(object)  # ListItem (Enter / double-click)
+    loading_changed = Signal(bool)
+    load_failed = Signal(object)  # the exception an AsyncListProvider raised
 
     def __init__(
         self,
-        provider: ListProvider | None = None,
+        provider: ListProvider | AsyncListProvider | None = None,
         parent: QWidget | None = None,
         *,
         page_size: int = 200,
@@ -168,6 +291,8 @@ class VirtualList(QListView):
         set_props(self, vgf="list")
         mark_scrollbars(self)
         self._model = LazyListModel(provider, page_size=page_size, parent=self)
+        self._model.loading_changed.connect(self.loading_changed)
+        self._model.load_failed.connect(self.load_failed)
         self.setModel(self._model)
         self.setItemDelegate(ListItemDelegate(self))
         self.setUniformItemSizes(True)
@@ -181,8 +306,17 @@ class VirtualList(QListView):
     def list_model(self) -> LazyListModel:
         return self._model
 
-    def set_provider(self, provider: ListProvider | None) -> None:
+    def set_provider(self, provider: ListProvider | AsyncListProvider | None) -> None:
         self._model.set_provider(provider)
+
+    def is_loading(self) -> bool:
+        return self._model.is_loading()
+
+    def error(self) -> Exception | None:
+        return self._model.error()
+
+    def retry(self) -> None:
+        self._model.retry()
 
     @staticmethod
     def _item_at(index: QModelIndex) -> ListItem | None:

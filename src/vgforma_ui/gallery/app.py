@@ -7,6 +7,7 @@ The core library never imports this module.
 from __future__ import annotations
 
 import sys
+import threading
 from collections.abc import Callable
 
 from PySide6.QtCore import QCoreApplication, QSignalBlocker, Qt, QTimer
@@ -20,6 +21,7 @@ from vgforma_ui import (
     Badge,
     Button,
     ButtonAppearance,
+    CancelToken,
     Card,
     Checkbox,
     Column,
@@ -37,6 +39,7 @@ from vgforma_ui import (
     Menu,
     NavigationView,
     Page,
+    PageResult,
     PasswordInput,
     ProgressBar,
     ProgressRing,
@@ -723,6 +726,75 @@ def list_page() -> QWidget:
     return col
 
 
+class _SlowDesigns:
+    """100,000 names behind a 400 ms delay, standing in for a database or a server."""
+
+    def __init__(self, text: str, fail_next: Callable[[], bool]) -> None:
+        self._text = text.lower()
+        self._fail_next = fail_next
+
+    def fetch_page(self, offset: int, limit: int, cancel: CancelToken) -> PageResult:
+        if cancel.wait(0.4):
+            return PageResult([])
+        if self._fail_next():
+            raise ConnectionError("the catalog did not answer")
+        ids = range(100_000)
+        matches = [i for i in ids if self._text in f"design {i:05d}"] if self._text else ids
+        rows = [ListItem(i, f"Design {i:05d}") for i in matches[offset:offset + limit]]
+        return PageResult(rows, total=len(matches))
+
+
+def async_list_page() -> QWidget:
+    fail = threading.Event()
+
+    def fail_once() -> bool:
+        if not fail.is_set():
+            return False
+        fail.clear()
+        return True
+
+    view = VirtualList()
+    search = SearchBox(tr("Filter designs"), placeholder=tr("Filter, e.g. 123"))
+    switch = Switch(tr("Make the next request fail"))
+    retry = Button(tr("Retry"), variant="secondary")
+    retry.setEnabled(False)
+    state = Text(variant="caption")
+
+    def show_state() -> None:
+        error = view.error()
+        retry.setEnabled(error is not None)
+        loaded = view.list_model().loaded_count()
+        if error is not None:
+            state.setText(tr("Could not load: {}. {} rows kept.").format(error, loaded))
+        elif view.is_loading():
+            state.setText(tr("Loading… {} rows so far").format(loaded))
+        else:
+            state.setText(tr("{} rows loaded").format(loaded))
+
+    def arm(on: bool) -> None:
+        fail.set() if on else fail.clear()
+
+    def failed(_error: object) -> None:
+        switch.setChecked(False)
+        show_state()
+
+    view.loading_changed.connect(lambda _loading: show_state())
+    view.load_failed.connect(failed)
+    switch.toggled.connect(arm)
+    retry.clicked.connect(lambda: (view.retry(), show_state()))
+    search.query_changed.connect(lambda text: view.set_provider(_SlowDesigns(text, fail_once)))
+    view.set_provider(_SlowDesigns("", fail_once))
+    show_state()
+
+    info = Text(tr("Every page takes 400 ms to arrive. Scroll, type or switch pages while it loads: the window stays "
+                   "responsive, and results from an older filter never appear."), variant="muted")
+    col = Column(Text(tr("Async list"), variant="title"), info, search,
+                 Row(switch, Spacer(), retry, gap=2, align="center"), gap=3)
+    col.add(view, 1)
+    col.add(state)
+    return col
+
+
 def icons_page() -> QWidget:
     samples = QWidget()
     grid = QGridLayout(samples)
@@ -978,6 +1050,7 @@ class GalleryWindow(QMainWindow):
         nav.add_page("tessera", tr("Tessera sidebar"), tessera_example(), icon="sidebar")
         nav.add_section(tr("Data"))
         nav.add_page("list", tr("Virtual list"), list_page(), icon="list")
+        nav.add_page("async-list", tr("Async list"), async_list_page(), icon="clock")
 
         self._sidebar_preset = ComboBox(tr("Theme preset"), [tr(p.replace("-", " ").capitalize()) for p in PRESETS])
         self._sidebar_mode = ComboBox(tr("Colour mode"), [tr("System"), tr("Light"), tr("Dark")])

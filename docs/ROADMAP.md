@@ -182,7 +182,7 @@ bar and hero surface.
 
 ### Step 4: data and viewing
 
-- [ ] Async ListProvider with cancellation and stale-result IDs (5.1).
+- [x] Async ListProvider with cancellation and stale-result handling (5.1). Spec: docs/specs/async-data.md.
 - [ ] VirtualList item templates (5.3).
 - [ ] VirtualGrid with a memory-bounded thumbnail cache (5.2).
 - [ ] ImageViewer (5.5), then CompareViewer (5.6).

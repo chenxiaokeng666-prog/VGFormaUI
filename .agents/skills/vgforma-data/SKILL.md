@@ -8,9 +8,10 @@ description: Develop VGForma UI data providers, virtualized views, proxy models,
 Read [AGENTS.md](../../../AGENTS.md). Start with `src/vgforma_ui/data/provider.py`,
 `src/vgforma_ui/data/list_view.py` and `tests/widget/test_virtual_list.py`.
 
-- Keep storage and business queries behind provider interfaces. The current synchronous
-  provider is for fast sources. If adding slow sources, schedule worker work outside the
-  GUI thread, reject stale results after reset or cancellation and apply batches on the GUI thread.
+- Keep storage and business queries behind provider interfaces. `ListProvider` is synchronous, for
+  fast sources; `AsyncListProvider` is fetched on a worker thread, for slow ones. Its contract is in
+  [the async data spec](../../../docs/specs/async-data.md): workers touch no Qt object, stale results
+  are dropped and rows are inserted on the GUI thread.
 - Resolve current, selected and activated items through the displayed index's forwarded
   roles. Proxy rows can differ from source rows. Use stable IDs for selection restoration.
   Test chained sorting and filtering, invalid indexes, empty results and resets.

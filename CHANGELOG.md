@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `VirtualList` can load from a slow source without freezing the window: give it a provider with
+  `fetch_page(offset, limit, cancel)` and pages are fetched in the background. A new provider cancels the old request
+  and late results are dropped. Adds `AsyncListProvider`, `PageResult`, `CancelToken`, `loading_changed`,
+  `load_failed` and `retry()`.
 - Fix `NavigationView.set_header()` deleting the header when called again with the same widget, or with a container
   that wraps it.
 - Fix `ComboBox` cutting off its text in themes with taller controls, such as high contrast: it is now as wide as
