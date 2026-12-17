@@ -11,7 +11,7 @@ from collections.abc import Callable
 
 from PySide6.QtCore import QCoreApplication, QSignalBlocker, Qt, QTimer
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QApplication, QGridLayout, QMainWindow, QScrollArea, QStackedWidget, QWidget
+from PySide6.QtWidgets import QApplication, QGridLayout, QMainWindow, QStackedWidget, QWidget
 
 from vgforma_ui import (
     ICONS,
@@ -42,6 +42,7 @@ from vgforma_ui import (
     ProgressRing,
     RadioGroup,
     Row,
+    ScrollArea,
     SearchBox,
     SegmentedControl,
     Separator,
@@ -64,7 +65,6 @@ from vgforma_ui import (
     set_window_mica,
     themed_icon,
 )
-from vgforma_ui.components._base import mark_scrollbars
 from vgforma_ui.data.provider import ListItem
 from vgforma_ui.gallery.settings_example import settings_example_page
 
@@ -89,16 +89,31 @@ class _SyntheticDesigns:
                 for i in range(offset, end)]
 
 
-def _scroll(widget: QWidget) -> QScrollArea:
-    area = QScrollArea()
-    area.setProperty("vgf", "gallery-scroll")
-    mark_scrollbars(area)
-    area.setWidgetResizable(True)
-    area.setFrameShape(QScrollArea.Shape.NoFrame)
-    area.setWidget(widget)
-    area.viewport().setAutoFillBackground(False)
-    widget.setAutoFillBackground(False)
-    return area
+def _scroll(widget: QWidget) -> ScrollArea:
+    return ScrollArea(widget, axis="both")
+
+
+def scroll_page() -> QWidget:
+    paragraph = tr("Each collection keeps its own folders, categories and search history. ")
+    notes = ScrollArea(Column(*(Text(f"{n}. " + paragraph) for n in range(1, 16)), gap=2, padding=2))
+    notes.setFixedHeight(220)
+    notes.setAccessibleName(tr("Collection notes"))
+    filters = ScrollArea(Row(*(Button(tr("Filter {}").format(n), variant="soft") for n in range(1, 21)), gap=2),
+                         axis="horizontal")
+    accent = ScrollArea(Column(*(Text(f"{n}. " + paragraph) for n in range(1, 16)), gap=2, padding=2),
+                        style={"fill": "accent", "background": "accent/10", "thickness": 8, "radius": 4})
+    accent.setFixedHeight(180)
+    accent.setAccessibleName(tr("Styled notes"))
+    return Column(
+        Text(tr("Scroll area"), variant="title"),
+        Text(tr("Themed scrollbars around any content, reachable from the keyboard."), variant="muted"),
+        Card(Text(tr("Text only"), variant="heading"),
+             Text(tr("Nothing inside takes focus, so Tab stops on the area: arrows, Page Down, Home and End."),
+                  variant="muted"), notes),
+        Card(Text(tr("Sideways"), variant="heading"), filters),
+        Card(Text(tr("Its own scrollbar"), variant="heading"), accent),
+        Spacer(), gap=4,
+    )
 
 
 def notifications_page() -> QWidget:
@@ -940,6 +955,7 @@ class GalleryWindow(QMainWindow):
             ("Icons", "grid", icons_page()),
             ("Buttons", "button", buttons_page()), ("Links", "link", links_page()), ("Inputs", "input", inputs_page()),
             ("Search", "search", search_page()),
+            ("Scroll area", "list", scroll_page()),
             ("Drop zone", "upload", drop_page()),
             ("Switches", "switch", switches_page(theme)), ("Sliders", "sliders", sliders_page()),
             ("Choices", "success", choices_page()), ("Progress", "clock", progress_page()),

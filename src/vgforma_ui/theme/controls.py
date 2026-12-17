@@ -192,6 +192,7 @@ CONTROL_COLORS = {
     "card": {"background": "surface", "raised": "elevated", "border": "border"},
     "scrollbar": {
         "track": "surface", "handle": "control_border", "hover": "muted_text", "pressed": "text",
+        "focus": "focus",
     },
     "virtual_list": {
         "background": "surface", "border": "border", "foreground": "text", "subtitle": "muted_text",
@@ -389,6 +390,7 @@ CONTROL_METRICS = {
     "scrollbar": {
         "thickness": ("spacing", "3"), "radius": ("radius", "sm"),
         "handle_margin": From("spacing", "1", divide=2), "minimum_length": ("spacing", "6"),
+        "focus_width": ("border", "emphasis"),
     },
     "virtual_list": {
         "frame_radius": ("radius", "lg"), "border_width": ("border", "standard"),

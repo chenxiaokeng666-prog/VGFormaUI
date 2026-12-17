@@ -5,14 +5,15 @@ widget subclasses here. If this file needs one of those, the library is missing 
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QCoreApplication, Qt
-from PySide6.QtWidgets import QScrollArea, QStackedWidget, QWidget
+from PySide6.QtCore import QCoreApplication
+from PySide6.QtWidgets import QStackedWidget, QWidget
 
 from vgforma_ui import (
     Button,
     Column,
     ComboBox,
     Row,
+    ScrollArea,
     SegmentedControl,
     SettingsExpander,
     SettingsRow,
@@ -22,7 +23,6 @@ from vgforma_ui import (
     Text,
     Tooltip,
 )
-from vgforma_ui.components._base import mark_scrollbars
 
 
 def tr(message: str) -> str:
@@ -42,18 +42,8 @@ def _switch(label: str, checked: bool = True) -> Switch:
     return Switch(tr(label), checked=checked, state_text=True)
 
 
-def _tab(*sections: QWidget) -> QScrollArea:
-    body = Column(*sections, Spacer(), gap=6, padding=1)
-    area = QScrollArea()
-    area.setProperty("vgf", "gallery-scroll")
-    mark_scrollbars(area)
-    area.setWidgetResizable(True)
-    area.setFrameShape(QScrollArea.Shape.NoFrame)
-    area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-    area.setWidget(body)
-    area.viewport().setAutoFillBackground(False)
-    body.setAutoFillBackground(False)
-    return area
+def _tab(*sections: QWidget) -> ScrollArea:
+    return ScrollArea(Column(*sections, Spacer(), gap=6, padding=1))
 
 
 def _general() -> QWidget:

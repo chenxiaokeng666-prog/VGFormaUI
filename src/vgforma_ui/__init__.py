@@ -24,6 +24,7 @@ from vgforma_ui.components.navigation import NavigationView
 from vgforma_ui.components.password_input import PasswordInput
 from vgforma_ui.components.progress import ProgressBar
 from vgforma_ui.components.progress_ring import ProgressRing
+from vgforma_ui.components.scroll_area import ScrollArea
 from vgforma_ui.components.search_box import SearchBox
 from vgforma_ui.components.segmented import SegmentedControl
 from vgforma_ui.components.settings import SettingsCard, SettingsExpander, SettingsRow, SettingsSection
@@ -81,6 +82,7 @@ __all__ = [
     "RadioGroup",
     "Row",
     "Separator",
+    "ScrollArea",
     "SearchBox",
     "SegmentedControl",
     "SequenceProvider",

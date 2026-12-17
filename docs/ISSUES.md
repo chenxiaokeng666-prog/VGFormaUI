@@ -110,7 +110,7 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 4.30 | LinkButton | Shell | P1 | Partial. `LinkButton` on `QPushButton` with safe URL opening, `StatusBar.add_link`, tests and a gallery page; spec in docs/specs/link-button.md. Left: manual Narrator pass and 150% / 200% scaling |
 | 4.31 | CommandPalette (Ctrl+K) | Shell | P3 | Open |
 | 4.32 | Pagination, Stepper | Shell | P3 | Open |
-| 4.33 | Styled ScrollArea (with 3.1) | Layout | P1 | Partial. Built-in views have scoped scrollbars. A public ScrollArea remains open; the Settings example has to use a private helper for its tabs |
+| 4.33 | Styled ScrollArea (with 3.1) | Layout | P1 | Partial. Public `ScrollArea` built to [the spec](specs/scroll-area.md) and used by the gallery and the Settings example; rendered in Mist light, Mist dark and high contrast. Open: Narrator, 150% and 200% scaling |
 | 4.34 | SplitPane that saves its sizes | Layout | P2 | Open |
 | 4.35 | Grid | Layout | P2 | Open |
 | 4.36 | FlowLayout | Layout | P2 | Open |

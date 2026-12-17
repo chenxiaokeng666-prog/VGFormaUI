@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `ScrollArea`: themed scrollbars around any content, vertical, horizontal or both. Overflowing text can be
+  scrolled from the keyboard, and `stable_gutter` stops content jumping when the scrollbar appears.
 - Add `TextArea`: multi-line text with the TextInput look and an optional character counter. The limit is soft, so
   pasted text is never cut off.
 - Add `PasswordInput`: a hidden text field with a keyboard-reachable show/hide button. It hides the text again when

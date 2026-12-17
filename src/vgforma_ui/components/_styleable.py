@@ -300,6 +300,13 @@ SPECS: dict[str, Spec] = {
         derive={"background": {"foreground": _readable, "placeholder": _readable},
                 "border": {"hover_border": _same}},
     ),
+    "ScrollArea": Spec(
+        "scrollbar", own_rules=('QScrollBar[vgf="scrollbar"]',),
+        colors=_f(background="track", fill="handle"),
+        sizes=_f(radius="radius", thickness="thickness"),
+        states={"hover": _f(fill="hover"), "pressed": _f(fill="pressed"), "focus": _f(border="focus")},
+        derive={"fill": {"hover": _hover, "pressed": _pressed}},
+    ),
     "TitleBar": Spec(
         "title_bar",
         colors=_f(background="background", border="border", foreground="foreground inactive_foreground glyph"),

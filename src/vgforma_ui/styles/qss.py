@@ -235,6 +235,7 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
     navigation = t.control("navigation_view")
     route = 'QToolButton[vgf="route"]'
     out.append(_rule('QScrollArea[vgf="navigation-scroll"]', background="transparent", border="none"))
+    out.append(_rule('QScrollArea[vgf="scroll-area"]', background="transparent", border="none"))
     out.append(_rule('QWidget[vgf="navigation-sidebar"]',
                      background_color=to_qss(navigation.color("sidebar_background"))))
     for kind in ("title", "section"):
