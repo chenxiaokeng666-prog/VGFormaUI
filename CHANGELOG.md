@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Every component takes `style=` and `look=`, including inputs, switches, sliders, tabs, menus, dialogs and
+  notifications. Checkbox, Switch and RadioGroup labels stay readable on a dark `Card`.
 - Add named looks and area styles. `ThemeManager.register_look()` names a set of styles for `look="..."`, and
   `set_area_style()` styles every supported widget inside a container.
 - Add per-widget styling to `Button`. A `background` brings matching text, hover and pressed colours unless those

@@ -15,9 +15,10 @@ from PySide6.QtGui import QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import QAbstractItemView, QListView, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QWidget
 
 from vgforma_ui.components._base import mark_scrollbars, set_props, themed
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.data.provider import ListItem, ListProvider
 from vgforma_ui.theme.colors import to_qcolor
-from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 ItemRole = Qt.ItemDataRole.UserRole + 1     # the ListItem
@@ -99,13 +100,13 @@ class ListItemDelegate(QStyledItemDelegate):
     """Paints title and optional subtitle with theme colours."""
 
     def sizeHint(self, option: QStyleOptionViewItem, index: _Index) -> QSize:
-        t = current_theme().control("virtual_list")
+        t = control_tokens(self, "virtual_list")
         lines = 2 if index.data(SubtitleRole) else 1
         fm = QFontMetrics(option.font)
         return QSize(0, max(t.metric("row_height"), lines * fm.height() + t.metric("vertical_padding") * 2))
 
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: _Index) -> None:
-        t = current_theme().control("virtual_list")
+        t = control_tokens(self, "virtual_list")
         painter.save()
         rect = option.rect  # type: ignore[attr-defined]
         state = option.state  # type: ignore[attr-defined]
@@ -149,6 +150,7 @@ class ListItemDelegate(QStyledItemDelegate):
         painter.restore()
 
 
+@styleable
 class VirtualList(QListView):
     """A list that loads rows on demand and paints them; handles hundreds of thousands of rows."""
 

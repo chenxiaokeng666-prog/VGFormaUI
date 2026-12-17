@@ -9,16 +9,18 @@ from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QScrollArea, QS
 from shiboken6 import isValid
 
 from vgforma_ui.components._base import mark_scrollbars, repolish, set_props, themed
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.button import Button
 from vgforma_ui.components.card import Card
 from vgforma_ui.components.icons import Icon
 from vgforma_ui.components.progress import ProgressBar
 from vgforma_ui.components.text import Text
 from vgforma_ui.layouts.boxes import Column, Row, Spacer
-from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
+@styleable
 class LoadingOverlay(QWidget):
     """Wrap a panel and disable its content until the caller finishes the operation.
 
@@ -152,7 +154,7 @@ class LoadingOverlay(QWidget):
         continuing = self._finish_pending
         self._busy = True
         self._cancelling = False
-        t = current_theme().control("loading_overlay")
+        t = control_tokens(self, "loading_overlay")
         delay = t.metric("show_delay") if self._show_delay_ms is None else self._show_delay_ms
         minimum = t.metric("minimum_visible") if self._minimum_visible_ms is None else self._minimum_visible_ms
         self._show_timer.setInterval(delay)
@@ -360,7 +362,7 @@ class LoadingOverlay(QWidget):
             QAccessible.updateAccessibility(QAccessibleAnnouncementEvent(self._cover, message))
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        t = theme.control("loading_overlay")
+        t = control_tokens(self, "loading_overlay", theme)
         horizontal, vertical = t.metric("horizontal_padding"), t.metric("vertical_padding")
         self._cover_layout.setContentsMargins(horizontal, vertical, horizontal, vertical)
         self._panel.setMaximumWidth(t.metric("panel_width"))

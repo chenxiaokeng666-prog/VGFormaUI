@@ -7,6 +7,8 @@ from shiboken6 import isValid
 
 from vgforma_ui.components._base import set_props
 from vgforma_ui.components._popup import place_popup, work_area
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.theme.manager import current_theme, on_theme_changed
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
@@ -14,6 +16,7 @@ _KEYBOARD_FOCUS = (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusRea
                    Qt.FocusReason.ShortcutFocusReason)
 
 
+@styleable
 class Tooltip(QObject):
     """Attach a plain-text hint. Use one per widget and label the control separately.
 
@@ -73,7 +76,7 @@ class Tooltip(QObject):
             self._listening = True
             delay = self._delay
             if delay is None:
-                delay = current_theme().control("tooltip").metric("delay")
+                delay = control_tokens(self, "tooltip").metric("delay")
             self._timer.start(delay)
 
     def _show(self) -> None:
@@ -93,7 +96,7 @@ class Tooltip(QObject):
         work = work_area(owner.mapToGlobal(owner.rect().center()), owner)
         bubble = self._bubble
         bubble.ensurePolished()
-        t = theme.control("tooltip")
+        t = control_tokens(self, "tooltip", theme)
         horizontal, vertical = t.metric("horizontal_padding"), t.metric("vertical_padding")
         bubble.setContentsMargins(horizontal, vertical, horizontal, vertical)
         width = min(bubble.sizeHint().width(), t.metric("maximum_width"), work.width())

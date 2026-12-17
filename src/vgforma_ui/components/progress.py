@@ -8,10 +8,13 @@ from PySide6.QtGui import QHideEvent, QPainter, QPaintEvent, QShowEvent
 from PySide6.QtWidgets import QProgressBar, QStyle, QWidget
 
 from vgforma_ui.components._base import check_choice, set_props, themed
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.tokens import SIZES, ThemeSnapshot
 
 
+@styleable
 class ProgressBar(QProgressBar):
     """A rounded track with an optional trailing value. Use range (0, 0) for busy work."""
 
@@ -45,7 +48,7 @@ class ProgressBar(QProgressBar):
         self._apply_theme(themed(self))
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        self._tokens = theme.control(self._kind)
+        self._tokens = control_tokens(self, self._kind, theme)
         self._rail = to_qcolor(self._tokens.color("rail"))
         self._motion.setDuration(self._tokens.metric("busy_cycle_duration"))
         self._fill.setDuration(self._tokens.metric("fill_duration"))

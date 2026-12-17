@@ -22,11 +22,11 @@ from vgforma_ui.theme.manager import ThemeManager, current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 _TINT = re.compile(r"([a-z_]+)/(\d{1,3})")
-_COLORS = frozenset({"background", "foreground", "border", "fill", "rail"})
+_COLORS = frozenset({"background", "foreground", "border", "fill", "rail", "thumb"})
 # Every size changes geometry, so none of them may appear in a state block.
 _SIZES = {
     "border_width": (0, 32), "radius": (0, 999), "padding": (0, 256), "gap": (0, 256),
-    "font_size": (6, 128), "diameter": (8, 512), "thickness": (1, 128),
+    "font_size": (6, 128), "diameter": (8, 512), "thickness": (1, 128), "size": (8, 512),
 }
 _EMPTY: Mapping[str, object] = MappingProxyType({})
 
@@ -49,11 +49,15 @@ def colors_locked(theme: ThemeSnapshot) -> bool:
 class StyleSchema:
     """The keys and states one component accepts."""
 
-    def __init__(self, component: str, keys: Collection[str], states: Collection[str],
-                 resting: Collection[str] = (), derives: Mapping[str, Collection[str]] | None = None) -> None:
+    def __init__(self, component: str, keys: Collection[str],
+                 states: Collection[str] | Mapping[str, Collection[str]], resting: Collection[str] = (),
+                 derives: Mapping[str, Collection[str]] | None = None,
+                 top_level: Collection[str] | None = None) -> None:
         """``resting`` names colour keys that have one value for all states, so state blocks reject them.
 
         ``derives`` names, for a colour key, the other keys that are worked out from it when they are not given.
+        ``states`` may map each state to the colour keys it accepts, and ``top_level`` may leave out keys that only
+        exist inside a state. By default every state accepts every colour key.
         """
         self.derives = dict(derives or {})
         SCHEMAS[component] = self
@@ -61,6 +65,10 @@ class StyleSchema:
         self.keys = frozenset(keys)
         self.states = frozenset(states)
         self.resting = frozenset(resting)
+        self.top_level = frozenset(keys if top_level is None else top_level)
+        default = (self.keys & _COLORS) - self.resting
+        self.state_keys = {state: frozenset(states[state]) if isinstance(states, Mapping) else default
+                           for state in states}
 
     def validate(self, style: Mapping[str, object] | None) -> dict[str, object]:
         """A private deep copy of ``style``, or an error naming what is wrong with it."""
@@ -87,10 +95,13 @@ class StyleSchema:
                 self._check_states(value, theme, where)
             elif key in extra:
                 continue
-            elif key in self.keys:
+            elif key in self.top_level:
                 _resolve_value(str(key), value, theme, where)
+            elif key in self.keys:
+                states = sorted(state for state, keys in self.state_keys.items() if key in keys)
+                raise ValueError(f"{where} can only be set for a state: {', '.join(states)}")
             else:
-                raise ValueError(self._unknown(key, where, self.keys | set(extra)))
+                raise ValueError(self._unknown(key, where, self.top_level | set(extra)))
 
     def _check_states(self, states: object, theme: ThemeSnapshot, path: str) -> None:
         _mapping(states, path)
@@ -100,13 +111,16 @@ class StyleSchema:
                 raise ValueError(f"{self.component} has no state {state!r} at {where}. "
                                  f"Available: {', '.join(sorted(self.states))}")
             _mapping(block, where)
-            colors = (self.keys & _COLORS) - self.resting
+            colors = self.state_keys[state]
             for key, value in block.items():
                 at = f"{where}[{key!r}]"
                 if key in self.resting:
                     raise ValueError(f"{at} cannot change with state on {self.component}. Set it at the top level")
                 if key in colors:
                     _resolve_value(str(key), value, theme, at)
+                elif key in self.keys & _COLORS:
+                    takes = ", ".join(sorted(colors)) or "nothing"
+                    raise ValueError(f"{self.component} does not support {at}. The {state} state takes: {takes}")
                 elif key in self.keys:
                     raise ValueError(f"{at} cannot change with state: it would move the layout while the user "
                                      "interacts. Set it at the top level")
@@ -260,9 +274,12 @@ class WidgetStyle:
                                  f"It styles: {', '.join(sorted(look))}")
         self.look = name
 
-    def refresh(self, widget: QWidget) -> bool:
-        """Read the look and the areas around ``widget`` again. True if they changed."""
-        layers = _inherited_layers(widget, self._schema.component, self.look)
+    def refresh(self, widget: QWidget, ambient: list[dict] | None = None) -> bool:
+        """Read the look and the areas around ``widget`` again. True if they changed.
+
+        ``ambient`` layers come from the surface the widget sits on, and are weaker than everything else.
+        """
+        layers = [*(ambient or ()), *_inherited_layers(widget, self._schema.component, self.look)]
         if layers == self._inherited:
             return False
         self._inherited = layers
@@ -352,6 +369,25 @@ def _color(value: object, theme: ThemeSnapshot, where: str) -> str:
             return f"#{r:02x}{g:02x}{b:02x}{round(alpha * int(match[2]) / 100):02x}"
     raise ValueError(f"{where} must be a hex colour, a theme colour such as 'accent', a tint such as 'accent/10', "
                      f"or 'transparent'; got {value!r}")
+
+
+def text_colors_for(own: Mapping[str, object], theme: ThemeSnapshot) -> tuple[str, str] | str | None:
+    """Main and secondary text colours on a surface with these resolved style values.
+
+    "inherit" if the surface is see-through, None if the theme's text colours are right for it.
+    """
+    background = own.get("background")
+    main = own.get("foreground")
+    if main is None:
+        if background is None:
+            return None
+        if not rgba(str(background))[3]:
+            return "inherit"
+        main = readable_on(str(background), theme)
+        if main == theme.color("text"):
+            return None
+    r, g, b, alpha = rgba(str(main))
+    return str(main), f"#{r:02x}{g:02x}{b:02x}{round(alpha * 0.78):02x}"
 
 
 def composite(color: str, under: str) -> str:

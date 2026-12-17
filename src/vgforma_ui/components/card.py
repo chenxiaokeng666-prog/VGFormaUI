@@ -10,7 +10,6 @@ from PySide6.QtWidgets import QFrame, QVBoxLayout, QWidget
 from vgforma_ui.components import _style
 from vgforma_ui.components._base import check_choice, set_props, themed
 from vgforma_ui.components.text import Text
-from vgforma_ui.theme.colors import rgba
 from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
@@ -100,25 +99,17 @@ class Card(_style.StyledComponent, QFrame):
         # Also runs once after the overrides are cleared, to hand the text back to the theme.
         if self._overrides or self._colors_text:
             self._colors_text = bool(self._overrides)
-            for text in self.findChildren(Text):
-                text._sync_surface()
+            for child in self.findChildren(QWidget):
+                if isinstance(child, Text):
+                    child._sync_surface()
+                else:
+                    spec = getattr(child, "_vgf_spec", None)
+                    if spec is not None and spec.ambient:
+                        child._sync_style()
 
     def _text_colors(self, t: ThemeSnapshot) -> tuple[str, str] | str | None:
         """Main and secondary text colours on this card, "inherit" if it is see-through, None for the theme's."""
-        own = self._overrides.values(t)
-        background = own.get("background")
-        main = own.get("foreground")
-        if main is None:
-            if background is None:
-                return None
-            if not rgba(str(background))[3]:
-                return "inherit"
-            main = _style.readable_on(str(background), t)
-            if main == t.color("text"):
-                return None
-        r, g, b, alpha = rgba(str(main))
-        full = f"#{r:02x}{g:02x}{b:02x}"
-        return str(main), f"{full}{round(alpha * 0.78):02x}"
+        return _style.text_colors_for(self._overrides.values(t), t)
 
     def _sync_sheet(self, t: ThemeSnapshot) -> None:
         sheet = ""

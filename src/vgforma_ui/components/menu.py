@@ -7,9 +7,10 @@ from PySide6.QtWidgets import QAbstractScrollArea, QMenu, QStyle, QWidget
 
 from vgforma_ui.components._base import set_props, themed
 from vgforma_ui.components._popup import paint_surface
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.icons import themed_icon
 from vgforma_ui.theme.colors import to_qcolor
-from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
@@ -17,6 +18,7 @@ def _resolve_icon(icon: str | QIcon | None) -> QIcon | None:
     return themed_icon(icon, role="menu.icon") if isinstance(icon, str) else icon
 
 
+@styleable
 class Menu(QMenu):
     """A themed menu. All QMenu methods, QAction state and keyboard behaviour work unchanged.
 
@@ -85,14 +87,14 @@ class Menu(QMenu):
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
         # Qt placed the window; move it so the visible surface, not the shadow, sits at that spot.
-        margin = current_theme().control("menu").metric("shadow_size")
+        margin = control_tokens(self, "menu").metric("shadow_size")
         parent = self.parentWidget()
         steps = 2 if isinstance(parent, QMenu) and parent.isVisible() else 1
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         self.move(self.x() + margin * steps * (1 if rtl else -1), self.y() - margin)
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme().control("menu")
+        t = control_tokens(self, "menu")
         direction = self.layoutDirection()
         rtl = direction == Qt.LayoutDirection.RightToLeft
         pad, size, gap = t.metric("item_padding"), t.metric("icon_size"), t.metric("gap")
@@ -124,7 +126,7 @@ class Menu(QMenu):
                 gutter.setTop(row.y() + (row.height() - size) // 2)
                 gutter.setHeight(size)
                 if action.isCheckable() and action.isChecked():
-                    mark = themed_icon("check", role="menu.check" if enabled else "menu.disabled_foreground")
+                    mark = themed_icon("check", role=t.color("check" if enabled else "disabled_foreground"))
                     mark.paint(painter, gutter)
                 elif not action.icon().isNull():
                     action.icon().paint(painter, gutter, Qt.AlignmentFlag.AlignCenter, mode)
@@ -141,8 +143,8 @@ class Menu(QMenu):
                     chevron = place(row.width() - pad - size, size)
                     chevron.setTop(gutter.top())
                     chevron.setHeight(size)
-                    role = "menu.disabled_foreground" if not enabled else "menu.hover_foreground" if current \
-                        else "menu.shortcut"
+                    role = t.color("disabled_foreground" if not enabled else "hover_foreground" if current
+                                   else "shortcut")
                     themed_icon("chevron-right", role=role, rtl=rtl).paint(painter, chevron)
                 elif shortcut:
                     if enabled and not current:

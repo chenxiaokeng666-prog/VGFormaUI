@@ -6,11 +6,13 @@ from PySide6.QtGui import QAction, QIcon, QPalette
 from PySide6.QtWidgets import QLineEdit, QWidget
 
 from vgforma_ui.components._base import check_choice, repolish, set_props, themed
+from vgforma_ui.components._styleable import styleable, tokens
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import SIZES, ThemeSnapshot
 
 
+@styleable
 class TextInput(QLineEdit):
     """Single-line text entry. All QLineEdit methods and signals (``text()``, ``textChanged``,
     ``editingFinished``, ``returnPressed``) work unchanged.
@@ -68,7 +70,7 @@ class TextInput(QLineEdit):
         self._apply_theme(current_theme())
 
     def _apply_theme(self, t: ThemeSnapshot) -> None:
-        style = t.control("input")
+        style = tokens(self, "input", t)
         self.setMinimumHeight(style.metric(f"height_{self._size}"))
         # QSS cannot style placeholder text; the palette role can.
         pal = self.palette()

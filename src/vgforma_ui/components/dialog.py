@@ -1,18 +1,21 @@
 """ContentDialog and ConfirmDialog: themed modal dialogs on QDialog."""
 from __future__ import annotations
 
+from functools import partial
+
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QRectF, Qt, Signal
 from PySide6.QtGui import QHideEvent, QKeyEvent, QPainter, QPaintEvent, QPen, QShowEvent
 from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QScrollArea, QVBoxLayout, QWidget
 from shiboken6 import isValid
 
 from vgforma_ui.components._base import mark_scrollbars, themed
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.button import Button
 from vgforma_ui.components.card import FormField
 from vgforma_ui.components.text import Text
 from vgforma_ui.components.text_input import TextInput
 from vgforma_ui.theme.colors import to_qcolor
-from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 _SECONDARY = 2  # QDialog result code; 0 and 1 are Rejected and Accepted
@@ -34,9 +37,10 @@ class _Scrim(QWidget):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         with QPainter(self) as painter:
-            painter.fillRect(self.rect(), to_qcolor(current_theme().control("dialog").color("scrim")))
+            painter.fillRect(self.rect(), to_qcolor(control_tokens(self, "dialog").color("scrim")))
 
 
+@styleable
 class ContentDialog(QDialog):
     """A modal dialog with a title, a message, optional content and up to three buttons.
 
@@ -172,7 +176,7 @@ class ContentDialog(QDialog):
             return
         self._placing = True
         try:
-            t = current_theme().control("dialog")
+            t = control_tokens(self, "dialog")
             margin, pad, gap = t.metric("margin"), t.metric("padding"), t.metric("gap")
             parent = self.parentWidget()
             if parent is not None:
@@ -239,7 +243,7 @@ class ContentDialog(QDialog):
         return super().eventFilter(watched, event)
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        t = theme.control("dialog")
+        t = control_tokens(self, "dialog", theme)
         pad = t.metric("padding")
         self.layout().setContentsMargins(pad, pad, pad, pad)
         self.layout().setSpacing(t.metric("gap"))
@@ -252,7 +256,7 @@ class ContentDialog(QDialog):
         self.update()
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme().control("dialog")
+        t = control_tokens(self, "dialog")
         border, radius = t.metric("border_width"), t.metric("radius")
         half = border / 2
         with QPainter(self) as painter:
@@ -262,6 +266,7 @@ class ContentDialog(QDialog):
             painter.drawRoundedRect(QRectF(self.rect()).adjusted(half, half, -half, -half), radius, radius)
 
 
+@partial(styleable, name="ContentDialog")
 class ConfirmDialog(ContentDialog):
     """Asks before an action that is hard to undo.
 

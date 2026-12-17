@@ -118,7 +118,8 @@ All Open at 8d75881 unless the Status column says otherwise.
 | 4.38 | Hero surface with a token-driven gradient, and a token-safe accent word in headings | Layout | P2 | Open |
 | 4.39 | SettingsSection | Layout | P2 | Partial. Shipped with icon tiles and proved by the gallery's Settings example. Manual Narrator and 150/200% scaling checks remain |
 | 4.42 | Per-widget styling: a Card given a dark `background` in light mode kept the theme's dark text. Card has `foreground`, and `Text` inside it follows that or turns readable by itself | Theme | P1 | Done |
-| 4.43 | Per-widget styling: on a styled Card only `Text` follows the card's text colour. Checkbox, Switch, LinkButton and other controls with their own labels keep the theme's. Belongs to styling stage 5 | Theme | P2 | Open |
+| 4.43 | Per-widget styling: on a styled Card only `Text` followed the card's text colour. Checkbox, Switch and RadioGroup labels now follow it too. LinkButton keeps its accent colour by design | Theme | P2 | Done |
+| 4.45 | Per-widget styling: a `foreground` does not recolour every named icon. Icons on NavigationView routes, StatusItems and Menu actions added by name still take the theme's colour | Theme | P2 | Open |
 | 4.44 | Tests: gallery widgets from `test_appearance.py` stayed alive and slowed every later theme change. `test_badge.py::test_text_is_readable` took 23 s instead of 0.1 s. `tests/conftest.py` now destroys top-level widgets after each test; the suite runs in 25 s | Tests | P1 | Done |
 | 4.40 | Button: a gap token between the icon and the label. Qt draws them 4 px apart, which looks tight beside VGLense's buttons. Found by the Settings rebuild | Controls | P2 | Open |
 | 4.41 | SettingsExpander: a plain variant, a text disclosure with no card until opened (VGLense's "Advanced"). The rebuild uses the card expander. Found by the Settings rebuild | Layout | P2 | Open |

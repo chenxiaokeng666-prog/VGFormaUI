@@ -1,12 +1,15 @@
 """Toast and Toaster: short-lived notifications stacked in a corner of a window."""
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from PySide6.QtCore import QEvent, QObject, QPropertyAnimation, QTimer
 from PySide6.QtGui import QEnterEvent, QHideEvent, QShowEvent
 from PySide6.QtWidgets import QApplication, QFrame, QGraphicsOpacityEffect, QWidget
 
 from vgforma_ui.components._base import check_choice
 from vgforma_ui.components._notice import TONES, _check_title, _Notice
+from vgforma_ui.components._styleable import styleable
 from vgforma_ui.theme.manager import current_theme, on_theme_changed
 
 _POSITIONS = ("top-start", "top", "top-end", "bottom-start", "bottom", "bottom-end")
@@ -21,6 +24,7 @@ def _check_duration(value: int) -> int:
     return value
 
 
+@styleable
 class Toast(_Notice):
     """One notification. Create it with :meth:`Toaster.show_toast`.
 
@@ -170,12 +174,13 @@ class Toaster(QObject):
         return len(self._waiting)
 
     def show_toast(self, title: str, *, message: str = "", tone: str = "info", action: str = "",
-                   duration_ms: int | None = None) -> Toast:
+                   duration_ms: int | None = None, style: Mapping[str, object] | None = None,
+                   look: str | None = None) -> Toast:
         _check_title(title)
         check_choice("tone", tone, TONES)
         if duration_ms is None:
             duration_ms = 0 if action or tone == "danger" else self._duration
-        toast = Toast(title, self._host, message, tone, action, _check_duration(duration_ms))
+        toast = Toast(title, self._host, message, tone, action, _check_duration(duration_ms), style=style, look=look)
         toast.installEventFilter(self)
         toast.dismissed.connect(lambda t=toast: self._remove(t))
         self._waiting.append(toast)

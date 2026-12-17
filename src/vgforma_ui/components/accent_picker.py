@@ -6,6 +6,8 @@ from PySide6.QtGui import QKeyEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QButtonGroup, QGridLayout, QRadioButton, QWidget
 
 from vgforma_ui.components._base import set_props, themed
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.theme.accents import ACCENTS, accent_colors
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.manager import current_theme
@@ -42,7 +44,7 @@ class _Swatch(QRadioButton):
     def paintEvent(self, event: QPaintEvent) -> None:
         t = current_theme()
         colors = accent_colors(self.text(), t.mode)
-        style = t.control("accent_picker")
+        style = control_tokens(self, "accent_picker", t)
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if not self.isEnabled():
@@ -71,6 +73,7 @@ class _Swatch(QRadioButton):
         painter.end()
 
 
+@styleable
 class AccentPicker(QWidget):
     """Named accents. Connect accent_changed to ThemeManager.set_accent to apply changes."""
 
@@ -123,7 +126,7 @@ class AccentPicker(QWidget):
             self._group.blockSignals(blocked)
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        style = theme.control("accent_picker")
+        style = control_tokens(self, "accent_picker", theme)
         size = style.metric("size")
         self.layout().setSpacing(style.metric("gap"))
         for button in self._group.buttons():

@@ -16,9 +16,10 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QPushButton, QSizePolicy, QToolTip, QWidget
 
 from vgforma_ui.components._base import check_choice, set_props, themed
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.icons import themed_icon
 from vgforma_ui.theme.colors import to_qcolor
-from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 _SIZES = ("sm", "md", "lg")
@@ -37,6 +38,7 @@ def _check_url(value: str | QUrl | None) -> QUrl | None:
     return url
 
 
+@styleable
 class LinkButton(QPushButton):
     """A low-emphasis action painted as a link.
 
@@ -120,17 +122,17 @@ class LinkButton(QPushButton):
 
     def _font(self) -> QFont:
         font = QFont(self.font())
-        font.setPixelSize(current_theme().control("link_button").metric(f"font_size_{self._size}"))
+        font.setPixelSize(control_tokens(self, "link_button").metric(f"font_size_{self._size}"))
         return font
 
     def _lead(self) -> int:
         if self._icon_name is None:
             return 0
-        t = current_theme().control("link_button")
+        t = control_tokens(self, "link_button")
         return t.metric(f"icon_size_{self._size}") + t.metric("gap")
 
     def _natural(self, text: str) -> QSize:
-        t = current_theme().control("link_button")
+        t = control_tokens(self, "link_button")
         width = 2 * t.metric("padding") + self._lead() + QFontMetrics(self._font()).horizontalAdvance(text)
         return QSize(width, t.metric(f"height_{self._size}"))
 
@@ -142,7 +144,7 @@ class LinkButton(QPushButton):
         return QSize(min(hint.width(), self._natural("…").width()), hint.height())
 
     def _room(self) -> int:
-        return max(0, self.width() - 2 * current_theme().control("link_button").metric("padding") - self._lead())
+        return max(0, self.width() - 2 * control_tokens(self, "link_button").metric("padding") - self._lead())
 
     def is_elided(self) -> bool:
         return QFontMetrics(self._font()).horizontalAdvance(self.text()) > self._room()
@@ -173,7 +175,7 @@ class LinkButton(QPushButton):
         super().keyPressEvent(event)
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme().control("link_button")
+        t = control_tokens(self, "link_button")
         padding, size = t.metric("padding"), t.metric(f"icon_size_{self._size}")
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         enabled = self.isEnabled()
@@ -198,7 +200,7 @@ class LinkButton(QPushButton):
             content = lead + min(room, painter.fontMetrics().horizontalAdvance(label))
             left = self.width() - padding - content if rtl else padding
             if self._icon_name is not None:
-                icon = themed_icon(self._icon_name, role=f"link_button.{role}")
+                icon = themed_icon(self._icon_name, role=t.color(role))
                 x = left + content - size if rtl else left
                 icon.paint(painter, QRect(x, (self.height() - size) // 2, size, size),
                            Qt.AlignmentFlag.AlignCenter, QIcon.Mode.Normal)

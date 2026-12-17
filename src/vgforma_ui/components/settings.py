@@ -6,6 +6,8 @@ from PySide6.QtGui import QHideEvent, QPainter, QPaintEvent, QPen, QResizeEvent
 from PySide6.QtWidgets import QApplication, QFrame, QLayout, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from vgforma_ui.components._base import check_choice, set_props, themed
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.card import Card
 from vgforma_ui.components.icons import Icon, themed_icon
 from vgforma_ui.components.text import Separator, Text
@@ -25,12 +27,12 @@ class _IconTile(QWidget):
         self._apply_theme(themed(self))
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        size = theme.control("settings_section").metric("tile_size")
+        size = control_tokens(self, "settings_section", theme).metric("tile_size")
         self.setFixedSize(size, size)
         self.update()
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme().control("settings_section")
+        t = control_tokens(self, "settings_section")
         fill = to_qcolor(t.color("tile_background"))
         fill.setAlphaF(fill.alphaF() * t.metric("tile_opacity") / 100)
         size = t.metric("tile_icon_size")
@@ -91,7 +93,7 @@ class SettingsRow(Row):
     def _apply_theme(self, t: ThemeSnapshot) -> None:
         super()._apply_theme(t)
         if getattr(self, "_inset", False):
-            tokens = t.control("settings_section")
+            tokens = control_tokens(self, "settings_section", t)
             x, y = tokens.metric("row_padding"), tokens.metric("row_padding_vertical")
             self.layout().setContentsMargins(x, y, x, y)
 
@@ -117,13 +119,13 @@ class _SectionBody(QFrame):
         self._apply_theme(themed(self))
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        border = theme.control("settings_section").metric("border_width") if self.card else 0
+        border = control_tokens(self, "settings_section", theme).metric("border_width") if self.card else 0
         self.layout().setContentsMargins(border, border, border, border)
         self.layout().setSpacing(0)
         self.update()
 
     def hairlines(self) -> list[QRect]:
-        t = current_theme().control("settings_section")
+        t = control_tokens(self, "settings_section")
         width = t.metric("separator_width")
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         visible = [row for row in self.rows if not row.isHidden()]
@@ -136,7 +138,7 @@ class _SectionBody(QFrame):
         return lines
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme().control("settings_section")
+        t = control_tokens(self, "settings_section")
         with QPainter(self) as painter:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             if self.card:
@@ -150,6 +152,7 @@ class _SectionBody(QFrame):
                 painter.fillRect(line, to_qcolor(t.color("separator")))
 
 
+@styleable
 class SettingsSection(QWidget):
     """A titled group of settings rows on one card, with hairlines between the rows.
 
@@ -191,7 +194,7 @@ class SettingsSection(QWidget):
             self._heading.setVisible(bool(text))
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        self.layout().setSpacing(theme.control("settings_section").metric("heading_gap"))
+        self.layout().setSpacing(control_tokens(self, "settings_section", theme).metric("heading_gap"))
 
 
 class _Disclosure(QPushButton):
@@ -199,7 +202,7 @@ class _Disclosure(QPushButton):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
-        t = current_theme().control("settings_expander")
+        t = control_tokens(self, "settings_expander")
         width = t.metric("indicator_width")
         if not width:
             return
@@ -217,6 +220,7 @@ class _Disclosure(QPushButton):
         painter.end()
 
 
+@styleable
 class SettingsExpander(QFrame):
     """Expandable settings group. The caller supplies a content widget owned by this card."""
 
@@ -271,7 +275,7 @@ class SettingsExpander(QFrame):
 
     def _apply_theme(self, t: ThemeSnapshot) -> None:
         self._animation.setEasingCurve(QEasingCurve.Type[t.easing])
-        style = t.control("settings_expander")
+        style = control_tokens(self, "settings_expander", t)
         self.header.setMinimumHeight(style.metric("header_height"))
         self._separator.setFixedHeight(style.metric("separator_width"))
         if not style.metric("motion"):
@@ -282,7 +286,7 @@ class SettingsExpander(QFrame):
         focus = QApplication.focusWidget()
         if not expanded and focus and self._clip.isAncestorOf(focus):
             self.header.setFocus()
-        duration = current_theme().control("settings_expander").metric("motion")
+        duration = control_tokens(self, "settings_expander").metric("motion")
         if self.isVisible() and duration:
             self._clip.show()
             self._reveal(self.header.progress)

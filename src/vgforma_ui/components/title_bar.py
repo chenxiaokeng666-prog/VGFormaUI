@@ -9,9 +9,10 @@ from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QMainWindow, QSizePo
 
 from vgforma_ui.components import _window_frame
 from vgforma_ui.components._base import check_choice, set_props, themed
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.controls import ink_on
-from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
@@ -46,7 +47,7 @@ class _CaptionButton(QAbstractButton):
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme().control("title_bar")
+        t = control_tokens(self, "title_bar")
         close = self.kind == "close"
         fill = None
         if self.isDown() or self.forced_press:
@@ -79,6 +80,7 @@ class _CaptionButton(QAbstractButton):
                 painter.drawRoundedRect(box, 1.5, 1.5)
 
 
+@styleable
 class TitleBar(QWidget):
     """A themed caption for a ``QMainWindow``, with room for the app's own controls.
 
@@ -205,18 +207,18 @@ class TitleBar(QWidget):
         self._sync()
 
     def _size_slots(self) -> None:
-        t = current_theme().control("title_bar")
+        t = control_tokens(self, "title_bar")
         self._icon_slot.setFixedWidth(t.metric("icon_size") + 2 * t.metric("padding"))
         text = QFontMetrics(self._font()).horizontalAdvance(self._window.windowTitle())
         self._title_slot.set_width_hint(text + 2 * t.metric("padding"))
 
     def _font(self) -> QFont:
         font = QFont(self.font())
-        font.setPixelSize(current_theme().control("title_bar").metric("font_size"))
+        font.setPixelSize(control_tokens(self, "title_bar").metric("font_size"))
         return font
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        t = theme.control("title_bar")
+        t = control_tokens(self, "title_bar", theme)
         self.setFixedHeight(t.metric("height"))
         for button in (self._minimize, self._maximize, self._close):
             button.setFixedSize(t.metric("button_width"), t.metric("height"))
@@ -252,7 +254,7 @@ class TitleBar(QWidget):
         return super().eventFilter(watched, event)
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme().control("title_bar")
+        t = control_tokens(self, "title_bar")
         border = t.metric("border_width")
         with QPainter(self) as painter:
             painter.fillRect(self.rect(), to_qcolor(t.color("background")))

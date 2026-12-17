@@ -7,12 +7,15 @@ from PySide6.QtWidgets import QFrame, QLabel, QWidget
 
 from vgforma_ui.components import _style
 from vgforma_ui.components._base import check_choice, repolish, set_props, themed
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.styles.qss import TEXT_VARIANTS
 from vgforma_ui.theme.colors import to_qss
 from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
+@styleable
 class Text(QLabel):
     """A label with a semantic text style.
 
@@ -64,17 +67,29 @@ class Text(QLabel):
             if widget.isWindow():
                 break
             widget = widget.parentWidget()
+        color = None
+        if isinstance(found, tuple):
+            color = found[1] if self._variant in ("muted", "caption") else found[0]
+        own = self._overrides.values(current_theme()) if self._overrides else {}
+        color = own.get("foreground", color)
+        rules = []
+        if color and self._variant != "error":
+            rules.append(f"color: {to_qss(str(color))};")
+        if "font_size" in own:
+            rules.append(f"font-size: {own['font_size']}px;")
         sheet = ""
-        if isinstance(found, tuple) and self._variant != "error":
+        if rules:
             if not self._style_id:
                 self._style_id = _style.unique_id()
                 self.setProperty("vgf_style_id", self._style_id)
-            color = found[1] if self._variant in ("muted", "caption") else found[0]
-            sheet = f'QLabel[vgf_style_id="{self._style_id}"] {{ color: {to_qss(color)}; }}'
+            sheet = f'QLabel[vgf_style_id="{self._style_id}"] {{ {" ".join(rules)} }}'
         # Only replace a style sheet this label wrote itself.
         if sheet != self._owned_sheet and self.styleSheet() == self._owned_sheet:
             self._owned_sheet = sheet
             self.setStyleSheet(sheet)
+
+    def _style_changed(self, theme: ThemeSnapshot) -> None:
+        self._sync_surface()
 
     def showEvent(self, event: QShowEvent) -> None:
         self._sync_surface()
@@ -86,6 +101,7 @@ class Text(QLabel):
             self._sync_surface()
 
 
+@styleable
 class Separator(QFrame):
     """A themed divider, horizontal by default."""
 
@@ -96,7 +112,7 @@ class Separator(QFrame):
         self._apply_theme(themed(self))
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        thickness = theme.control("separator").metric("thickness")
+        thickness = control_tokens(self, "separator", theme).metric("thickness")
         if self._vertical:
             self.setFixedWidth(thickness)
         else:

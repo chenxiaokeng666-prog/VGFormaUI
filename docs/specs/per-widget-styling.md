@@ -1,6 +1,6 @@
 # Per-widget styling
 
-Status: agreed with the owner · Spec written at commit: 8741862 · Roadmap: "Styling system", stages 1 to 3
+Status: agreed with the owner · Spec written at commit: 8741862 · Roadmap: "Styling system", stages 1 to 3 and 5
 
 ## Purpose
 A theme restyles every widget of a kind. This lets an app restyle one widget, without subclassing it or writing QSS.
@@ -87,6 +87,55 @@ was chosen for the theme's background, so it must not survive the override:
 - A named icon takes the resting and disabled text colours. A QIcon the app supplied is not recoloured.
 - The loading spinner takes the text colour.
 - With `border_width` or `padding` set, the focus ring takes its extra width out of the padding.
+
+## Every other component
+Card, Button and ProgressRing are described above. The rest take the same `style=` and `look=`, with these keys.
+`ConfirmDialog` is styled as `ContentDialog`. A toast takes them through `Toaster.show_toast(..., style=, look=)`.
+
+| Component | Colours | Sizes | States |
+|---|---|---|---|
+| AccentPicker | `border` | `radius`, `gap`, `size` | - |
+| Badge | `fill`, `foreground` | `radius`, `padding`, `gap`, `font_size` | disabled (background, foreground) |
+| Checkbox | `background`, `border`, `fill`, `foreground` | `radius`, `border_width`, `padding`, `gap` | hover (background, fill); pressed (background, fill); focus (border); disabled (background, border, foreground) |
+| ComboBox | `background`, `foreground`, `border`, `fill` | `radius`, `border_width`, `padding`, `gap`, `font_size` | hover (background); focus (border); disabled (background, foreground, border) |
+| ContentDialog | `background`, `border` | `radius`, `border_width`, `padding`, `gap` | - |
+| EmptyState | `fill` | `padding`, `gap` | - |
+| Icon | `foreground` | `size` | disabled (foreground) |
+| IconButton | `background`, `foreground` | `radius`, `size` | hover (background); pressed (background); checked (background, border); focus (border); disabled (background, foreground) |
+| InfoBar | `background`, `fill` | `radius`, `border_width`, `padding`, `gap` | - |
+| LinkButton | `foreground` | `radius`, `padding`, `gap`, `font_size` | hover (foreground); pressed (foreground); focus (border); disabled (foreground) |
+| LoadingOverlay | `background`, `border`, `fill`, `foreground` | `radius`, `border_width`, `padding`, `gap` | - |
+| Menu | `background`, `foreground`, `border`, `fill` | `radius`, `border_width` | hover (background, foreground); disabled (foreground) |
+| NavigationView | `background`, `foreground`, `fill` | `radius`, `font_size`, `gap` | hover (background); checked (background, foreground); focus (border); disabled (foreground) |
+| ProgressBar | `fill`, `rail`, `foreground` | `radius`, `thickness` | disabled (fill, rail, foreground) |
+| RadioGroup | `background`, `border`, `fill`, `foreground` | `border_width`, `padding`, `gap` | hover (background, fill); pressed (background, fill); focus (border); disabled (background, border, foreground) |
+| SegmentedControl | `background`, `border`, `fill`, `foreground` | `radius`, `border_width`, `padding`, `gap`, `font_size` | hover (background, foreground); focus (border); disabled (background, foreground) |
+| Separator | `fill` | `thickness` | - |
+| SettingsExpander | `background`, `border`, `foreground` | `radius`, `border_width`, `font_size` | hover (background); focus (border); disabled (foreground) |
+| SettingsSection | `background`, `border`, `fill` | `radius`, `border_width`, `padding`, `gap` | - |
+| Slider | `fill`, `rail`, `thumb`, `border`, `foreground` | `thickness` | hover (fill); pressed (fill); focus (border); disabled (fill) |
+| StatusBar | `background`, `border`, `foreground` | `font_size`, `padding`, `gap` | disabled (foreground) |
+| Switch | `background`, `border`, `fill`, `foreground`, `thumb` | `border_width`, `padding`, `gap` | hover (background, fill); pressed (background, fill); focus (border); disabled (background, border, foreground) |
+| Text | `foreground` | `font_size` | - |
+| TextInput | `background`, `foreground`, `border` | `radius`, `border_width`, `padding`, `font_size` | hover (border); focus (border); disabled (background, foreground, border) |
+| TitleBar | `background`, `border`, `foreground` | `font_size`, `padding`, `gap` | hover (background); pressed (background) |
+| Toast | `background`, `border`, `fill` | `radius`, `border_width`, `padding`, `gap` | - |
+| Tooltip | `background`, `foreground`, `border` | `radius`, `border_width`, `font_size`, `padding` | - |
+| VirtualList | `background`, `foreground`, `border`, `fill` | `radius`, `border_width` | hover (background); focus (border) |
+
+- `fill` is the component's accent: a checked switch, a slider's filled track, the selected tab. Its hover, pressed
+  and readable on-colours are derived from it.
+- `radius` is capped at half the height on TextInput, ComboBox, SegmentedControl and IconButton, so `999` is a pill.
+- On a Card (or another surface) with a dark `background`, the labels of Checkbox, Switch and RadioGroup follow its
+  text colour, like `Text` does. Their own `foreground` wins.
+
+Not styleable, on purpose: `Row`, `Column`, `Page`, `Spacer` and `Gap` draw nothing; `FormField` is a layout of parts
+that are styled themselves; `SettingsRow` is drawn by its `SettingsSection` and `StatusItem` by its `StatusBar`.
+
+### Adding a component
+Add a `Spec` to `components/_styleable.py` that maps style keys to the component's tokens, decorate the class with
+`@styleable`, and read tokens with `tokens(self, kind)` where it would read `theme.control(kind)`.
+`test_styleable_components.py` fails if a public widget has neither styling nor an `EXEMPT` entry.
 
 ## Looks and area styles
 ```python

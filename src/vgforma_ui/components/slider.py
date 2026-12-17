@@ -6,12 +6,14 @@ from PySide6.QtGui import QFocusEvent, QKeyEvent, QMouseEvent, QPainter, QPaintE
 from PySide6.QtWidgets import QSlider, QStyle, QStyleOptionSlider, QToolTip, QWidget
 
 from vgforma_ui.components._base import set_props, themed
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.controls import ControlTokens
-from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
+@styleable
 class Slider(QSlider):
     """Use sliderMoved for drag previews and value_committed for completed user edits."""
 
@@ -45,7 +47,7 @@ class Slider(QSlider):
 
     def sizeHint(self) -> QSize:
         size = super().sizeHint()
-        height = current_theme().control("slider").metric("height")
+        height = control_tokens(self, "slider").metric("height")
         if self.orientation() == Qt.Orientation.Horizontal:
             size.setHeight(max(height, size.height()))
         else:
@@ -127,7 +129,7 @@ class Slider(QSlider):
                     )
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme().control("slider")
+        t = control_tokens(self, "slider")
         opt = QStyleOptionSlider()
         self.initStyleOption(opt)
         painter = QPainter(self)

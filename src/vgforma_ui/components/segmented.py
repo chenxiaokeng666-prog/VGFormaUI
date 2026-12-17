@@ -18,6 +18,8 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QApplication, QSizePolicy, QTabBar, QWidget
 
 from vgforma_ui.components._base import check_choice, set_props, themed
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.icons import themed_icon
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.manager import current_theme
@@ -27,6 +29,7 @@ _VARIANTS = ("pill", "underline")
 _SIZES = ("sm", "md", "lg")
 
 
+@styleable
 class SegmentedControl(QTabBar):
     """Switch between a few views of the same place.
 
@@ -138,7 +141,7 @@ class SegmentedControl(QTabBar):
         start = self._blend(previous)
         self._animation.stop()
         t = current_theme()
-        duration = t.control("segmented_control").metric("motion")
+        duration = control_tokens(self, "segmented_control", t).metric("motion")
         if start.isEmpty() or not duration or not self.isVisible():
             self._set_progress(1.0)
             return
@@ -165,7 +168,7 @@ class SegmentedControl(QTabBar):
         return QRectF(a.x() + (end.x() - a.x()) * p, end.y(), a.width() + (end.width() - a.width()) * p, end.height())
 
     def _font(self, *, selected: bool) -> QFont:
-        t = current_theme().control("segmented_control")
+        t = control_tokens(self, "segmented_control")
         font = QFont(self.font())
         font.setPixelSize(t.metric("font_size"))
         if selected:
@@ -179,7 +182,7 @@ class SegmentedControl(QTabBar):
         return max(sizes, key=lambda size: size.width())
 
     def _natural_size(self, index: int) -> QSize:
-        t = current_theme().control("segmented_control")
+        t = control_tokens(self, "segmented_control")
         # Measured in the selected weight, so choosing an item does not move its neighbours.
         width = QFontMetrics(self._font(selected=True)).horizontalAdvance(self.tabText(index)) + 2 * t.metric("padding")
         if not self.tabIcon(index).isNull():
@@ -187,7 +190,7 @@ class SegmentedControl(QTabBar):
         return QSize(width, t.metric(f"height_{self._size}"))
 
     def minimumTabSizeHint(self, index: int) -> QSize:
-        t = current_theme().control("segmented_control")
+        t = control_tokens(self, "segmented_control")
         width = 2 * t.metric("padding") + QFontMetrics(self._font(selected=True)).horizontalAdvance("…")
         if not self.tabIcon(index).isNull():
             width += t.metric("icon_size") + t.metric("gap")
@@ -201,7 +204,7 @@ class SegmentedControl(QTabBar):
         self.update()
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        size = theme.control("segmented_control").metric("icon_size")
+        size = control_tokens(self, "segmented_control", theme).metric("icon_size")
         self.setIconSize(QSize(size, size))
         self._animation.stop()
         self._progress = 1.0
@@ -259,7 +262,7 @@ class SegmentedControl(QTabBar):
             self.item_activated.emit(key)
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme().control("segmented_control")
+        t = control_tokens(self, "segmented_control")
         pill = self._variant == "pill"
         border = t.metric("border_width")
         inset = t.metric("track_padding") if pill else 0
@@ -324,7 +327,7 @@ class SegmentedControl(QTabBar):
                     painter.drawRoundedRect(area, t.metric("radius"), t.metric("radius"))
 
     def _paint_labels(self, painter: QPainter, color) -> None:
-        t = current_theme().control("segmented_control")
+        t = control_tokens(self, "segmented_control")
         pad, gap, size = t.metric("padding"), t.metric("gap"), t.metric("icon_size")
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         current = self.currentIndex()

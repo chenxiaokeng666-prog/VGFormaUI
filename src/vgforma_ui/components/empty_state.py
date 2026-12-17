@@ -6,11 +6,12 @@ from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent, QPainter, Q
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QVBoxLayout, QWidget
 
 from vgforma_ui.components._base import themed
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.button import Button
 from vgforma_ui.components.icons import themed_icon
 from vgforma_ui.components.text import Text
 from vgforma_ui.theme.colors import to_qcolor
-from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
@@ -29,7 +30,7 @@ class _IconCircle(QWidget):
     def paintEvent(self, event: QPaintEvent) -> None:
         if self._icon is None:
             return
-        t = current_theme().control("empty_state")
+        t = control_tokens(self, "empty_state")
         fill = to_qcolor(t.color("circle"))
         fill.setAlphaF(fill.alphaF() * t.metric("circle_opacity") / 100)
         size = t.metric("icon_size")
@@ -49,6 +50,7 @@ def _check_title(title: str) -> str:
     return title
 
 
+@styleable
 class EmptyState(QWidget):
     """An icon, a title, an explanation and up to two ways forward, centred in the space it is given.
 
@@ -175,7 +177,7 @@ class EmptyState(QWidget):
             self._announce()
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        t = theme.control("empty_state")
+        t = control_tokens(self, "empty_state", theme)
         pad = t.metric("padding")
         self.layout().setContentsMargins(pad, pad, pad, pad)
         self._content.setMaximumWidth(t.metric("text_width"))

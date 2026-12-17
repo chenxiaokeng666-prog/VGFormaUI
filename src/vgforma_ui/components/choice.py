@@ -17,8 +17,9 @@ from PySide6.QtWidgets import (
 )
 
 from vgforma_ui.components._base import set_props, themed
+from vgforma_ui.components._styleable import styleable, tokens
 from vgforma_ui.theme.colors import to_qcolor
-from vgforma_ui.theme.manager import ThemeManager, current_theme
+from vgforma_ui.theme.manager import ThemeManager
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
@@ -28,7 +29,7 @@ def _paint_indicator(widget: QCheckBox | QRadioButton) -> None:
     radio = isinstance(widget, QRadioButton)
     element = QStyle.SubElement.SE_RadioButtonIndicator if radio else QStyle.SubElement.SE_CheckBoxIndicator
     rect = QRectF(widget.style().subElementRect(element, option, widget))
-    theme = current_theme().control("radio_group" if radio else "checkbox")
+    theme = tokens(widget, "radio_group" if radio else "checkbox")
     state = option.state
     selected = bool(state & (QStyle.StateFlag.State_On | QStyle.StateFlag.State_NoChange))
     enabled = widget.isEnabled()
@@ -90,6 +91,7 @@ def _paint_indicator(widget: QCheckBox | QRadioButton) -> None:
                 ])
 
 
+@styleable
 class Checkbox(QCheckBox):
     """A labelled checkbox. Use Qt's checkStateChanged for three-state values."""
 
@@ -117,6 +119,7 @@ class _RadioButton(QRadioButton):
         _paint_indicator(self)
 
 
+@styleable
 class RadioGroup(QGroupBox):
     """An exclusive group of (stable key, label) pairs. Defaults to the first option."""
 
@@ -162,7 +165,7 @@ class RadioGroup(QGroupBox):
             self.selection_changed.emit(self._keys[index])
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        t = theme.control("radio_group")
+        t = tokens(self, "radio_group", theme)
         self._layout.setSpacing(t.metric("group_gap"))
         padding = t.metric("group_padding")
         self._layout.setContentsMargins(padding, padding, padding, padding)

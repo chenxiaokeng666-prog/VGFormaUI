@@ -6,15 +6,17 @@ from PySide6.QtGui import QFont, QFontMetrics, QPainter, QPaintEvent
 from PySide6.QtWidgets import QLabel, QSizePolicy, QWidget
 
 from vgforma_ui.components._base import check_choice, set_props, themed
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.controls import ink_on
-from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 _TONES = ("neutral", "accent", "info", "success", "warning", "danger")
 _VARIANTS = ("soft", "solid", "dot")
 
 
+@styleable
 class Badge(QLabel):
     """A state label or count, as a tinted pill, a solid pill or a dot with text.
 
@@ -79,14 +81,14 @@ class Badge(QLabel):
         self.update()
 
     def _font(self) -> QFont:
-        t = current_theme().control("badge")
+        t = control_tokens(self, "badge")
         font = QFont(self.font())
         font.setPixelSize(t.metric("font_size"))
         font.setWeight(QFont.Weight(t.metric("font_weight")))
         return font
 
     def sizeHint(self) -> QSize:
-        t = current_theme().control("badge")
+        t = control_tokens(self, "badge")
         metrics = QFontMetrics(self._font())
         text = metrics.horizontalAdvance(self.text())
         height = max(t.metric("height"), metrics.height())
@@ -98,7 +100,7 @@ class Badge(QLabel):
         return self.sizeHint()
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme().control("badge")
+        t = control_tokens(self, "badge")
         enabled = self.isEnabled()
         tone = t.color(self._tone)
         with QPainter(self) as painter:

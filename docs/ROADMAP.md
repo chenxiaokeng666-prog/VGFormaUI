@@ -149,7 +149,7 @@ docs/specs/per-widget-styling.md. Done before more components are added, so they
 - [x] Stage 2: Button, and text colour on a styled Card (4.42).
 - [x] Stage 3: named looks (`look=`) and styles for a whole area (`set_area_style`).
 - [ ] Stage 4: shadows, gradients as values, transitions, whole-widget opacity.
-- [ ] Stage 5: every other component, with a test that fails if a new component ships without `style=`.
+- [x] Stage 5: every other component, with a test that fails if a new component ships without `style=`.
 
 ### Step 3: feedback, dialogs and inputs
 

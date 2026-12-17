@@ -7,10 +7,11 @@ from PySide6.QtWidgets import QLabel, QSizePolicy, QStatusBar, QToolTip, QWidget
 from shiboken6 import isValid
 
 from vgforma_ui.components._base import check_choice, set_props, themed
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.icons import themed_icon
 from vgforma_ui.components.link_button import LinkButton
 from vgforma_ui.theme.colors import to_qcolor
-from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 _TONE_ICONS = {
@@ -20,7 +21,7 @@ _TONE_ICONS = {
 
 def _font(widget: QWidget) -> QFont:
     font = QFont(widget.font())
-    font.setPixelSize(current_theme().control("status_bar").metric("font_size"))
+    font.setPixelSize(control_tokens(widget, "status_bar").metric("font_size"))
     return font
 
 
@@ -95,11 +96,11 @@ class StatusItem(QLabel):
     def _lead(self) -> int:
         if self._icon.isNull():
             return 0
-        t = current_theme().control("status_bar")
+        t = control_tokens(self, "status_bar")
         return t.metric("icon_size") + (t.metric("gap") if self.text() else 0)
 
     def _natural(self, text: str) -> QSize:
-        t = current_theme().control("status_bar")
+        t = control_tokens(self, "status_bar")
         metrics = QFontMetrics(_font(self))
         width = 2 * t.metric("padding") + self._lead() + metrics.horizontalAdvance(text)
         return QSize(width, max(metrics.height(), t.metric("icon_size")))
@@ -115,7 +116,7 @@ class StatusItem(QLabel):
         return QSize(min(hint.width(), self._natural("…" if self.text() else "").width()), hint.height())
 
     def _room(self) -> int:
-        padding = current_theme().control("status_bar").metric("padding")
+        padding = control_tokens(self, "status_bar").metric("padding")
         return max(0, self.width() - 2 * padding - self._lead())
 
     def is_elided(self) -> bool:
@@ -131,7 +132,7 @@ class StatusItem(QLabel):
         return super().event(event)
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme().control("status_bar")
+        t = control_tokens(self, "status_bar")
         padding, size = t.metric("padding"), t.metric("icon_size")
         direction = self.layoutDirection()
         rtl = direction == Qt.LayoutDirection.RightToLeft
@@ -152,6 +153,7 @@ class StatusItem(QLabel):
                              align | Qt.AlignmentFlag.AlignAbsolute | Qt.AlignmentFlag.AlignVCenter, label)
 
 
+@styleable
 class StatusBar(QStatusBar):
     """A ``QStatusBar`` painted from theme tokens.
 
@@ -204,11 +206,11 @@ class StatusBar(QStatusBar):
         super().removeWidget(widget)
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        self.setMinimumHeight(theme.control("status_bar").metric("height"))
+        self.setMinimumHeight(control_tokens(self, "status_bar", theme).metric("height"))
         self.update()
 
     def _message_rect(self) -> QRect:
-        t = current_theme().control("status_bar")
+        t = control_tokens(self, "status_bar")
         inset = 2 * t.metric("padding")
         left, right = inset, self.width() - inset
         self._trailing = [w for w in self._trailing if isValid(w) and w.parent() is self]
@@ -222,7 +224,7 @@ class StatusBar(QStatusBar):
         return QRect(left, 0, max(0, right - left), self.height())
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme().control("status_bar")
+        t = control_tokens(self, "status_bar")
         border = t.metric("border_width")
         with QPainter(self) as painter:
             painter.fillRect(self.rect(), to_qcolor(t.color("background")))

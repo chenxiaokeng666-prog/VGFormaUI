@@ -6,11 +6,12 @@ from PySide6.QtGui import QHideEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QCheckBox, QSizePolicy, QWidget
 
 from vgforma_ui.components._base import set_props, themed
+from vgforma_ui.components._styleable import styleable, tokens
 from vgforma_ui.theme.colors import to_qcolor
-from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
+@styleable
 class Switch(QCheckBox):
     """Labelled two-state preference. Use toggled(bool) for immediate changes.
 
@@ -51,7 +52,7 @@ class Switch(QCheckBox):
         self._move_thumb(float(self.isChecked()))
 
     def _toggle(self, checked: bool) -> None:
-        duration = current_theme().control("switch").metric("motion")
+        duration = tokens(self, "switch").metric("motion")
         if not duration or not self.isVisible():
             self._settle()
             return
@@ -78,7 +79,7 @@ class Switch(QCheckBox):
         return self.rect().contains(pos)
 
     def sizeHint(self) -> QSize:
-        t = current_theme().control("switch")
+        t = tokens(self, "switch")
         sizes = [self.fontMetrics().size(Qt.TextFlag.TextShowMnemonic, text) for text in self._labels()]
         label = max(sizes, key=lambda size: size.width())
         return QSize(label.width() + t.metric("width") + t.metric("gap") + 2 * t.metric("padding"),
@@ -88,7 +89,7 @@ class Switch(QCheckBox):
         return self.sizeHint()
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme().control("switch")
+        t = tokens(self, "switch")
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         pad = t.metric("padding")
         width = t.metric("width")

@@ -6,8 +6,9 @@ from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from vgforma_ui.components._base import check_choice
 from vgforma_ui.components._notice import TONES, _check_title, _Notice
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.theme.colors import to_qcolor
-from vgforma_ui.theme.manager import current_theme
 
 
 def _with_opacity(color: str, percent: int) -> QColor:
@@ -16,6 +17,7 @@ def _with_opacity(color: str, percent: int) -> QColor:
     return result
 
 
+@styleable
 class InfoBar(_Notice):
     """A message that belongs to the page and stays until it is dismissed.
 
@@ -79,10 +81,10 @@ class InfoBar(_Notice):
         self.dismissed.emit()
 
     def _fill_colors(self) -> tuple[QColor, ...]:
-        t = current_theme().control("info_bar")
+        t = control_tokens(self, "info_bar")
         tint = _with_opacity(t.color(self._tone), t.metric("tint_opacity"))
         return (to_qcolor(t.color("background")), tint)
 
     def _border_color(self) -> QColor:
-        t = current_theme().control("info_bar")
+        t = control_tokens(self, "info_bar")
         return _with_opacity(t.color(self._tone), t.metric("border_opacity"))

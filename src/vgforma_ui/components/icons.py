@@ -10,6 +10,8 @@ from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QToolButton, QWidget
 
 from vgforma_ui.components._base import set_props, themed
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.styles.qss import button_ink
 from vgforma_ui.theme.colors import is_hex_color, to_qcolor
 from vgforma_ui.theme.controls import ControlKind
@@ -207,6 +209,7 @@ def _make_icon(name: str, role: str, *, rtl: bool, disabled_role: str) -> QIcon:
     return QIcon(_Engine(name, role, rtl, path, disabled_role))
 
 
+@styleable
 class Icon(QWidget):
     """Decorative icon. Supply accessible_name when the graphic conveys information."""
 
@@ -221,7 +224,7 @@ class Icon(QWidget):
         self._apply_theme(themed(self))
 
     def _apply_theme(self, t: ThemeSnapshot) -> None:
-        size = t.control("icon").metric("size")
+        size = control_tokens(self, "icon", t).metric("size")
         self.setFixedSize(QSize(size, size))
         self.update()
 
@@ -231,9 +234,15 @@ class Icon(QWidget):
                 painter.translate(self.width(), 0)
                 painter.scale(-1, 1)
             mode = QIcon.Mode.Normal if self.isEnabled() else QIcon.Mode.Disabled
-            self._icon.paint(painter, self.rect(), Qt.AlignmentFlag.AlignCenter, mode)
+            icon = self._icon
+            if self._overrides:
+                t = control_tokens(self, "icon")
+                icon = _make_icon(self._name, t.color("foreground"), rtl=False,
+                                  disabled_role=t.color("disabled_foreground"))
+            icon.paint(painter, self.rect(), Qt.AlignmentFlag.AlignCenter, mode)
 
 
+@styleable
 class IconButton(QToolButton):
     """Icon-only control backed by a Qt action. Reuse defaultAction() in a menu or toolbar."""
 
@@ -258,7 +267,7 @@ class IconButton(QToolButton):
         self._apply_theme(themed(self))
 
     def _apply_theme(self, t: ThemeSnapshot) -> None:
-        style = t.control("icon_button")
+        style = control_tokens(self, "icon_button", t)
         side = style.metric("size")
         self.setFixedSize(side, side)
         extent = min(style.metric("icon_size"), max(1, side - style.metric("focus_width") * 2))
@@ -266,6 +275,19 @@ class IconButton(QToolButton):
         # The icon engine resolves colours on paint. Replacing QAction.icon on theme
         # changes would also reset a button disabled locally to its action's enabled state.
         self.update()
+
+    def _style_changed(self, theme: ThemeSnapshot) -> None:
+        styled = bool(self._overrides)
+        if self._name is None or not (styled or self.__dict__.get("_icon_styled")):
+            return
+        self._icon_styled = styled
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        if styled:
+            t = control_tokens(self, "icon_button", theme)
+            icon = _make_icon(self._name, t.color("icon"), rtl=rtl, disabled_role=t.color("disabled_icon"))
+        else:
+            icon = themed_icon(self._name, role="icon_button.icon", rtl=rtl)
+        self.defaultAction().setIcon(icon)
 
     def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)

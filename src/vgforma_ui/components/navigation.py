@@ -17,6 +17,8 @@ from PySide6.QtWidgets import (
 )
 
 from vgforma_ui.components._base import mark_scrollbars, set_props, themed
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.icons import IconButton, themed_icon
 from vgforma_ui.components.text import Text
 from vgforma_ui.layouts.boxes import Column, Row
@@ -42,7 +44,7 @@ class _RouteButton(QToolButton):
 
     def _selection_changed(self, checked: bool) -> None:
         t = current_theme()
-        duration = t.control("navigation_view").metric("motion")
+        duration = control_tokens(self, "navigation_view", t).metric("motion")
         self._animation.stop()
         target = 1.0 if checked else 0.0
         if not checked or not duration or not self.isVisible():
@@ -60,7 +62,7 @@ class _RouteButton(QToolButton):
         super().hideEvent(event)
 
     def sizeHint(self) -> QSize:
-        t = current_theme().control("navigation_view")
+        t = control_tokens(self, "navigation_view")
         inset = 2 * (t.metric("focus_width") + t.metric("route_padding"))
         width = self.iconSize().width() + inset
         if self.toolButtonStyle() != Qt.ToolButtonStyle.ToolButtonIconOnly:
@@ -71,7 +73,7 @@ class _RouteButton(QToolButton):
         return self.sizeHint()
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme().control("navigation_view")
+        t = control_tokens(self, "navigation_view")
         option = QStyleOptionToolButton()
         self.initStyleOption(option)
         option.text = ""
@@ -109,6 +111,7 @@ class _RouteButton(QToolButton):
             painter.drawRoundedRect(QRectF(x, (self.height() - height) / 2, width, height), width / 2, width / 2)
 
 
+@styleable
 class NavigationView(QWidget):
     """Own the pages once added. Route keys stay independent of labels and ordering."""
 
@@ -227,7 +230,7 @@ class NavigationView(QWidget):
         return Qt.ToolButtonStyle.ToolButtonTextBesideIcon
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        self._tokens = theme.control("navigation_view")
+        self._tokens = control_tokens(self, "navigation_view", theme)
         self._body.box().setSpacing(self._tokens.metric("layout_gap"))
         self._sidebar.box().setSpacing(self._tokens.metric("sidebar_gap"))
         self._header.box().setSpacing(self._tokens.metric("header_gap"))

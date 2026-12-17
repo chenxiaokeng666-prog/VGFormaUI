@@ -18,11 +18,11 @@ from PySide6.QtWidgets import QApplication, QFrame, QGridLayout, QWidget
 from shiboken6 import isValid
 
 from vgforma_ui.components._base import check_choice, themed
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.button import Button
 from vgforma_ui.components.icons import IconButton, themed_icon
 from vgforma_ui.components.text import Text
 from vgforma_ui.theme.colors import to_qcolor
-from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 TONES = ("info", "success", "warning", "danger")
@@ -48,7 +48,7 @@ class _ToneIcon(QWidget):
         self.update()
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        size = current_theme().control(self._kind).metric("icon_size")
+        size = control_tokens(self, self._kind).metric("icon_size")
         box = QRect(0, 0, size, size)
         box.moveCenter(self.rect().center())
         with QPainter(self) as painter:
@@ -179,7 +179,7 @@ class _Notice(QFrame):
             self.update()
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        t = theme.control(self._kind)
+        t = control_tokens(self, self._kind, theme)
         grid = self.layout()
         pad = t.metric("padding") + t.metric("border_width")
         grid.setContentsMargins(pad, pad, pad, pad)
@@ -193,13 +193,13 @@ class _Notice(QFrame):
 
     def _fill_colors(self) -> tuple[QColor, ...]:
         """The colours painted over each other to make the surface, bottom first."""
-        return (to_qcolor(current_theme().control(self._kind).color("background")),)
+        return (to_qcolor(control_tokens(self, self._kind).color("background")),)
 
     def _border_color(self) -> QColor:
-        return to_qcolor(current_theme().control(self._kind).color("border"))
+        return to_qcolor(control_tokens(self, self._kind).color("border"))
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        t = current_theme().control(self._kind)
+        t = control_tokens(self, self._kind)
         border, radius = t.metric("border_width"), t.metric("radius")
         box = QRectF(self.rect())
         with QPainter(self) as painter:

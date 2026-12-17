@@ -17,9 +17,10 @@ from PySide6.QtWidgets import (
 
 from vgforma_ui.components._base import mark_scrollbars, set_props, themed
 from vgforma_ui.components._popup import paint_surface, place_popup, work_area
+from vgforma_ui.components._styleable import styleable
+from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.controls import ControlTokens
-from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
@@ -33,14 +34,15 @@ def _surface_tokens(t: ControlTokens) -> ControlTokens:
 class _OptionDelegate(QStyledItemDelegate):
     def __init__(self, combo: QComboBox) -> None:
         super().__init__(combo)
+        self._vgf_owner = combo
 
     def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex) -> QSize:
         size = super().sizeHint(option, index)
-        t = current_theme().control("combo_box")
+        t = control_tokens(self, "combo_box")
         return QSize(size.width() + t.metric("option_extra_width"), max(size.height(), t.metric("option_height")))
 
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex) -> None:
-        t = current_theme().control("combo_box")
+        t = control_tokens(self, "combo_box")
         opt = QStyleOptionViewItem(option)
         self.initStyleOption(opt, index)
         state = QStyle.StateFlag
@@ -75,6 +77,7 @@ class _OptionDelegate(QStyledItemDelegate):
         painter.restore()
 
 
+@styleable
 class ComboBox(QComboBox):
     """Single selection with native keyboard, model, item data and activation signals."""
 
@@ -94,7 +97,7 @@ class ComboBox(QComboBox):
         self._apply_theme(themed(self))
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
-        t = theme.control("combo_box")
+        t = control_tokens(self, "combo_box", theme)
         font = self.font()
         font.setPixelSize(t.metric("font_size"))
         self.setFont(font)
@@ -125,7 +128,7 @@ class ComboBox(QComboBox):
             self._place_popup(container)
 
     def _place_popup(self, container: QWidget) -> None:
-        t = current_theme().control("combo_box")
+        t = control_tokens(self, "combo_box")
         margin = t.metric("shadow_size")
         edge = t.metric("border_width")
         pad = t.metric("popup_padding")
@@ -156,11 +159,11 @@ class ComboBox(QComboBox):
             kind = event.type()
             if kind == QEvent.Type.Paint:
                 with QPainter(watched) as painter:
-                    tokens = _surface_tokens(current_theme().control("combo_box"))
+                    tokens = _surface_tokens(control_tokens(self, "combo_box"))
                     paint_surface(painter, QRectF(watched.rect()), tokens)
                 return True
             if kind == QEvent.Type.MouseButtonPress:
-                margin = current_theme().control("combo_box").metric("shadow_size")
+                margin = control_tokens(self, "combo_box").metric("shadow_size")
                 surface = watched.rect().adjusted(margin, margin, -margin, -margin)
                 if not surface.contains(event.position().toPoint()):
                     self.hidePopup()
@@ -171,7 +174,7 @@ class ComboBox(QComboBox):
         if self.isEditable():
             super().paintEvent(event)
             return
-        t = current_theme().control("combo_box")
+        t = control_tokens(self, "combo_box")
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         offset = t.metric("height") / 2
         x = offset if rtl else self.width() - offset

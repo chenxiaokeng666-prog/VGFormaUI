@@ -291,8 +291,61 @@ def _looks_demo() -> tuple[QWidget, Callable[[bool], None]]:
     return Column(look_card, area, gap=4), apply
 
 
+_PLUM = "#7C3AED"
+_AREA_STYLES = {
+    "TextInput": {"border": _PLUM, "radius": 999, "border_width": 2},
+    "ComboBox": {"border": _PLUM, "radius": 999, "fill": _PLUM},
+    "Switch": {"fill": _PLUM},
+    "Checkbox": {"fill": _PLUM, "radius": 9},
+    "RadioGroup": {"fill": _PLUM},
+    "Slider": {"fill": _PLUM, "thumb": "#EDE9FE", "border": _PLUM, "thickness": 6},
+    "ProgressBar": {"fill": _PLUM, "thickness": 10},
+    "SegmentedControl": {"fill": _PLUM, "radius": 999},
+    "Badge": {"fill": _PLUM},
+    "IconButton": {"background": "#7C3AED1F", "foreground": _PLUM, "radius": 999},
+    "LinkButton": {"foreground": _PLUM},
+    "InfoBar": {"fill": _PLUM, "radius": 18},
+    "Separator": {"fill": "#7C3AED66", "thickness": 2},
+}
+
+
+def _controls_demo() -> tuple[QWidget, Callable[[bool], None]]:
+    name = TextInput(tr("Summer catalogue"))
+    folder = ComboBox(tr("Folder"), [tr("All folders"), tr("Catalogue"), tr("Studio")])
+    view = SegmentedControl(tr("View"))
+    for key, label in (("grid", tr("Grid")), ("list", tr("List")), ("map", tr("Map"))):
+        view.add_item(key, label)
+    bar = ProgressBar(label=tr("Upload"), size="md")
+    bar.setValue(68)
+    size = Slider(tr("Thumbnail size"), value=60)
+    switch = Switch(tr("Notify me"), checked=True)
+    check = Checkbox(tr("Include subfolders"), state=Qt.CheckState.Checked)
+    area = Card(
+        Text(tr("Every component takes it"), variant="heading"),
+        Text(tr("One set_area_style() call on this card. Nothing inside has a style of its own."), variant="muted"),
+        Row(name, folder, gap=3),
+        Row(view, Badge(tr("12 new"), tone="accent"), IconButton("heart", tr("Favourite")),
+            LinkButton(tr("Read more"), icon="external-link"), Spacer(), gap=3, align="center"),
+        Row(switch, check, Spacer(), gap=6, align="center"),
+        size, bar, Separator(), InfoBar(tr("Indexing is paused"), closable=False),
+    )
+    dark = Card(
+        Text(tr("Labels follow a dark card"), variant="heading"),
+        Row(Checkbox(tr("Keep originals"), state=Qt.CheckState.Checked), Switch(tr("Back up nightly"), checked=True),
+            Spacer(), gap=6, align="center"),
+        RadioGroup(tr("Quality"), [("high", tr("High")), ("small", tr("Smaller files"))]),
+    )
+
+    def apply(styled: bool) -> None:
+        set_area_style(area, _AREA_STYLES if styled else None)
+        dark.set_style_overrides(_STYLED["dark_card"] if styled else None)
+
+    return Column(area, dark, gap=4), apply
+
+
 def styling_page() -> QWidget:
     looks, apply_looks = _looks_demo()
+    controls, apply_controls = _controls_demo()
     inner = Card(Text(tr("Inner card"), variant="heading"),
                  Text(tr("Has its own style. Nothing from the outer card reaches it."), variant="muted"))
     outer = Card(Text(tr("Outer card"), variant="heading"),
@@ -315,6 +368,7 @@ def styling_page() -> QWidget:
 
     def apply(styled: bool) -> None:
         apply_looks(styled)
+        apply_controls(styled)
         for key, widget in targets.items():
             widget.set_style_overrides(_STYLED[key] if styled else None)
         code.setText(
@@ -339,7 +393,7 @@ def styling_page() -> QWidget:
         Text(tr("A theme restyles every widget of a kind. style= restyles one widget. High contrast keeps its own "
                 "colours and applies only the sizes."), variant="muted"),
         Row(switch, Spacer()), row, dark_card, Row(*buttons.values(), Spacer(), gap=3, align="center"),
-        looks, Card(code), Spacer(), gap=4,
+        looks, controls, Card(code), Spacer(), gap=4,
     )
 
 
