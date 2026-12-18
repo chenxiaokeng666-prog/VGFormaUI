@@ -91,7 +91,7 @@ from vgforma_ui.theme.tokens import ThemeSnapshot
 from vgforma_ui.window_state import WindowState, apply_window_state, bind_window_state, capture_window_state
 from vgforma_ui.windows_integration import TrayHelper, send_native_notification, set_window_backdrop
 
-__version__ = "0.1.0a1"
+__version__ = "0.1.0a2"
 
 __all__ = [
     "ACCENTS",
