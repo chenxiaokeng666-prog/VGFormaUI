@@ -1,15 +1,49 @@
 # VGForma UI
 
-A modern, token-driven Windows-style UI component library for Python desktop applications, built on **PySide6 (Qt 6)** and **Python 3.11+**.
+[![CI](https://github.com/paamsteps/VGFormaUI/actions/workflows/ci.yml/badge.svg)](https://github.com/paamsteps/VGFormaUI/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![PySide6](https://img.shields.io/badge/PySide6-6.8%2B-41CD52.svg)](https://doc.qt.io/qtforpython-6/)
 
-**MIT-licensed — free for commercial and open-source apps.** No GPL/copyleft code.
+A modern, customizable, **MIT-licensed** desktop UI component library for **Python 3.11+** and **PySide6 (Qt 6)** — featuring design tokens, adaptive layouts, animations, accessibility, and Windows 11-inspired experiences.
 
-> **Status: 0.0.1 (pre-release).** The API may evolve before `0.1.0`. See [docs/ROADMAP.md](docs/ROADMAP.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+**MIT-licensed — free for commercial and open-source apps.** Built 100% clean-room (no GPL/copyleft code).
+
+| Light Mode | Dark Mode |
+|---|---|
+| ![VGForma UI Light](docs/assets/gallery-light.png) | ![VGForma UI Dark](docs/assets/gallery-dark.png) |
+
+## Quick Start
 
 ```bash
-pip install -e ".[dev]"
-vgforma-gallery
+pip install vgforma-ui   # or: pip install -e ".[dev]"
+vgforma-gallery          # launch the interactive component gallery
 ```
+
+```python
+import sys
+from PySide6.QtWidgets import QApplication, QMainWindow
+from vgforma_ui import Button, Card, Text, ThemeManager
+
+app = QApplication(sys.argv)
+ThemeManager.install(app, preset="mist", mode="system")
+
+win = QMainWindow()
+win.setWindowTitle("Hello VGForma UI")
+win.setCentralWidget(
+    Card(
+        Text("Welcome to VGForma UI", variant="title"),
+        Text("Token-driven PySide6 components under MIT.", variant="muted"),
+        Button("Get Started", variant="primary"),
+    )
+)
+win.resize(460, 240)
+win.show()
+sys.exit(app.exec())
+```
+
+- **Documentation**: [docs/index.md](docs/index.md) · **Customization**: [docs/CUSTOMIZATION.md](docs/CUSTOMIZATION.md)
+- **Roadmap**: [docs/ROADMAP.md](docs/ROADMAP.md) · **Contributing**: [CONTRIBUTING.md](CONTRIBUTING.md) · **Security**: [SECURITY.md](SECURITY.md)
 
 ## Available in this checkout
 

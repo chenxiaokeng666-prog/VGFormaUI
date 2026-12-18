@@ -1,0 +1,36 @@
+site_name: VGForma UI
+site_description: A modern, customizable, MIT-licensed desktop UI component library for Python and PySide6.
+site_url: https://paamsteps.github.io/VGFormaUI/
+repo_url: https://github.com/paamsteps/VGFormaUI
+repo_name: paamsteps/VGFormaUI
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - content.code.copy
+
+nav:
+  - Home: index.md
+  - Getting Started: guide/getting-started.md
+  - Components: guide/components.md
+  - Themes & Windows: guide/themes.md
+  - Styling & Tokens: CUSTOMIZATION.md
+  - Layouts: guide/layouts.md
+  - Examples: guide/examples.md
+  - Contributing: guide/contributing.md
+  - Roadmap: ROADMAP.md

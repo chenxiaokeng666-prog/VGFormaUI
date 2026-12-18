@@ -1,0 +1,10 @@
+# Default owners for VGFormaUI
+* @paamsteps
+
+# Core areas (expand as community maintainers join)
+/src/vgforma_ui/components/ @paamsteps
+/src/vgforma_ui/theme/ @paamsteps
+/src/vgforma_ui/styles/ @paamsteps
+/src/vgforma_ui/data/ @paamsteps
+/docs/ @paamsteps
+/.github/ @paamsteps
