@@ -11,7 +11,7 @@ A modern, customizable, **MIT-licensed** desktop UI component library for **Pyth
 
 | Light Mode | Dark Mode |
 |---|---|
-| ![VGForma UI Light](docs/assets/gallery-light.png) | ![VGForma UI Dark](docs/assets/gallery-dark.png) |
+| ![VGForma UI Light](https://raw.githubusercontent.com/paamsteps/VGFormaUI/main/docs/assets/gallery-light.png) | ![VGForma UI Dark](https://raw.githubusercontent.com/paamsteps/VGFormaUI/main/docs/assets/gallery-dark.png) |
 
 ## Quick Start
 

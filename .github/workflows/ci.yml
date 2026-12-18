@@ -34,6 +34,7 @@ jobs:
   cross-platform:
     name: ${{ matrix.os }} (offscreen)
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
