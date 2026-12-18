@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import math
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -577,6 +578,11 @@ class VirtualGrid(QListView):
                 self.preview_requested.emit(item)
             event.accept()
             return
+        if sys.platform == "darwin" and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            if not event.isAutoRepeat() and self.currentIndex().isValid():
+                self.activated.emit(self.currentIndex())
+                event.accept()
+                return
         super().keyPressEvent(event)
 
     def contextMenuEvent(self, event: QContextMenuEvent) -> None:

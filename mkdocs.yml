@@ -34,3 +34,15 @@ nav:
   - Examples: guide/examples.md
   - Contributing: guide/contributing.md
   - Roadmap: ROADMAP.md
+
+exclude_docs: |
+  API_GUIDELINES.md
+  COMPONENT_SPEC_TEMPLATE.md
+  COMPONENT_STUDY.md
+  DESIGN_REVIEW_CHECKLIST.md
+  FLEXIBILITY_STUDY.md
+  ISSUES.md
+  SPECIFICATION.md
+  STATUS_REVIEW.md
+  VERIFICATION.md
+  specs/

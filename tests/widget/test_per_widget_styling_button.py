@@ -1,4 +1,6 @@
 """Per-widget style overrides on Button."""
+import sys
+
 import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QIcon, QKeySequence
@@ -188,6 +190,7 @@ def test_focus_does_not_change_the_size(host):
 
 # ---- behaviour stays Qt's ----
 
+@pytest.mark.skipif(sys.platform == "darwin", reason="macOS disables widget mnemonics by default")
 def test_mnemonic(host):
     button = make(host, {"background": RED}, text="&Save")
     assert button.shortcut() == QKeySequence("Alt+S")

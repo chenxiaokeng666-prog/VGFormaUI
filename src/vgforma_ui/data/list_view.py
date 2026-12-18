@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import math
 import queue
+import sys
 import threading
 from collections.abc import Hashable
 from dataclasses import dataclass, field
@@ -27,7 +28,7 @@ from PySide6.QtCore import (
     QTimer,
     Signal,
 )
-from PySide6.QtGui import QFont, QFontMetrics, QHideEvent, QPainter, QPainterPath, QPaintEvent, QPen, QPixmap
+from PySide6.QtGui import QFont, QFontMetrics, QHideEvent, QKeyEvent, QPainter, QPainterPath, QPaintEvent, QPen, QPixmap
 from PySide6.QtWidgets import QAbstractItemView, QListView, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QWidget
 
 from vgforma_ui.components._base import check_choice, mark_scrollbars, set_props, themed
@@ -582,6 +583,14 @@ class VirtualList(QListView):
     def _activate_item(self, index: QModelIndex) -> None:
         if (item := self._item_at(index)) is not None:
             self.item_activated.emit(item)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if sys.platform == "darwin" and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            if not event.isAutoRepeat() and self.currentIndex().isValid():
+                self.activated.emit(self.currentIndex())
+                event.accept()
+                return
+        super().keyPressEvent(event)
 
     def current_item(self) -> ListItem | None:
         return self._item_at(self.currentIndex())
