@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0a1 (2026-12-18)
+
 - Open-source launch readiness: widen `requires-python` to `>=3.11` in `pyproject.toml`, expand CI matrix for Python 3.11–3.14 (Windows) + Ubuntu/macOS offscreen, add `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, and GitHub issue/PR templates, and replace internal app names with neutral examples.
 
 - Complete remaining P2/P3 library features: type ramp `line_heights` & `tabular_numbers` (`2.5`), raised `Card` & `Tooltip` depth (`2.6`, `3.2`), `NavigationRail(edge_to_edge=True)` & animated `NavigationView` collapse/page transitions (`3.4`, `3.6`), `Tooltip` fade + `title`/`shortcut` (`3.5`), built-in kind recipes (`2.7`), unified `easing` tokens (`2.8`), `ThemeScope` (`2.9`), `ResponsiveContainer` (`2.10`), `LazyListModel` row eviction (`5.4`), density-scaled `icon` size/stroke (`6.4`), and Windows `set_window_backdrop`, `send_native_notification`, & `TrayHelper` (`7.5`, `7.7`, `7.8`).
