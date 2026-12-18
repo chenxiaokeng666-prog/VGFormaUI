@@ -5,11 +5,12 @@ from PySide6.QtCore import QEvent, QObject, QRect, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QIcon, QKeyEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QToolButton, QVBoxLayout, QWidget
 
-from vgforma_ui.components._base import check_choice, set_props, themed
+from vgforma_ui.components._base import check_choice, has_focus_visible, set_props, themed, track_focus_visible
 from vgforma_ui.components._styleable import styleable
 from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.icons import themed_icon
 from vgforma_ui.theme.colors import to_qcolor
+from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 _STATUS_TONES = ("accent", "info", "success", "warning", "danger")
@@ -23,6 +24,7 @@ class _RailButton(QToolButton):
         self._tone = ""
         self.setCheckable(True)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
+        track_focus_visible(self)
 
     def paintEvent(self, event: QPaintEvent) -> None:
         t = control_tokens(self, "navigation_rail")
@@ -39,7 +41,7 @@ class _RailButton(QToolButton):
             elif enabled and self.underMouse():
                 painter.setBrush(to_qcolor(t.color("hover")))
                 painter.drawRoundedRect(box, radius, radius)
-            if self.hasFocus() and ring:
+            if has_focus_visible(self) and ring:
                 painter.setBrush(Qt.BrushStyle.NoBrush)
                 painter.setPen(QPen(to_qcolor(t.color("focus")), ring))
                 painter.drawRoundedRect(box, radius, radius)
@@ -75,7 +77,7 @@ class NavigationRail(QWidget):
     selection_changed = Signal(str)
     item_activated = Signal(str)
 
-    def __init__(self, parent: QWidget | None = None, *, label: str) -> None:
+    def __init__(self, parent: QWidget | None = None, *, label: str, edge_to_edge: bool = False) -> None:
         if not label.strip():
             raise ValueError("label must not be empty: it is the rail's accessible name")
         super().__init__(parent)
@@ -83,6 +85,7 @@ class NavigationRail(QWidget):
         self._footer_keys: list[str] = []
         self._current: str | None = None
         self._roving: str | None = None
+        self._edge_to_edge = edge_to_edge
         set_props(self, vgf="navigation-rail")
         self.setAccessibleName(label)
         outer = QVBoxLayout(self)
@@ -191,14 +194,22 @@ class NavigationRail(QWidget):
                     return True
         return super().eventFilter(watched, event)
 
+    def edge_to_edge(self) -> bool:
+        return self._edge_to_edge
+
+    def set_edge_to_edge(self, enabled: bool) -> None:
+        self._edge_to_edge = bool(enabled)
+        self._apply_theme(current_theme())
+
     def _size(self, button: _RailButton) -> None:
         t = control_tokens(self, "navigation_rail")
         side = t.metric("item_size")
-        button.setFixedSize(QSize(side, side))
+        width = t.metric("width") if self._edge_to_edge else side
+        button.setFixedSize(QSize(width, side))
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
         t = control_tokens(self, "navigation_rail", theme)
-        pad = t.metric("padding")
+        pad = 0 if self._edge_to_edge else t.metric("padding")
         self.layout().setContentsMargins(0, pad, 0, pad)
         for box in (self._top, self._bottom):
             box.setSpacing(t.metric("gap"))

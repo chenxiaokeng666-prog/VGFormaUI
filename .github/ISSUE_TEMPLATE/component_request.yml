@@ -1,0 +1,17 @@
+name: Component or feature request
+description: Propose a new component, theme token, or enhancement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Describe the component or capability you want and the use case behind it.
+    validations:
+      required: true
+  - type: textarea
+    id: api
+    attributes:
+      label: Suggested API / behaviour
+      description: Expected widget name, signals, states, and keyboard/accessibility behaviour.

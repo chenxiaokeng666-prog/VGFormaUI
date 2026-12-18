@@ -12,6 +12,7 @@ from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.icons import themed_icon
 from vgforma_ui.components.link_button import LinkButton
 from vgforma_ui.theme.colors import to_qcolor
+from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 _TONE_ICONS = {
@@ -144,8 +145,18 @@ class StatusItem(QLabel):
             if not self._icon.isNull():
                 x = self.width() - padding - size if rtl else padding
                 mode = QIcon.Mode.Normal if self.isEnabled() else QIcon.Mode.Disabled
-                self._icon.paint(painter, QRect(x, (self.height() - size) // 2, size, size),
-                                 Qt.AlignmentFlag.AlignCenter, mode)
+                name = self._icon_name or _TONE_ICONS[self._tone]
+                if name and self._tone == "neutral":
+                    if not self.isEnabled():
+                        color = t.color("disabled_foreground")
+                    elif t.color("foreground") != current_theme().control("status_bar").color("foreground"):
+                        color = t.color("foreground")
+                    else:
+                        color = t.color("icon")
+                    themed_icon(name, role=color).paint(painter, QRect(x, (self.height() - size) // 2, size, size))
+                else:
+                    self._icon.paint(painter, QRect(x, (self.height() - size) // 2, size, size),
+                                     Qt.AlignmentFlag.AlignCenter, mode)
             start = padding if rtl else padding + self._lead()
             painter.setPen(to_qcolor(t.color("foreground" if self.isEnabled() else "disabled_foreground")))
             align = Qt.AlignmentFlag.AlignRight if rtl else Qt.AlignmentFlag.AlignLeft

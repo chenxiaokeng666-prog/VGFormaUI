@@ -16,7 +16,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from vgforma_ui.components._base import set_props, themed
+from vgforma_ui.components._base import has_focus_visible, set_props, themed, track_focus_visible
+from vgforma_ui.components._state import SelectedStateMixin
 from vgforma_ui.components._styleable import styleable, tokens
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.manager import ThemeManager
@@ -54,7 +55,7 @@ def _paint_indicator(widget: QCheckBox | QRadioButton) -> None:
             label.palette.setColor(label.palette.ColorRole.WindowText,
                                    to_qcolor(theme.color("foreground" if enabled else "disabled_foreground")))
             style.drawControl(control, label, painter, widget)
-            if widget.hasFocus():
+            if has_focus_visible(widget):
                 thickness = theme.metric("focus_width")
                 inset = thickness / 2
                 if thickness:
@@ -92,7 +93,7 @@ def _paint_indicator(widget: QCheckBox | QRadioButton) -> None:
 
 
 @styleable
-class Checkbox(QCheckBox):
+class Checkbox(SelectedStateMixin, QCheckBox):
     """A labelled checkbox. Use Qt's checkStateChanged for three-state values."""
 
     def __init__(
@@ -102,9 +103,21 @@ class Checkbox(QCheckBox):
         if state == Qt.CheckState.PartiallyChecked and not tristate:
             raise ValueError("PartiallyChecked requires tristate=True")
         super().__init__(text, parent)
+        self._read_only = False
         set_props(self, vgf="choice")
+        track_focus_visible(self, repolish_on_change=True)
         self.setTristate(tristate)
         self.setCheckState(state)
+
+    def is_read_only(self) -> bool:
+        return self._read_only
+
+    def set_read_only(self, read_only: bool) -> None:
+        self._read_only = bool(read_only)
+
+    def nextCheckState(self) -> None:
+        if not self._read_only:
+            super().nextCheckState()
 
     def paintEvent(self, event: QPaintEvent) -> None:
         if ThemeManager.instance() is not None:
@@ -113,6 +126,10 @@ class Checkbox(QCheckBox):
 
 
 class _RadioButton(QRadioButton):
+    def __init__(self, text: str, parent: QWidget | None = None) -> None:
+        super().__init__(text, parent)
+        track_focus_visible(self, repolish_on_change=True)
+
     def paintEvent(self, event: QPaintEvent) -> None:
         if ThemeManager.instance() is not None:
             super().paintEvent(event)

@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Hashable, Sequence
+from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
 
@@ -14,6 +14,36 @@ class ListItem:
     id: object
     title: str
     subtitle: str = ""
+
+
+@dataclass(frozen=True)
+class ItemBadge:
+    """A short, passive status label for a data item."""
+
+    text: str
+    tone: str = "neutral"
+
+    def __post_init__(self) -> None:
+        if not self.text.strip():
+            raise ValueError("text must not be empty")
+        tones = ("neutral", "accent", "info", "success", "warning", "danger")
+        if self.tone not in tones:
+            raise ValueError(f"tone must be one of {', '.join(tones)}; got {self.tone!r}")
+
+
+@dataclass(frozen=True)
+class DetailedListItem(ListItem):
+    """Plain data for a detailed row. A named icon can stand in for a missing thumbnail."""
+
+    detail: str = field(default="", kw_only=True)
+    icon: str = field(default="", kw_only=True)
+    thumbnail: Hashable | None = field(default=None, kw_only=True)
+    badges: tuple[ItemBadge, ...] = field(default=(), kw_only=True)
+
+    def __post_init__(self) -> None:
+        if self.thumbnail is not None:
+            hash(self.thumbnail)
+        object.__setattr__(self, "badges", tuple(self.badges))
 
 
 @runtime_checkable

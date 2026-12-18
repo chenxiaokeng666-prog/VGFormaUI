@@ -19,6 +19,9 @@ Read [AGENTS.md](../../../AGENTS.md). Start with `src/vgforma_ui/data/provider.p
 - Use Qt model notifications and `QAbstractItemModelTester`. Check known and unknown totals,
   partial final pages and repeated fetch attempts. Paint visible items with delegates.
   Keep row backgrounds and focus outlines inset and rounded without changing the item geometry.
+  The detailed VirtualList template uses fixed-height delegates and the shared thumbnail cache.
+  Keep template records as plain data and read them through the displayed index so proxies
+  preserve row identity. See [the template spec](../../../docs/specs/virtual-list-templates.md).
 - For large data, measure loaded rows, retained memory and scrolling separately. Lazy fetch
   alone does not guarantee bounded memory. For image work, decode to QImage in workers,
   create QPixmap on the GUI thread and bound caches by decoded size.

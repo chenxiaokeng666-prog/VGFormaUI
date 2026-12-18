@@ -3,7 +3,7 @@
 Issue: 4.26 (also 7.1) · Status: built, manual checks open · Spec written at commit: 313a95a
 
 ## Purpose
-A themed window caption that can hold app controls (a search box, a badge, a button), as VGLense's does. Apps that
+A themed window caption that can hold app controls (a search box, a badge, a button), as the catalog app's does. Apps that
 are happy with the standard Windows title bar should not use it.
 
 ## Qt base

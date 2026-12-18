@@ -247,6 +247,9 @@ SPECS: dict[str, Spec] = {
     "Separator": Spec(
         "separator", own_rules=('QFrame[vgf="separator"]',), colors=_f(fill="color"), sizes=_f(thickness="thickness"),
     ),
+    "Skeleton": Spec(
+        "skeleton", colors=_f(background="background", border="highlight"), sizes=_f(radius="radius"),
+    ),
     "SettingsExpander": Spec(
         "settings_expander", surface=True,
         own_rules=('[vgf_settings_expander="true"]',),
@@ -301,6 +304,26 @@ SPECS: dict[str, Spec] = {
     ),
     "PasswordInput": Spec(
         "input", height="height_{size}", own_rules=('QLineEdit[vgf="input"]',),
+        colors=_f(background="background read_only_background", foreground="foreground", border="border"),
+        sizes=_f(radius="radius", border_width="border_width", padding="padding", font_size="font_size"),
+        states={"hover": _f(border="hover_border"), "focus": _f(border="focus"),
+                "disabled": _f(background="disabled_background", foreground="disabled_foreground",
+                               border="disabled_border")},
+        derive={"background": {"foreground": _readable, "placeholder": _readable},
+                "border": {"hover_border": _same}},
+    ),
+    "NumberBox": Spec(
+        "input", height="height_{size}", inner_rules=('QLineEdit[vgf="input"]',),
+        colors=_f(background="background read_only_background", foreground="foreground", border="border"),
+        sizes=_f(radius="radius", border_width="border_width", padding="padding", font_size="font_size"),
+        states={"hover": _f(border="hover_border"), "focus": _f(border="focus"),
+                "disabled": _f(background="disabled_background", foreground="disabled_foreground",
+                               border="disabled_border")},
+        derive={"background": {"foreground": _readable, "placeholder": _readable},
+                "border": {"hover_border": _same}},
+    ),
+    "PathInput": Spec(
+        "input", height="height_{size}", inner_rules=('QLineEdit[vgf="input"]',),
         colors=_f(background="background read_only_background", foreground="foreground", border="border"),
         sizes=_f(radius="radius", border_width="border_width", padding="padding", font_size="font_size"),
         states={"hover": _f(border="hover_border"), "focus": _f(border="focus"),
@@ -382,10 +405,11 @@ SPECS: dict[str, Spec] = {
 
 def _schema(name: str, spec: Spec) -> _style.StyleSchema:
     state_only = {key for fields in spec.states.values() for key in fields}
-    keys = set(spec.colors) | set(spec.sizes) | state_only
+    effects = {"shadow", "opacity"}
+    keys = set(spec.colors) | set(spec.sizes) | state_only | effects
     return _style.StyleSchema(
         name, keys, {state: tuple(fields) for state, fields in spec.states.items()},
-        resting=(), top_level=set(spec.colors) | set(spec.sizes),
+        resting=tuple(effects), top_level=set(spec.colors) | set(spec.sizes) | effects,
         derives={key: tuple(k for k in ("foreground",) if key in ("background", "fill") and k in spec.colors)
                  for key in spec.colors},
     )
@@ -422,7 +446,11 @@ def _merged(owner: object, spec: Spec, theme: ThemeSnapshot) -> ControlTokens:
             changed[name] = derive(theme, str(value))
     for key, value in rest.items():
         for name in spec.colors.get(key, ()):
-            changed[name] = str(value)
+            if isinstance(value, tuple):
+                fills[name] = value
+                changed[name] = value[0]
+            else:
+                changed[name] = str(value)
         for name in spec.sizes.get(key, ()):
             metrics[name] = int(value)
     for state, fields in spec.states.items():
@@ -438,7 +466,8 @@ def _merged(owner: object, spec: Spec, theme: ThemeSnapshot) -> ControlTokens:
             metrics["indicator_radius"] = min(metrics["indicator_radius"], max(0, half - metrics["track_padding"]))
     for name, value in changed.items():
         colors[name] = value
-        fills.pop(name, None)
+        if name not in fills:
+            fills.pop(name, None)
     result = ControlTokens(MappingProxyType(colors), MappingProxyType(metrics), MappingProxyType(fills))
     owner.__dict__["_vgf_tokens"] = (rest, result)
     return result
@@ -548,6 +577,8 @@ def styleable(cls: type, name: str | None = None) -> type:
         if mine(self):
             refresh(self)
             _sync_sheet(self, spec, theme)
+            if is_widget:
+                _style.apply_effects(self, self._overrides.values(theme), theme)
         if original_apply is not None:
             original_apply(self, theme)
         if mine(self):

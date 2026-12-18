@@ -318,3 +318,36 @@ def test_parts_follow_the_curve_of_the_field(host):
     box = full(host)
     for part in (box._chip, box._icon_actions[0], box._action):
         assert f'border-radius: {part.height() // 2}px' in part.styleSheet()
+
+
+def test_icon_action_uses_themed_tooltip(host):
+    from PySide6.QtCore import QEvent, QPoint
+    from PySide6.QtGui import QHelpEvent
+
+    from vgforma_ui.components.tooltip import Tooltip
+
+    box = full(host)
+    camera = box._icon_actions[0]
+    assert any(isinstance(child, Tooltip) for child in camera.children())
+    event = QHelpEvent(QEvent.Type.ToolTip, QPoint(2, 2), camera.mapToGlobal(QPoint(2, 2)))
+    assert QApplication.sendEvent(camera, event)
+
+
+def test_chip_menu_paints_chevron_icon(host):
+    box = make(host, width=700, size="lg", action="Search")
+    menu = Menu(host)
+    menu.addAction("Smart")
+    box.set_chip("Smart", menu=menu)
+    QApplication.processEvents()
+    chip = box._chip
+    assert chip is not None and not chip.icon().isNull()
+    img = chip.grab().toImage()
+    bg = img.pixelColor(chip.width() // 2, 4)
+    chevron_pixels = sum(
+        1
+        for x in range(chip.width() * 2 // 3, chip.width() - 6)
+        for y in range(6, chip.height() - 6)
+        if img.pixelColor(x, y) != bg
+    )
+    assert chevron_pixels > 0
+

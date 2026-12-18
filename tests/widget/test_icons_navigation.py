@@ -162,3 +162,22 @@ def test_gallery_shared_shortcut(qapp, qtbot):
     assert button.isChecked()
     button.click()
     assert not button.isChecked()
+
+
+def test_icon_button_status_dot_and_label(qapp, qtbot):
+    ThemeManager.install(qapp)
+    button = IconButton("bell", "Alerts")
+    qtbot.addWidget(button)
+    button.show()
+    before = button.grab().toImage()
+
+    with pytest.raises(ValueError, match="label"):
+        button.set_status("   ")
+    button.set_status("3 unread alerts", tone="danger")
+    assert button.status() == ("3 unread alerts", "danger")
+    assert button.accessibleDescription() == "3 unread alerts"
+    assert button.grab().toImage() != before
+
+    button.set_status(None)
+    assert button.status() is None
+    assert button.accessibleDescription() == ""

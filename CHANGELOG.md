@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+- Open-source launch readiness: widen `requires-python` to `>=3.11` in `pyproject.toml`, expand CI matrix for Python 3.11–3.14 (Windows) + Ubuntu/macOS offscreen, add `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, and GitHub issue/PR templates, and replace internal app names with neutral examples.
+
+- Complete remaining P2/P3 library features: type ramp `line_heights` & `tabular_numbers` (`2.5`), raised `Card` & `Tooltip` depth (`2.6`, `3.2`), `NavigationRail(edge_to_edge=True)` & animated `NavigationView` collapse/page transitions (`3.4`, `3.6`), `Tooltip` fade + `title`/`shortcut` (`3.5`), built-in kind recipes (`2.7`), unified `easing` tokens (`2.8`), `ThemeScope` (`2.9`), `ResponsiveContainer` (`2.10`), `LazyListModel` row eviction (`5.4`), density-scaled `icon` size/stroke (`6.4`), and Windows `set_window_backdrop`, `send_native_notification`, & `TrayHelper` (`7.5`, `7.7`, `7.8`).
+- Show focus rings only on keyboard or programmatic focus (`track_focus_visible` / `has_focus_visible`) so clicking non-text controls (`Slider`, `Switch`, `Checkbox`, `RadioGroup`, `Button`, `IconButton`, `SegmentedControl`, `LinkButton`, `NavigationView`, `NavigationRail`, `SettingsExpander`, `AccentPicker`) no longer draws a focus border.
+- Polish `SearchBox` trailing controls (`Button` sizing/vertical centering, themed `Tooltip` on icon actions) and fix `Button.paintEvent` icon rendering when drawing icon+text buttons.
+
+- Add P3 controls: `ColorPicker` (`4.7`), `TagInput` (`4.10`), `TeachingTip` (`4.18`), `Drawer` (`4.23`), `CommandPalette` / `CommandEntry` (`4.31`), `Pagination` & `Stepper` (`4.32`), `PropertyGrid` / `PropertyItem` (`5.9`), and `StatCard` & `Sparkline` (`5.11`).
+- Shared state model (`2.4`): unified `error()`/`set_error()`, `is_read_only()`/`set_read_only()`, `is_selected()`/`set_selected()`, and `is_loading()`/`set_loading()` APIs across input, choice, button, and overlay controls.
+- Add semantic `tone=` / `set_tone()` to `ProgressBar`, `Text`, and `Icon` (`2.3`), complete `tr()` translation wrapping (`8.1`), and confirm `QLocale` formatting across `NumberBox`, `DatePicker`, and `ProgressBar` (`8.4`).
+- Add `Calendar`, `DatePicker`, and `TimePicker` (`4.6`), `CommandBar` with overflow (`4.27`), and `Grid` (`4.35`).
+- Add `tools/extract_translations.py` (`8.2`), `TranslationManager` (`8.3`), and dated-snapshot banners in `docs/STATUS_REVIEW.md` and `docs/FLEXIBILITY_STUDY.md` (`10.2`).
+- Add `DataGrid` / `ColumnDef` (`5.7`), `TreeView` / `TreeNode` (`5.8`), and `AutoSuggestBox` (`4.5`).
+- Add `Expander` (`4.37`), `Flyout` (`4.22`), and `TabView` (`4.28`).
+- Add `SplitPane` (`4.34`), `BreadcrumbBar` (`4.29`), and `Skeleton` (`4.17`).
+- Add `NumberBox` (`4.4`), `PathInput` / `FilePicker` / `FolderPicker` (`4.8`), and `FilterBar` (`5.10`).
+- Quality & CI: add `.github/workflows/ci.yml` for Windows CI (`9.6`), `tools/visual_regression.py` (`9.4`), and `tools/benchmarks.py` (`9.5`).
+- Windows integration: `ThemeManager(..., follow_system_accent=True)` / `set_follow_system_accent()` (`7.2`), `TaskbarProgress` (`7.4`), and `WindowState` / `bind_window_state()` (`7.6`).
+- Styling Stage 4: support gradient `background` stops, `shadow` (`"none"`, `"sm"`, `"md"`, `"lg"`), `opacity` (`0.0`–`1.0`), and `transition` colour animations across `Card`, `Button`, and `@styleable` widgets.
+- `Button` now uses the `icon_gap` theme metric between icon and label (`4.40`).
+- `SettingsExpander` accepts `card=False` for a plain disclosure without card chrome (`4.41`).
+- Custom `foreground` style overrides now recolour named icons on `NavigationView` routes, neutral `StatusItem`s, and `Menu` actions (`4.45`).
+- Add `FileDropTarget` to handle file/folder drag-and-drop on any widget without a visible `DropZone` (`4.49`).
+- `IconButton` supports `set_status(label, tone=...)` for an accessible status dot (`4.55`).
+- `NavigationView` now moves focus on arrow/Home/End keys and activates routes on Enter or Space, matching `NavigationRail`.
+- `VirtualGrid` exposes `set_action_filter()` and `set_drag_filter()` to filter per-tile hover actions and dragged files without subclassing internals.
+- `ImageViewer` routes its strings through `QCoreApplication.translate`.
+- Add a tooltip to GridItem and let SegmentedControl update an item's label or visibility by key. VirtualGrid
+  renders and requests thumbnails from the displayed model so sorted and filtered proxies keep their item identity.
+
+- `ImageViewer` takes `window_keys=True`, `add_widget()` for a widget of your own in its top row, and `set_custom_view()` to show your own view, such as a 3D model, in place of the picture.
+- Add CompareViewer for two images, with linked zoom and pan, independent view mode, Fit and actual-size controls.
+
+- Add a detailed template for VirtualList with named icons, background thumbnails, a third text line and status
+  badges. Existing providers, models and the default list template continue to work.
+
+- Settings rows and cards can move the control below its text when the row narrows. NavigationView can
+  collapse based on its own width and keeps an explicit sidebar choice until that choice is reset.
+
+- Add `FlowLayout`, a Qt layout that wraps actions and cards as their container narrows, with themed spacing,
+  height-for-width sizing and right-to-left support.
+
 - Add `ImageViewer`: one picture at a time with zoom, pan, fit, 1:1 and previous / next. Pictures and their neighbours
   are decoded in the background, with an optional preview shown until the full picture is ready. Adds `ViewerItem`.
   `decode_image` reads the full size when `side` is 0.
@@ -32,7 +73,7 @@
   longer an unnamed Tab stop.
 - Add `HeroSurface`: the gradient panel of a start screen, with a headline and one word in the accent colour. Flat in
   high contrast.
-- The gallery has a working "Search screen" example: VG-Lense's search flow built only from public components.
+- The gallery has a working "Search screen" example: the catalog app's search flow built only from public components.
 - Add `ScrollArea`: themed scrollbars around any content, vertical, horizontal or both. Overflowing text can be
   scrolled from the keyboard, and `stable_gutter` stops content jumping when the scrollbar appears.
 - Add `TextArea`: multi-line text with the TextInput look and an optional character counter. The limit is soft, so

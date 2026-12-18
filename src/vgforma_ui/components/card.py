@@ -3,20 +3,33 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QPainter, QPaintEvent
+from PySide6.QtCore import QEasingCurve, QEvent, QRectF, Qt, QVariantAnimation
+from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QFrame, QVBoxLayout, QWidget
 
 from vgforma_ui.components import _style
 from vgforma_ui.components._base import check_choice, set_props, themed
 from vgforma_ui.components.text import Text
+from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 _STYLE = _style.StyleSchema(
-    "Card", keys=("background", "foreground", "border", "border_width", "radius", "padding", "gap"),
-    states=("hover", "disabled"), resting=("foreground",), derives={"background": ("foreground",)},
+    "Card",
+    keys=("background", "foreground", "border", "border_width", "radius", "padding", "gap",
+          "shadow", "opacity", "transition"),
+    states=("hover", "disabled"),
+    resting=("foreground", "shadow", "opacity", "transition"),
+    derives={"background": ("foreground",)},
 )
+
+
+def _lerp_color(start: QColor, end: QColor, progress: float) -> str:
+    r = round(start.red() + (end.red() - start.red()) * progress)
+    g = round(start.green() + (end.green() - start.green()) * progress)
+    b = round(start.blue() + (end.blue() - start.blue()) * progress)
+    a = round(start.alpha() + (end.alpha() - start.alpha()) * progress)
+    return f"#{r:02x}{g:02x}{b:02x}{a:02x}"
 
 
 class Card(_style.StyledComponent, QFrame):
@@ -44,7 +57,15 @@ class Card(_style.StyledComponent, QFrame):
         self._style_id = ""
         self._owned_sheet = ""
         self._colors_text = False
+        self._anim_target: tuple[str, str] | None = None
+        self._anim_from: tuple[QColor, QColor] | None = None
+        self._anim_to: tuple[QColor, QColor] | None = None
+        self._anim_progress = 1.0
         super().__init__(parent)
+        self._transition_anim = QVariantAnimation(self)
+        self._transition_anim.setStartValue(0.0)
+        self._transition_anim.setEndValue(1.0)
+        self._transition_anim.valueChanged.connect(self._on_transition)
         check_choice("elevation", elevation, ("flat", "raised"))
         self._elevation = elevation
         set_props(self, vgf="card", vgf_elevation=elevation)
@@ -96,6 +117,10 @@ class Card(_style.StyledComponent, QFrame):
         outer.setSpacing(int(own.get("gap", style.metric("gap"))))
         self._body.setSpacing(int(own.get("gap", style.metric("body_gap"))))
         self._sync_sheet(t)
+        effect_vals = own if (self._elevation != "raised" or "shadow" in own) else {**own, "shadow": "sm"}
+        skip_opacity = bool(effect_vals.get("shadow") in _style._SHADOW_PRESETS)
+        _style.apply_effects(self, effect_vals, t, skip_opacity=skip_opacity)
+        self._sync_transition(t)
         # Also runs once after the overrides are cleared, to hand the text back to the theme.
         if self._overrides or self._colors_text:
             self._colors_text = bool(self._overrides)
@@ -128,24 +153,100 @@ class Card(_style.StyledComponent, QFrame):
             self._owned_sheet = sheet
             self.setStyleSheet(sheet)
 
+    def _on_transition(self, value: object) -> None:
+        self._anim_progress = float(value)
+        self.update()
+
+    def _resolved_look(self, t: ThemeSnapshot) -> dict[str, object]:
+        tokens = t.control("card")
+        key = "raised" if self._elevation == "raised" else "background"
+        look: dict[str, object] = {
+            "background": tokens.fills.get(key) or tokens.color(key), "border": tokens.color("border"),
+            "radius": tokens.metric("radius"), "border_width": tokens.metric("border_width"),
+        }
+        look.update(self._overrides.values(t))
+        if not self.isEnabled():
+            look.update(self._overrides.values(t, "disabled"))
+        elif self.underMouse():
+            look.update(self._overrides.values(t, "hover"))
+        return look
+
+    def _sync_transition(self, t: ThemeSnapshot) -> None:
+        if not self._overrides:
+            self._transition_anim.stop()
+            self._anim_target = None
+            return
+        duration = int(self._overrides.values(t).get("transition", 0))
+        look = self._resolved_look(t)
+        bg, border = look["background"], look["border"]
+        if not (duration > 0 and t.motion() and isinstance(bg, str) and isinstance(border, str)):
+            self._transition_anim.stop()
+            self._anim_target = (bg, border) if isinstance(bg, str) and isinstance(border, str) else None
+            self._anim_progress = 1.0
+            return
+        target = (bg, border)
+        if target == self._anim_target:
+            return
+        if self._anim_target is None:
+            self._anim_target = target
+            self._anim_progress = 1.0
+            return
+        cur_bg = (
+            to_qcolor(_lerp_color(*self._anim_from[:1], self._anim_to[0], self._anim_progress))
+            if self._anim_from and self._anim_to and self._anim_progress < 1.0
+            else to_qcolor(self._anim_target[0])
+        )
+        cur_border = (
+            to_qcolor(_lerp_color(self._anim_from[1], self._anim_to[1], self._anim_progress))
+            if self._anim_from and self._anim_to and self._anim_progress < 1.0
+            else to_qcolor(self._anim_target[1])
+        )
+        self._anim_from = (cur_bg, cur_border)
+        self._anim_to = (to_qcolor(bg), to_qcolor(border))
+        self._anim_target = target
+        self._anim_progress = 0.0
+        self._transition_anim.stop()
+        self._transition_anim.setEasingCurve(getattr(QEasingCurve.Type, t.easing))
+        self._transition_anim.setDuration(duration)
+        self._transition_anim.start()
+
+    def event(self, event: QEvent) -> bool:
+        result = super().event(event)
+        if event.type() in (QEvent.Type.HoverEnter, QEvent.Type.HoverLeave, QEvent.Type.EnabledChange):
+            if self._style_ready:
+                self._sync_transition(current_theme())
+        return result
+
     def paintEvent(self, event: QPaintEvent) -> None:
         if self._overrides:
             t = current_theme()
-            tokens = t.control("card")
-            key = "raised" if self._elevation == "raised" else "background"
-            look: dict[str, object] = {
-                "background": tokens.fills.get(key) or tokens.color(key), "border": tokens.color("border"),
-                "radius": tokens.metric("radius"), "border_width": tokens.metric("border_width"),
-            }
-            look.update(self._overrides.values(t))
-            if not self.isEnabled():
-                look.update(self._overrides.values(t, "disabled"))
-            elif self.underMouse():
-                look.update(self._overrides.values(t, "hover"))
+            look = self._resolved_look(t)
+            bg, border = look["background"], look["border"]
+            if (self._anim_from and self._anim_to and self._anim_progress < 1.0
+                    and isinstance(bg, str) and isinstance(border, str)):
+                bg = _lerp_color(self._anim_from[0], self._anim_to[0], self._anim_progress)
+                border = _lerp_color(self._anim_from[1], self._anim_to[1], self._anim_progress)
             with QPainter(self) as painter:
-                _style.paint_surface(painter, QRectF(self.rect()), background=look["background"],
-                                     border=look["border"], border_width=look["border_width"], radius=look["radius"])
+                if "shadow" in look and look["shadow"] in _style._SHADOW_PRESETS and "opacity" in look:
+                    painter.setOpacity(float(look["opacity"]))
+                _style.paint_surface(painter, QRectF(self.rect()), background=bg,
+                                     border=border, border_width=look["border_width"], radius=look["radius"])
         super().paintEvent(event)
+        if self._elevation == "raised":
+            t = current_theme()
+            tokens = t.control("card")
+            hi = to_qcolor(tokens.color("highlight"))
+            hi.setAlpha(110 if t.mode == "light" else 32)
+            bw = int((self._overrides.values(t).get("border_width") if self._overrides else None)
+                     or tokens.metric("border_width"))
+            r = int((self._overrides.values(t).get("radius") if self._overrides else None)
+                    or tokens.metric("radius"))
+            inset = bw + 0.5
+            top_edge = QRectF(self.rect()).adjusted(max(r * 0.5, inset), inset, -max(r * 0.5, inset), 0)
+            with QPainter(self) as painter:
+                painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+                painter.setPen(QPen(hi, 1))
+                painter.drawLine(top_edge.topLeft(), top_edge.topRight())
 
 
 class FormField(QWidget):

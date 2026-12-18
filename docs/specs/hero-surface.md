@@ -4,7 +4,7 @@ Issue: 4.38 · Status: agreed · Spec written at commit: 8888649
 
 ## Purpose
 The large panel on a start screen: a headline with one word in the accent colour and the main action under it, on a
-soft gradient. VG-Lense's "Search your designs" screen. One per screen; for ordinary grouping use `Card`.
+soft gradient. the catalog app's "Search your designs" screen. One per screen; for ordinary grouping use `Card`.
 
 ## Qt base
 `QFrame` that paints its own background and holds a centred column.

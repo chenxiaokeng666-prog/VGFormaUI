@@ -132,3 +132,21 @@ def test_the_style_is_always_asked_for_a_centred_groove(placed, ticks):
     opt = QStyleOptionSlider()
     placed(ticks=ticks).initStyleOption(opt)
     assert opt.tickPosition == Slider.TickPosition.TicksBothSides
+
+
+def test_mouse_click_does_not_draw_focus_border_while_tab_focus_does(placed, qtbot, qapp):
+    from vgforma_ui.components._base import has_focus_visible
+
+    slider = placed()
+    bg = slider.grab().toImage().pixelColor(slider.width() // 2, 2)
+    qtbot.mouseClick(slider, Qt.MouseButton.LeftButton, pos=slider.rect().center())
+    qapp.processEvents()
+    assert slider.hasFocus()
+    assert not has_focus_visible(slider)
+    assert slider.grab().toImage().pixelColor(slider.width() // 2, 2) == bg
+
+    slider.clearFocus()
+    slider.setFocus(Qt.FocusReason.TabFocusReason)
+    qapp.processEvents()
+    assert has_focus_visible(slider)
+    assert slider.grab().toImage().pixelColor(slider.width() // 2, 2) != bg

@@ -1,9 +1,15 @@
 # VGForma UI
 
-A component library for Python desktop applications, built on PySide6 (Qt 6).
+A modern, token-driven Windows-style UI component library for Python desktop applications, built on **PySide6 (Qt 6)** and **Python 3.11+**.
 
-> **Status: 0.0.1, private pre-release.** This checkout includes unreleased changes beyond M0.
-> The API may change. The full roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md).
+**MIT-licensed — free for commercial and open-source apps.** No GPL/copyleft code.
+
+> **Status: 0.0.1 (pre-release).** The API may evolve before `0.1.0`. See [docs/ROADMAP.md](docs/ROADMAP.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+
+```bash
+pip install -e ".[dev]"
+vgforma-gallery
+```
 
 ## Available in this checkout
 
@@ -14,8 +20,14 @@ A component library for Python desktop applications, built on PySide6 (Qt 6).
 | Controls | `Switch`, `Slider`, `ComboBox`, `Checkbox`, `RadioGroup`, `Tooltip`, `SettingsExpander`, `AccentPicker` |
 | Feedback | `ProgressBar`, `LoadingOverlay` |
 | Navigation | `NavigationView`, `Icon`, `IconButton`, `themed_icon` |
-| Layout | `Row`, `Column`, `Page`, `Spacer`, `Gap` |
+| Layout | `Row`, `Column`, `FlowLayout`, `Page`, `Spacer`, `Gap` |
 | Data | `VirtualList`, `LazyListModel`, `ListProvider`, `SequenceProvider` |
+
+Use `VirtualList(provider, item_template="detailed")` with `DetailedListItem` and `ItemBadge` for rows
+with thumbnail or icon, detail text and status labels. See the [detailed list spec](docs/specs/virtual-list-templates.md).
+
+Use `CompareViewer.set_items(reference, candidate)` with two `ViewerItem` records for side-by-side
+inspection. Both panes share zoom and pan by default. See the [comparison spec](docs/specs/compare-viewer.md).
 | Tools | Component gallery: `python -m vgforma_ui.gallery` |
 
 ## Progress and busy panels

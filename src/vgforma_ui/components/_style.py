@@ -13,7 +13,7 @@ from types import MappingProxyType
 
 from PySide6.QtCore import QEvent, QRectF, Qt
 from PySide6.QtGui import QBrush, QLinearGradient, QPainter, QPen
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QGraphicsDropShadowEffect, QGraphicsOpacityEffect, QWidget
 
 from vgforma_ui.components._base import repolish
 from vgforma_ui.theme.colors import contrast_ratio, is_hex_color, rgba, to_qcolor
@@ -23,6 +23,13 @@ from vgforma_ui.theme.tokens import ThemeSnapshot
 
 _TINT = re.compile(r"([a-z_]+)/(\d{1,3})")
 _COLORS = frozenset({"background", "foreground", "border", "fill", "rail", "thumb"})
+_GRADIENTS = frozenset({"background"})
+_SHADOWS = ("none", "sm", "md", "lg")
+_SHADOW_PRESETS = {
+    "sm": (8.0, 2.0, 28, 90),
+    "md": (16.0, 4.0, 40, 120),
+    "lg": (28.0, 8.0, 56, 150),
+}
 # Every size changes geometry, so none of them may appear in a state block.
 _SIZES = {
     "border_width": (0, 32), "radius": (0, 999), "padding": (0, 256), "gap": (0, 256),
@@ -340,7 +347,28 @@ def _mapping(value: object, path: str) -> None:
 
 def _resolve_value(key: str, value: object, theme: ThemeSnapshot, where: str) -> object:
     if key in _COLORS:
+        if key in _GRADIENTS and isinstance(value, (list, tuple)):
+            if len(value) < 2:
+                raise ValueError(f"{where} gradient needs at least 2 colour stops; got {len(value)}")
+            return tuple(_color(stop, theme, where) for stop in value)
         return _color(value, theme, where)
+    if key == "shadow":
+        if isinstance(value, str) and value in _SHADOWS:
+            return value
+        raise ValueError(f"{where} must be one of {', '.join(_SHADOWS)}; got {value!r}")
+    if key == "opacity":
+        if type(value) in (int, float) and 0.0 <= float(value) <= 1.0:
+            return float(value)
+        raise ValueError(f"{where} must be a number from 0.0 to 1.0; got {value!r}")
+    if key == "transition":
+        if type(value) is int and 0 <= value <= 2000:
+            return value if theme.motion() else 0
+        if isinstance(value, str):
+            group, _, step = value.partition(".")
+            scale = theme.metrics.get(group)
+            if group == "motion" and scale is not None and step in scale:
+                return min(2000, max(0, scale[step])) if theme.motion() else 0
+        raise ValueError(f"{where} must be 0 to 2000 ms or a motion step such as 'motion.fast'; got {value!r}")
     low, high = _SIZES[key]
     if type(value) is int:
         if low <= value <= high:
@@ -381,9 +409,10 @@ def text_colors_for(own: Mapping[str, object], theme: ThemeSnapshot) -> tuple[st
     if main is None:
         if background is None:
             return None
-        if not rgba(str(background))[3]:
+        sample = str(background[0] if isinstance(background, tuple) else background)
+        if not rgba(sample)[3]:
             return "inherit"
-        main = readable_on(str(background), theme)
+        main = readable_on(sample, theme)
         if main == theme.color("text"):
             return None
     r, g, b, alpha = rgba(str(main))
@@ -402,6 +431,42 @@ def readable_on(background: str, theme: ThemeSnapshot) -> str:
     seen = composite(background, theme.color("surface"))
     text = theme.color("text")
     return text if contrast_ratio(text, seen) >= 4.5 else ink_on(seen)
+
+
+def apply_effects(widget: QWidget, values: Mapping[str, object], theme: ThemeSnapshot,
+                  *, skip_opacity: bool = False) -> None:
+    """Apply ``shadow`` and ``opacity`` overrides via a owned QGraphicsEffect without clobbering app effects."""
+    owned = widget.__dict__.get("_vgf_effect")
+    current = widget.graphicsEffect()
+    if current is not None and current is not owned:
+        return  # another effect (e.g. a toast fade) owns this slot
+    shadow = None if colors_locked(theme) else values.get("shadow")
+    opacity = None if skip_opacity else values.get("opacity")
+    if shadow in _SHADOW_PRESETS:
+        blur, offset_y, light_a, dark_a = _SHADOW_PRESETS[str(shadow)]
+        alpha = dark_a if theme.is_dark else light_a
+        if opacity is not None:
+            alpha = round(alpha * float(opacity))
+        effect = owned if isinstance(owned, QGraphicsDropShadowEffect) else QGraphicsDropShadowEffect(widget)
+        effect.setBlurRadius(blur)
+        effect.setOffset(0.0, offset_y)
+        r, g, b, _ = rgba(theme.control("popup").color("shadow"))
+        color = to_qcolor(f"#{r:02x}{g:02x}{b:02x}{alpha:02x}")
+        effect.setColor(color)
+        widget.__dict__["_vgf_effect"] = effect
+        if current is not effect:
+            widget.setGraphicsEffect(effect)
+        return
+    if opacity is not None and float(opacity) < 1.0:
+        effect = owned if isinstance(owned, QGraphicsOpacityEffect) else QGraphicsOpacityEffect(widget)
+        effect.setOpacity(float(opacity))
+        widget.__dict__["_vgf_effect"] = effect
+        if current is not effect:
+            widget.setGraphicsEffect(effect)
+        return
+    if owned is not None and current is owned:
+        widget.setGraphicsEffect(None)
+        widget.__dict__.pop("_vgf_effect", None)
 
 
 def paint_surface(painter: QPainter, box: QRectF, *, background: str | tuple[str, ...], border: str,

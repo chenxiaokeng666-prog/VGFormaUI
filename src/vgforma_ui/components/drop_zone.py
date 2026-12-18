@@ -35,6 +35,145 @@ from vgforma_ui.theme.tokens import ThemeSnapshot
 _BLANK = "\u00a0"
 
 
+class FileDropTarget(QObject):
+    """Accepts dropped files or folders on any widget without a visible DropZone.
+
+        target = FileDropTarget(window, extensions=(".png", ".jpg"), max_items=40)
+        target.paths_selected.connect(search_with)
+    """
+
+    paths_selected = Signal(list)
+    paths_rejected = Signal(list)
+    drag_changed = Signal(str)
+    message_changed = Signal(str)
+
+    def __init__(
+        self,
+        target: QWidget | None = None,
+        *,
+        accept: str = "files",
+        extensions: Iterable[str] = (),
+        max_items: int | None = None,
+        parent: QObject | None = None,
+    ) -> None:
+        self._accept = check_choice("accept", accept, ("files", "folders"))
+        self._extensions = _extensions(extensions)
+        self._max = _check_max(max_items)
+        super().__init__(parent if parent is not None else target)
+        self._enabled = True
+        self._drag = ""
+        self._targets: list[QWidget] = []
+        if target is not None:
+            self.add_target(target)
+
+    def add_target(self, widget: QWidget) -> None:
+        if widget not in self._targets:
+            self._targets.append(widget)
+            widget.setAcceptDrops(True)
+            widget.installEventFilter(self)
+
+    def is_enabled(self) -> bool:
+        return self._enabled
+
+    def set_enabled(self, enabled: bool) -> None:
+        self._enabled = enabled
+        if not enabled:
+            self._set_drag("")
+
+    def drag_state(self) -> str:
+        return self._drag
+
+    def fits(self, path: str) -> bool:
+        if not path:
+            return False
+        if self._accept == "folders" or not self._extensions:
+            return True
+        return os.path.splitext(path)[1].lower() in self._extensions
+
+    def exists(self, path: str) -> bool:
+        return bool(path) and (os.path.isdir(path) if self._accept == "folders" else os.path.isfile(path))
+
+    def why_not(self) -> str:
+        if self._accept == "folders":
+            return self.tr("Only folders can be added here.")
+        if self._extensions:
+            names = [extension.lstrip(".").upper() for extension in self._extensions]
+            listed = names[0] if len(names) == 1 else self.tr("{} or {}").format(", ".join(names[:-1]), names[-1])
+            return self.tr("Only {} files can be added here.").format(listed)
+        return self.tr("Only files on this computer or a network drive can be added here.")
+
+    def limit_message(self) -> str:
+        if self._max == 1:
+            return self.tr("Only one can be added at a time.")
+        return self.tr("Only {} can be added at a time.").format(self._max)
+
+    def take(self, paths: Sequence[str]) -> None:
+        usable = [p for p in paths if self.fits(p) and self.exists(p)]
+        rejected = [p for p in paths if p not in usable]
+        over = usable[self._max:] if self._max is not None else []
+        usable = usable[:len(usable) - len(over)]
+        problem = self.why_not() if rejected else self.limit_message() if over else ""
+        self.message_changed.emit(problem)
+        if usable:
+            self.paths_selected.emit(usable)
+        if rejected or over:
+            self.paths_rejected.emit(rejected + over)
+
+    def _set_drag(self, state: str) -> None:
+        if state != self._drag:
+            self._drag = state
+            self.drag_changed.emit(state)
+
+    def handle_drag_enter(self, event: QDragEnterEvent) -> None:
+        paths = _paths(event.mimeData())
+        if not paths or not self._enabled:
+            event.ignore()
+            return
+        if any(self.fits(p) for p in paths):
+            self._set_drag("accept")
+            event.acceptProposedAction()
+        else:
+            self._set_drag("refuse")
+            self.message_changed.emit(self.why_not())
+            event.setDropAction(Qt.DropAction.IgnoreAction)
+            event.accept()
+
+    def handle_drag_leave(self) -> None:
+        if self._drag == "refuse":
+            self.message_changed.emit("")
+        self._set_drag("")
+
+    def handle_drop(self, event: QDropEvent) -> None:
+        self._set_drag("")
+        paths = _paths(event.mimeData())
+        if not paths or not self._enabled:
+            event.ignore()
+            return
+        event.acceptProposedAction()
+        self.take(paths)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if watched in self._targets:
+            kind = event.type()
+            if kind == QEvent.Type.DragEnter:
+                self.handle_drag_enter(event)
+                return event.isAccepted()
+            if kind == QEvent.Type.DragMove and self._drag:
+                if self._drag == "refuse":
+                    event.setDropAction(Qt.DropAction.IgnoreAction)
+                    event.accept()
+                else:
+                    event.acceptProposedAction()
+                return True
+            if kind == QEvent.Type.DragLeave and self._drag:
+                self.handle_drag_leave()
+                return True
+            if kind == QEvent.Type.Drop:
+                self.handle_drop(event)
+                return event.isAccepted()
+        return super().eventFilter(watched, event)
+
+
 class _Glyph(QWidget):
     def __init__(self, name: str) -> None:
         themed_icon(name)  # raises for an unknown name
@@ -72,7 +211,7 @@ class DropZone(QFrame):
         parent: QWidget | None = None,
         *,
         message: str = "",
-        button_text: str = "Choose files",
+        button_text: str = "",
         icon: str = "upload",
         accept: str = "files",
         extensions: Iterable[str] = (),
@@ -103,7 +242,7 @@ class DropZone(QFrame):
         self._note.setAlignment(centre)
         for label in (self._title, self._note):
             label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self.button = Button(button_text, variant="secondary")
+        self.button = Button(button_text or self.tr("Choose files"), variant="secondary")
         self.button.setAutoDefault(False)
         self.button.setAccessibleDescription(title)
         self.button.clicked.connect(self.open_dialog)

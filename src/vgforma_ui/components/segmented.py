@@ -17,7 +17,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QApplication, QSizePolicy, QTabBar, QWidget
 
-from vgforma_ui.components._base import check_choice, set_props, themed
+from vgforma_ui.components._base import check_choice, has_focus_visible, set_props, themed, track_focus_visible
 from vgforma_ui.components._styleable import styleable
 from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.icons import themed_icon
@@ -63,6 +63,7 @@ class SegmentedControl(QTabBar):
         set_props(self, vgf="segmented")
         self.setAccessibleName(label)
         self.setDrawBase(False)
+        track_focus_visible(self)
         self.setExpanding(False)
         self.setUsesScrollButtons(False)
         self.setElideMode(Qt.TextElideMode.ElideRight)
@@ -91,15 +92,54 @@ class SegmentedControl(QTabBar):
         return index
 
     def current_key(self) -> str | None:
-        key = self.tabData(self.currentIndex()) if self.currentIndex() >= 0 else None
+        index = self.currentIndex()
+        key = self.tabData(index) if index >= 0 and self.isTabVisible(index) else None
         return key if isinstance(key, str) else None
 
-    def set_current_key(self, key: str) -> None:
+    def _item_index(self, key: str) -> int:
         for index in range(self.count()):
             if self.tabData(index) == key:
-                self.setCurrentIndex(index)
-                return
+                return index
         raise KeyError(key)
+
+    def set_current_key(self, key: str) -> None:
+        index = self._item_index(key)
+        if not self.isTabVisible(index):
+            raise ValueError(f"item {key!r} is hidden")
+        self.setCurrentIndex(index)
+
+    def item_text(self, key: str) -> str:
+        return self.tabText(self._item_index(key))
+
+    def set_item_text(self, key: str, text: str) -> None:
+        """Update the label and tooltip without changing the item's identity or selection."""
+        index = self._item_index(key)
+        if not text.strip():
+            raise ValueError("text must not be empty")
+        if self.tabText(index) == text:
+            return
+        self.setTabText(index, text)
+        self.setTabToolTip(index, text)
+        self._animation.stop()
+        self._progress = 1.0
+        self._relayout()
+
+    def is_item_visible(self, key: str) -> bool:
+        return self.isTabVisible(self._item_index(key))
+
+    def set_item_visible(self, key: str, visible: bool) -> None:
+        """Hide or restore an item without removing its stable key or native tab index."""
+        index = self._item_index(key)
+        if self.isTabVisible(index) == visible:
+            return
+        self._hovered = -1
+        self.setTabVisible(index, visible)
+        if visible and self.current_key() is None:
+            self.setCurrentIndex(index)
+        self._current_changed(self.currentIndex())
+        self._animation.stop()
+        self._progress = 1.0
+        self._relayout()
 
     def variant(self) -> str:
         return self._variant
@@ -159,7 +199,7 @@ class SegmentedControl(QTabBar):
 
     def _blend(self, index: int) -> QRectF:
         """Where the indicator is now, on its way to ``index``."""
-        if not 0 <= index < self.count():
+        if not 0 <= index < self.count() or not self.isTabVisible(index):
             return QRectF()
         end = QRectF(self.tabRect(index))
         if self._progress >= 1 or self._from.isEmpty():
@@ -178,8 +218,8 @@ class SegmentedControl(QTabBar):
     def tabSizeHint(self, index: int) -> QSize:
         if not self._equal_widths:
             return self._natural_size(index)
-        sizes = [self._natural_size(i) for i in range(self.count())]
-        return max(sizes, key=lambda size: size.width())
+        sizes = [self._natural_size(i) for i in range(self.count()) if self.isTabVisible(i)]
+        return max(sizes, key=lambda size: size.width(), default=self._natural_size(index))
 
     def _natural_size(self, index: int) -> QSize:
         t = control_tokens(self, "segmented_control")
@@ -293,7 +333,7 @@ class SegmentedControl(QTabBar):
             bottom = 0 if pill else thickness
             hovered = self._hovered
             if (0 <= hovered < self.count() and hovered != current and self.isEnabled()
-                    and self.isTabEnabled(hovered)):
+                    and self.isTabEnabled(hovered) and self.isTabVisible(hovered)):
                 painter.setPen(Qt.PenStyle.NoPen)
                 painter.setBrush(color("hover"))
                 area = QRectF(self.tabRect(hovered)).adjusted(inset, inset, -inset, -inset - bottom)
@@ -317,7 +357,7 @@ class SegmentedControl(QTabBar):
 
             self._paint_labels(painter, color)
 
-            if self.hasFocus() and 0 <= current < self.count():
+            if has_focus_visible(self) and 0 <= current < self.count() and self.isTabVisible(current):
                 width = t.metric("focus_width")
                 if width:
                     painter.setPen(QPen(color("focus"), width))

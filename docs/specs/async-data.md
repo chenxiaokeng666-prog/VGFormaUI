@@ -4,7 +4,7 @@ Issues: 5.1, then 5.2 (with 4.48 folded in) Â· Status: 5.1 agreed, 5.2 outline Â
 
 ## Purpose
 
-Let VGLense's Search and Browse screens run on library parts with their real catalog (about 100,000 images, queries
+Let the catalog app's Search and Browse screens run on library parts with their real catalog (about 100,000 images, queries
 that can take hundreds of milliseconds). `VirtualList` fetches on the GUI thread today, so a slow source freezes the
 window.
 
@@ -12,7 +12,7 @@ window.
 
 1. **5.1 Async provider.** `VirtualList` accepts a provider that fetches in the background. This document specifies it.
 2. **5.2 VirtualGrid.** Painted image tiles on the same model. Outline below; full spec before it is coded.
-3. **Pilot** against VGLense's real catalog, on a branch there, before the API is called stable.
+3. **Pilot** against the catalog app's real catalog, on a branch there, before the API is called stable.
 
 ## 5.1 API
 
@@ -75,11 +75,11 @@ the next request fail.
 
 ## 5.2 VirtualGrid, outline
 
-Known requirements, from reading VGLense's current grid. To be turned into a full spec when 5.1 is in.
+Known requirements, from reading the catalog app's current grid. To be turned into a full spec when 5.1 is in.
 
 - Painted tiles: thumbnail, title, caption, up to two badges; tile width is a preference and columns fill the row.
-- The app supplies the decoder (VGLense renders 3D files); it returns a `QImage` on a worker thread.
-- Decodes for tiles that scrolled away are cancelled, and visible tiles go first. VGLense's grid does neither today.
+- The app supplies the decoder (Catalog app renders 3D files); it returns a `QImage` on a worker thread.
+- Decodes for tiles that scrolled away are cancelled, and visible tiles go first. the catalog app's grid does neither today.
 - The thumbnail cache belongs to the grid and is bounded in bytes. Not the process-wide `QPixmapCache`.
 - Multi-select, Enter to open, Space to preview, context menu, drag out as files, hover actions.
 - Done when a 100k-item grid scrolls smoothly and survives fast filter changes, measured (9.5).

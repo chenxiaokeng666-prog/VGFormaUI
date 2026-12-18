@@ -88,7 +88,7 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
                          border_radius=f"{style.metric('focus_radius')}px",
                          padding=f"{style.metric('padding')}px", min_height=f"{style.metric('height')}px",
                          spacing=f"{style.metric('gap')}px"))
-        out.append(_rule(choice + ":focus", border_color=to_qss(style.color("focus"))))
+        out.append(_rule(choice + '[vgf_focus="true"]', border_color=to_qss(style.color("focus"))))
         out.append(_rule(choice + ":disabled", color=to_qss(style.color("disabled_foreground"))))
         side = style.metric("indicator_size")
         out.append(_rule(choice + "::indicator", background="transparent",
@@ -142,7 +142,7 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
                      border=f"{expander.metric('focus_width')}px solid transparent"))
     out.append(_rule(f"{disclosure}:right-to-left", text_align="right", padding=f"0px {start}px 0px {end}px"))
     out.append(_rule(f"{disclosure}:hover", background_color=to_qss(expander.color("hover"))))
-    out.append(_rule(f"{disclosure}:focus", border_color=to_qss(expander.color("focus"))))
+    out.append(_rule(f'{disclosure}[vgf_focus="true"]', border_color=to_qss(expander.color("focus"))))
     out.append(_rule(f"{disclosure}:disabled", color=to_qss(expander.color("disabled_foreground"))))
     # A child background does not inherit its parent's clipping in Qt.
     width, radius = expander.metric("panel_border_width"), expander.metric("panel_radius")
@@ -158,6 +158,7 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
     if "panel_background" in t.components.get("settings_expander", {}):
         panel["background"] = to_qss(expander.color("panel_background"))
     out.append(_rule('QFrame[vgf="card"][vgf_settings_expander="true"]', **panel))
+    out.append(_rule('QFrame[vgf="settings-expander-plain"]', background="transparent", border="none"))
     out.append(_rule('QFrame[vgf="settings-expander-outline"]', background="transparent",
                      border=f"{width}px solid {to_qss(expander.color('panel_border'))}",
                      border_radius=f"{radius}px"))
@@ -173,7 +174,7 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
     out.append(_rule(f"{icon_button}:pressed", background_color=to_qss(icon.color("pressed"))))
     out.append(_rule(f"{icon_button}:checked", background_color=to_qss(icon.color("checked")),
                      border_color=to_qss(icon.color("checked_border"))))
-    out.append(_rule(f"{icon_button}:focus", border_color=to_qss(icon.color("focus"))))
+    out.append(_rule(f'{icon_button}[vgf_focus="true"]', border_color=to_qss(icon.color("focus"))))
     out.append(_rule(f"{icon_button}:disabled", background_color=to_qss(icon.color("disabled_background"))))
 
     # Buttons
@@ -184,7 +185,8 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
         give = m["focus_width"] - m["border_width"]
         sel = f'{selector}[vgf_size="{size}"]'
         out.append(_rule(sel, padding=f"0px {pad}px", font_size=f"{m[f'font_size_{size}']}px"))
-        out.append(_rule(f"{sel}:focus", border_width=f"{m['focus_width']}px", padding=f"0px {max(pad - give, 0)}px"))
+        out.append(_rule(f'{sel}[vgf_focus="true"]', border_width=f"{m['focus_width']}px",
+                         padding=f"0px {max(pad - give, 0)}px"))
 
     out.append(_rule('QPushButton[vgf="button"]', border_radius=f"{base['radius']}px",
                      font_weight=base["font_weight"], border=f"{base['border_width']}px solid transparent"))
@@ -209,7 +211,7 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
         if variant not in ("primary", "danger"):  # checkable non-filled buttons (toggles, nav items) show selection
             out.append(_rule(f"{sel}:checked", background_color=_color(b.color("checked_background")),
                              color=_color(b.color("checked_foreground"))))
-        out.append(_rule(f"{sel}:focus", border_color=_color(b.color("focus"))))
+        out.append(_rule(f'{sel}[vgf_focus="true"]', border_color=_color(b.color("focus"))))
         out.append(_rule(f"{sel}:disabled", background_color=_color(b.color("disabled_background")),
                          color=_color(b.color("disabled_foreground")), border_color=_color(b.color("disabled_border"))))
         for size in SIZES:
@@ -251,7 +253,7 @@ def build_stylesheet(t: ThemeSnapshot) -> str:
     out.append(_rule(f"{route}:checked", background_color=to_qss(navigation.color("selected_background")),
                      color=to_qss(navigation.color("selected_foreground")),
                      border_color=to_qss(navigation.color("selected_border"))))
-    out.append(_rule(f"{route}:focus", border_color=to_qss(navigation.color("focus"))))
+    out.append(_rule(f'{route}[vgf_focus="true"]', border_color=to_qss(navigation.color("focus"))))
     if t.control_style == "subtle":
         out.append(_rule(route, font_weight=400))
         nav = 'QPushButton[vgf="button"][vgf_nav="true"]'

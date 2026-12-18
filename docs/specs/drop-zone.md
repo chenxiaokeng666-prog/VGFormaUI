@@ -3,7 +3,7 @@
 Issue: 4.9 · Status: agreed · Spec written at commit: a37584e
 
 ## Purpose
-An area that takes files or folders from the user: dropped from Explorer, picked in a file dialog, or pasted. VG-Lense
+An area that takes files or folders from the user: dropped from Explorer, picked in a file dialog, or pasted. Catalog app
 uses it for "search by photo". Not for a single path in a form, and not for reordering items inside the app.
 
 ## Qt base

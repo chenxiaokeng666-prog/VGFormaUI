@@ -11,6 +11,7 @@ from vgforma_ui.components._styleable import styleable
 from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.icons import themed_icon
 from vgforma_ui.theme.colors import to_qcolor
+from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
@@ -50,6 +51,8 @@ class Menu(QMenu):
         action = QAction(text, self)
         if image is not None:
             action.setIcon(image)
+        if isinstance(icon, str):
+            action.setProperty("_vgf_icon_name", icon)
         if shortcut is not None:
             action.setShortcut(QKeySequence(shortcut))
         action.setCheckable(checkable)
@@ -66,6 +69,8 @@ class Menu(QMenu):
         menu = Menu(title, self)
         if image is not None:
             menu.setIcon(image)
+        if isinstance(icon, str):
+            menu.menuAction().setProperty("_vgf_icon_name", icon)
         self.addMenu(menu)
         return menu
 
@@ -128,6 +133,16 @@ class Menu(QMenu):
                 if action.isCheckable() and action.isChecked():
                     mark = themed_icon("check", role=t.color("check" if enabled else "disabled_foreground"))
                     mark.paint(painter, gutter)
+                elif name := action.property("_vgf_icon_name"):
+                    if not enabled:
+                        icon_role = t.color("disabled_foreground")
+                    elif current:
+                        icon_role = t.color("hover_foreground")
+                    elif t.color("foreground") != current_theme().control("menu").color("foreground"):
+                        icon_role = t.color("foreground")
+                    else:
+                        icon_role = t.color("icon")
+                    themed_icon(name, role=icon_role).paint(painter, gutter)
                 elif not action.icon().isNull():
                     action.icon().paint(painter, gutter, Qt.AlignmentFlag.AlignCenter, mode)
 

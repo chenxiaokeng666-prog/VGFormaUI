@@ -5,7 +5,7 @@ from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QKeyEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QButtonGroup, QGridLayout, QRadioButton, QWidget
 
-from vgforma_ui.components._base import set_props, themed
+from vgforma_ui.components._base import has_focus_visible, set_props, themed, track_focus_visible
 from vgforma_ui.components._styleable import styleable
 from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.theme.accents import ACCENTS, accent_colors
@@ -52,7 +52,7 @@ class _Swatch(QRadioButton):
         frame = QRectF(self.rect())
         radius = style.metric("radius")
         focus_width = style.metric("focus_width")
-        if self.hasFocus() and focus_width:
+        if has_focus_visible(self) and focus_width:
             inset = focus_width / 2
             painter.setPen(QPen(to_qcolor(style.color("focus")), focus_width))
             painter.drawRoundedRect(frame.adjusted(inset, inset, -inset, -inset), radius, radius)
@@ -92,6 +92,7 @@ class AccentPicker(QWidget):
         for i, name in enumerate(ACCENTS):
             button = _Swatch(name, self)
             set_props(button, vgf="swatch")
+            track_focus_visible(button)
             button.setAccessibleName(self.tr(name.title()))
             button.setToolTip(self.tr(name.title()))
             self._group.addButton(button, i)

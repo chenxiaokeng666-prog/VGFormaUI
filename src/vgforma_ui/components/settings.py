@@ -1,17 +1,28 @@
 """A settings card that clips its contents during a reversible reveal."""
 from __future__ import annotations
 
-from PySide6.QtCore import QEasingCurve, QPointF, QRect, QRectF, Qt, QVariantAnimation, Signal
+from PySide6.QtCore import QEasingCurve, QPoint, QPointF, QRect, QRectF, Qt, QVariantAnimation, Signal
 from PySide6.QtGui import QHideEvent, QPainter, QPaintEvent, QPen, QResizeEvent
-from PySide6.QtWidgets import QApplication, QFrame, QLayout, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QLayout,
+    QLayoutItem,
+    QPushButton,
+    QSizePolicy,
+    QStyle,
+    QVBoxLayout,
+    QWidget,
+)
 
-from vgforma_ui.components._base import check_choice, set_props, themed
+from vgforma_ui.components._base import check_choice, set_props, themed, track_focus_visible
 from vgforma_ui.components._styleable import styleable
 from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.card import Card
 from vgforma_ui.components.icons import Icon, themed_icon
 from vgforma_ui.components.text import Separator, Text
 from vgforma_ui.layouts.boxes import Column, Row
+from vgforma_ui.layouts.flow import FlowLayout
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
@@ -46,14 +57,72 @@ class _IconTile(QWidget):
             self._icon.paint(painter, box)
 
 
+class _ResponsiveRowLayout(FlowLayout):
+    """Two groups on one line when there is room for the title and control."""
+
+    def __init__(self, parent: QWidget, labels: QWidget, title: Text, group: QWidget, control: QWidget) -> None:
+        super().__init__(parent, gap=3)
+        self._labels = labels
+        self._title = title
+        self.addWidget(group)
+        self.addWidget(control)
+
+    def _arrange(self, rect: QRect, *, apply: bool) -> int:
+        items = self._visible_items()
+        if len(items) != 2:
+            return super()._arrange(rect, apply=apply)
+
+        leading, control = items
+        gap = self.spacing()
+        width = max(0, rect.width())
+        label_width = self._labels.minimumSizeHint().width()
+        title_extra = max(0, self._title.sizeHint().width() - label_width)
+        control_width = max(control.minimumSize().width(), min(width, control.sizeHint().width()))
+        control_height = self._item_height(control, control_width)
+        side_width = width - gap - control_width
+        full_height = self._item_height(leading, width)
+        stacked = side_width < leading.minimumSize().width() + title_extra
+        if not stacked:
+            side_height = self._item_height(leading, side_width)
+            stacked = side_height > full_height + gap + control_height
+
+        leading_width = width if stacked else side_width
+        leading_height = full_height if stacked else side_height
+        height = leading_height + gap + control_height if stacked else max(leading_height, control_height)
+        if apply:
+            direction = self.parentWidget().layoutDirection()
+            if stacked:
+                first_y, control_y = rect.y(), rect.y() + leading_height + gap
+                indent = max(0, leading.minimumSize().width() - label_width)
+                control_x = rect.x() + (indent if control_width + indent <= width else 0)
+            else:
+                first_y = rect.y() + (height - leading_height) // 2
+                control_y = rect.y() + (height - control_height) // 2
+                control_x = rect.x() + width - control_width
+            first_box = QRect(rect.x(), first_y, leading_width, leading_height)
+            control_box = QRect(control_x, control_y, control_width, control_height)
+            leading.setGeometry(QStyle.visualRect(direction, rect, first_box))
+            control.setGeometry(QStyle.visualRect(direction, rect, control_box))
+        return height
+
+    @staticmethod
+    def _item_height(item: QLayoutItem, width: int) -> int:
+        height = item.heightForWidth(width) if item.hasHeightForWidth() else -1
+        if height < 0:
+            height = item.sizeHint().height()
+        return max(item.minimumSize().height(), min(item.maximumSize().height(), height))
+
+
 class SettingsRow(Row):
     """A title, optional description and leading icon with a native trailing widget.
 
-    ``icon_style="tile"`` draws a named icon on a tinted square.
+    ``icon_style="tile"`` draws a named icon on a tinted square. With ``responsive=True``, the control
+    wraps below its label when the available width is too narrow to place them side by side.
     """
 
     def __init__(self, title: str, control: QWidget, parent: QWidget | None = None, *,
-                 description: str = "", icon: str | QWidget | None = None, icon_style: str = "plain") -> None:
+                 description: str = "", icon: str | QWidget | None = None, icon_style: str = "plain",
+                 responsive: bool = False) -> None:
         if not title.strip():
             raise ValueError("SettingsRow requires a title")
         check_choice("icon_style", icon_style, ("plain", "tile"))
@@ -66,15 +135,24 @@ class SettingsRow(Row):
         elif icon is not None:
             leading = icon
         super().__init__(parent=parent, gap=3, align="center")
-        if leading is not None:
-            self.add(leading)
         label = Text(title)
         label.setBuddy(control)
         self._description = Text(description, variant="caption")
         self._labels = Column(label, self._description, gap=1)
         self._description.setVisible(bool(description))
-        self.add(self._labels, 1)
-        self.add(control)
+        if responsive:
+            group = Row(gap=3, align="center")
+            if leading is not None:
+                group.add(leading)
+            group.add(self._labels, 1)
+            host = QWidget()
+            _ResponsiveRowLayout(host, self._labels, label, group, control)
+            self.add(host, 1)
+        else:
+            if leading is not None:
+                self.add(leading)
+            self.add(self._labels, 1)
+            self.add(control)
         self.control = control
 
     def description(self) -> str:
@@ -102,8 +180,8 @@ class SettingsCard(Card):
     """One settings row on a card surface. Use SettingsRow directly for grouped controls."""
 
     def __init__(self, title: str, control: QWidget, parent: QWidget | None = None, *,
-                 description: str = "", icon: str | QWidget | None = None) -> None:
-        row = SettingsRow(title, control, description=description, icon=icon)
+                 description: str = "", icon: str | QWidget | None = None, responsive: bool = False) -> None:
+        row = SettingsRow(title, control, description=description, icon=icon, responsive=responsive)
         super().__init__(row, parent=parent)
         self.control = control
 
@@ -131,7 +209,7 @@ class _SectionBody(QFrame):
         visible = [row for row in self.rows if not row.isHidden()]
         lines = []
         for row in visible[1:]:
-            text = row._labels.geometry().translated(row.pos())
+            text = QRect(row._labels.mapTo(self, QPoint()), row._labels.size())
             end = t.metric("row_padding")
             left, right = (end, text.right() + 1) if rtl else (text.left(), self.width() - end)
             lines.append(QRect(left, row.y(), max(0, right - left), width))
@@ -226,14 +304,22 @@ class SettingsExpander(QFrame):
 
     expanded_changed = Signal(bool)
 
-    def __init__(self, title: str, content: QWidget, parent: QWidget | None = None, *, expanded: bool = False) -> None:
+    def __init__(
+        self, title: str, content: QWidget, parent: QWidget | None = None, *,
+        expanded: bool = False, card: bool = True,
+    ) -> None:
         if not title.strip():
             raise ValueError("SettingsExpander requires a title")
         super().__init__(parent)
-        set_props(self, vgf="card", vgf_settings_expander="true")
+        self._card = card
+        if card:
+            set_props(self, vgf="card", vgf_settings_expander="true")
+        else:
+            set_props(self, vgf="settings-expander-plain")
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.header = _Disclosure(title, self)
         set_props(self.header, vgf="disclosure")
+        track_focus_visible(self.header, repolish_on_change=True)
         self.header.setCheckable(True)
         self.header.setAutoDefault(False)
         self.header.setChecked(expanded)
@@ -260,6 +346,9 @@ class SettingsExpander(QFrame):
         self._outline.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self._outline.setGeometry(self.rect())
         self._outline.raise_()
+        if not card:
+            self._separator.hide()
+            self._outline.hide()
         self._animation = QVariantAnimation(self)
         self._animation.valueChanged.connect(self._reveal)
         self._animation.finished.connect(self._settle)

@@ -1,10 +1,12 @@
 # VGForma UI status review
 
+> **Dated snapshot (`9bfa125`, pre-M2):** Controls such as `Tooltip`, `Checkbox`, `RadioGroup`, `ProgressBar`, and `LoadingOverlay` marked missing below have since been built. See [ISSUES.md](ISSUES.md) and [ROADMAP.md](ROADMAP.md) for current status.
+
 16 December 2026 · Review of commit `9bfa125` · Snapshot, not a release commitment
 
 **M0 and the M1 customisation foundation are in place. No component from the proposed next phase exists yet.**
-Before rebuilding VGLense screens from library parts, add LoadingOverlay, StatusBar and a segmented tab strip to
-the plan. Close the frozen-build gate early, because VGLense ships as a PyInstaller build.
+Before rebuilding Catalog app screens from library parts, add LoadingOverlay, StatusBar and a segmented tab strip to
+the plan. Close the frozen-build gate early, because Catalog app ships as a PyInstaller build.
 
 Read with [the roadmap](ROADMAP.md) (priorities), [the customisation guide](CUSTOMIZATION.md) (current public
 behaviour), [the flexibility study](FLEXIBILITY_STUDY.md) (pre-M1 gaps) and [the component study](COMPONENT_STUDY.md).
@@ -85,20 +87,20 @@ The proposed order is:
 4. CommandBar, MenuFlyout, TabView
 5. Async data provider and VirtualGrid
 
-It matches the roadmap's first steps, but leaves out several parts the current VGLense screens use:
+It matches the roadmap's first steps, but leaves out several parts the current Catalog app screens use:
 
-| VGLense needs | In the proposed phase | In the roadmap |
+| Catalog app needs | In the proposed phase | In the roadmap |
 |---|---|---|
-| LoadingOverlay (VGLense `busy.py`) | No | Yes |
-| StatusBar, small progress meter, status dot / Badge (VGLense bottom bar) | No | Yes |
+| LoadingOverlay (Catalog app `busy.py`) | No | Yes |
+| StatusBar, small progress meter, status dot / Badge (Catalog app bottom bar) | No | Yes |
 | Segmented tab strip (Settings: General, Search, Indexing…) | TabView only: document tabs that close and reorder, a different control | Tabs |
 | EmptyState, Alert | No (InfoBar covers Alert) | Yes |
 | PasswordInput, TextArea | No | Yes |
-| TitleBar (VGLense's custom title bar) | No | No |
+| TitleBar (the catalog app's custom title bar) | No | No |
 | DatePicker | Yes | No |
 
-The proposed phase suits a general Windows-app library. The roadmap follows today's VGLense screens. To rebuild
-VGLense's Search and Settings screens from library parts, add LoadingOverlay, StatusBar and a segmented tab
+The proposed phase suits a general Windows-app library. The roadmap follows today's Catalog app screens. To rebuild
+the catalog app's Search and Settings screens from library parts, add LoadingOverlay, StatusBar and a segmented tab
 strip. TitleBar is in neither plan.
 
 ## Documentation notes

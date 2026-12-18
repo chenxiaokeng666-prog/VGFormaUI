@@ -14,7 +14,7 @@
 
 ## 1. Mission and scope
 
-Create a general-purpose desktop component framework with Bootstrap-style semantic components, Tailwind-inspired utilities and shadcn-inspired composition, built independently on PySide6. The target user is a Python developer building a polished business, CAD, AI, file management, ERP or productivity application without hand-writing every stylesheet and widget.
+Create a general-purpose desktop component framework with Bootstrap-style semantic components, Tailwind-inspired utilities and shadcn-inspired composition, built independently on PySide6. The target user is a Python developer building a polished business, CAD, AI, file management, business app or productivity application without hand-writing every stylesheet and widget.
 
 The experience must be portable across supported operating systems, accessible by keyboard, easy to theme, compatible with standard Qt widgets, usable offline, and suitable for distribution under a permissive license subject to Qt's separate terms.
 
@@ -55,7 +55,7 @@ Alternatives to revisit only after benchmark: QML/Qt Quick rendering for dedicat
 
 ```mermaid
 flowchart TD
-  A[Consumer apps: VGLense, Vaultora, ERP, tools] --> B[Public Python API]
+  A[Consumer apps: Catalog app, a secondary app, business app, tools] --> B[Public Python API]
   B --> C[Widgets and compositions]
   B --> D[Theme context and style engine]
   C --> E[Primitives and layout adapters]
@@ -338,7 +338,7 @@ Layout containers: Row/Column wrap QHBoxLayout/QVBoxLayout; gap maps spacing sca
 
 ### Example app layouts
 
-Settings shell: sidebar + stacked pages, each section built from FormField/SettingsRow; responsive collapse into NavigationRail. Asset browser: toolbar + FilterBar + virtualized thumbnail list + details panel + statusbar. ERP list: FilterBar + lazy DataGrid + edit dialog + pagination. AI search: TextInput + upload/drop area + streaming progress + results grid; AI backend belongs to application, not framework.
+Settings shell: sidebar + stacked pages, each section built from FormField/SettingsRow; responsive collapse into NavigationRail. Asset browser: toolbar + FilterBar + virtualized thumbnail list + details panel + statusbar. business app list: FilterBar + lazy DataGrid + edit dialog + pagination. AI search: TextInput + upload/drop area + streaming progress + results grid; AI backend belongs to application, not framework.
 
 ## 8. Component catalog and roadmap (120 unique planned components)
 
@@ -825,14 +825,14 @@ Docs, gallery, registry, license checks and tests run throughout, not only at en
 | F-08 | Model/view + task runner spike | F-01 | 100k synthetic rows, queued data updates and cancellation |
 | F-09 | CI / clean-wheel install / dependency audit | F-01 | Source+wheel build, independent install, resources, licenses |
 | F-10 | Phase A component squads | F-05,F-06,F-07 | 41 shipped entries with tests/docs per DoD |
-| F-11 | Pilot VGLense asset grid and Vaultora settings | F-08,F-10 | Test screens without production data, report gaps and timings |
+| F-11 | Pilot Catalog app asset grid and a secondary app settings | F-08,F-10 | Test screens without production data, report gaps and timings |
 | F-12 | CLI + versioned docs + first AI skill | F-07,F-09 | Installed wheel CLI and documented examples verified |
 | F-13 | Beta component work | F-10 | 72 entries meeting beta gates |
 | F-14 | Read-only MCP | F-07,F-12 | Headless integration tests; schema and bounds enforced |
 | F-15 | Data/media phase | F-08,F-13 | Performance targets measured and regression suite |
 | F-16 | Advanced components and v1 stabilization | F-15 | Component/platform gates pass or component deferred |
 
-Pilot integration should use a separate branch and synthetic data. For VGLense, trial toolbar/search filters/grid/details/async progress; preserve current AI search indexing and existing database behavior. For Vaultora, trial input forms/settings/dialogs/transfer progress with mock S3. Roll out gradually, compare before/after startup and UI responsiveness, preserve existing business logic, no migration of real customer data. Use independent package boundary rather than moving app proprietary logic into open-source library.
+Pilot integration should use a separate branch and synthetic data. For Catalog app, trial toolbar/search filters/grid/details/async progress; preserve current AI search indexing and existing database behavior. For a secondary app, trial input forms/settings/dialogs/transfer progress with mock S3. Roll out gradually, compare before/after startup and UI responsiveness, preserve existing business logic, no migration of real customer data. Use independent package boundary rather than moving app proprietary logic into open-source library.
 
 ### Key risks and mitigations
 

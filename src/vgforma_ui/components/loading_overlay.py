@@ -361,6 +361,15 @@ class LoadingOverlay(QWidget):
             self._last_announcement = message
             QAccessible.updateAccessibility(QAccessibleAnnouncementEvent(self._cover, message))
 
+    def is_loading(self) -> bool:
+        return self._busy
+
+    def set_loading(self, loading: bool, *, message: str = "") -> None:
+        if loading:
+            self.begin(message or self.tr("Loading…"))
+        else:
+            self.finish()
+
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
         t = control_tokens(self, "loading_overlay", theme)
         horizontal, vertical = t.metric("horizontal_padding"), t.metric("vertical_padding")

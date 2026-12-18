@@ -355,3 +355,20 @@ def test_style(host):
     zone = make(host, style={"background": "#101020"})
     assert pixel(host, zone, 40, 40) != "#ffffff"
     assert "#ffffff" in zone._title.styleSheet().lower()
+
+
+def test_file_drop_target_without_visible_zone(host, files):
+    from vgforma_ui import FileDropTarget
+
+    target = FileDropTarget(host, extensions=(".png",), max_items=1)
+    selected, rejected, states = [], [], []
+    target.paths_selected.connect(selected.append)
+    target.paths_rejected.connect(rejected.append)
+    target.drag_changed.connect(states.append)
+
+    enter(host, mime(files["ring.png"]))
+    assert target.drag_state() == "accept"
+    drop(host, mime(files["ring.png"], files["notes.pdf"]))
+    assert selected == [[files["ring.png"]]]
+    assert rejected == [[files["notes.pdf"]]]
+    assert states == ["accept", ""]

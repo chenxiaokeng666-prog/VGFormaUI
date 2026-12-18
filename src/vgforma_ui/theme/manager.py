@@ -25,7 +25,7 @@ from PySide6.QtWidgets import QApplication
 from vgforma_ui.styles.qss import build_stylesheet
 from vgforma_ui.styles.registry import Recipe, recipe_sheet, validate_name, validate_paths
 from vgforma_ui.theme import system_contrast
-from vgforma_ui.theme.accents import ACCENTS, accent_colors
+from vgforma_ui.theme.accents import ACCENTS, accent_colors, accent_colors_for_hex
 from vgforma_ui.theme.schema import load_preset, resolve, resolve_all, validate_document, validate_overrides
 from vgforma_ui.theme.tokens import Mode, ModeSetting, ThemeSnapshot
 
@@ -114,6 +114,9 @@ class ThemeManager(QObject):
         self._follow_contrast = True
         self._contrast_hooked = False
         self._contrast_state: object = None
+        self._follow_accent = False
+        self._accent_hooked = False
+        self._system_accent: str | None = None
 
     # ---- installation -------------------------------------------------------------------------------------------
     @classmethod
@@ -126,6 +129,7 @@ class ThemeManager(QObject):
         mode: ModeSetting = "system",
         density: str | None = None,
         host_overrides: bool = False,
+        follow_system_accent: bool = False,
     ) -> ThemeManager:
         """Attach to an existing QApplication (or reconfigure the attached manager) and apply the theme."""
         app = app or QApplication.instance()  # type: ignore[assignment]
@@ -135,6 +139,7 @@ class ThemeManager(QObject):
             cls._instance.uninstall()
         document = dict(theme) if theme is not None else load_preset(preset or "minimal")
         manager = cls._instance or cls(app)
+        manager._follow_accent = bool(follow_system_accent)
         try:
             manager._commit(document=document, mode=mode, installing=True, density=density,
                             host_overrides=host_overrides)
@@ -160,6 +165,7 @@ class ThemeManager(QObject):
             self._app.styleHints().colorSchemeChanged.disconnect(self._on_system_scheme)
             self._system_hooked = False
         self._hook_contrast(False)
+        self._hook_accent(False)
         if ThemeManager._instance is self:
             ThemeManager._instance = None
 
@@ -273,6 +279,36 @@ class ThemeManager(QObject):
         if self._read_contrast() != self._contrast_state:
             self._commit()
 
+    @property
+    def follows_system_accent(self) -> bool:
+        return self._follow_accent
+
+    def set_follow_system_accent(self, enabled: bool) -> None:
+        """Follow the Windows accent colour when no explicit accent is set."""
+        enabled = bool(enabled)
+        if enabled == self._follow_accent:
+            return
+        self._follow_accent = enabled
+        self._hook_accent(enabled)
+        if self._read_system_accent() != self._system_accent:
+            self._commit()
+
+    def _read_system_accent(self) -> str | None:
+        return system_contrast.read_system_accent(self._app) if self._follow_accent else None
+
+    def _hook_accent(self, want: bool) -> None:
+        if want == self._accent_hooked:
+            return
+        if want:
+            self._app.paletteChanged.connect(self._on_system_accent)
+        else:
+            self._app.paletteChanged.disconnect(self._on_system_accent)
+        self._accent_hooked = want
+
+    def _on_system_accent(self, *_: object) -> None:
+        if ThemeManager.instance() is self and self._read_system_accent() != self._system_accent:
+            self._commit()
+
     # ---- internals ----------------------------------------------------------------------------------------------
     def _effective_mode(self, setting: ModeSetting) -> Mode:
         if setting != "system":
@@ -310,8 +346,12 @@ class ThemeManager(QObject):
         effective = self._effective_mode(new_mode)
         new_accent = accent if change_accent else self._accent
         resolved_overrides = dict(new_over)
+        system_accent = self._read_system_accent() if not new_accent and "color.accent" not in new_over else None
         if new_accent:
             for key, value in accent_colors(new_accent, effective).items():
+                resolved_overrides[f"color.{key}"] = value
+        elif system_accent:
+            for key, value in accent_colors_for_hex(system_accent, effective).items():
                 resolved_overrides[f"color.{key}"] = value
         new_density = density if installing or change_density else self._density
         colors, metrics, style, options = resolve_all(new_doc, effective, overrides=resolved_overrides,
@@ -346,6 +386,7 @@ class ThemeManager(QObject):
         if installing:
             self._host_first = not host_overrides
         self._accent = new_accent
+        self._system_accent = system_accent
         self._contrast_state = contrast
         self._revision = snapshot.revision
         self._snapshot = snapshot
@@ -354,6 +395,7 @@ class ThemeManager(QObject):
             ThemeManager._instance = self
         self._hook_system(new_mode == "system")
         self._hook_contrast(self._follow_contrast)
+        self._hook_accent(self._follow_accent)
         self._apply_sheet(sheet)
         self.theme_changed.emit(snapshot)
         theme_bus().changed.emit(snapshot)

@@ -51,6 +51,12 @@ viewer.close_requested.connect(dialog.close)     # Esc or Space
   `side` is 0 for the full picture and a pixel limit for the preview.
 - `zoom` is screen pixels per picture pixel: 1.0 is one to one on the display, at any Windows scaling.
 - `loop=True` makes next on the last item go to the first.
+- `window_keys=True` makes the keys below work anywhere in the window, not only inside the viewer: for a viewer that
+  fills a dialog with the app's own panel beside it. Text fields keep their keys.
+- `add_widget(widget)` puts a widget of the app's own, such as a text button, in the top row beside the actions.
+- `set_custom_view(widget)` shows the app's own view, such as a 3D model, where the picture is; None shows the picture
+  again, and so does going to another item. Zoom controls are disabled meanwhile. The viewer parents the widget and never
+  deletes it. `custom_view()` returns it.
 
 ## Behaviour
 

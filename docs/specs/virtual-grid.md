@@ -4,7 +4,7 @@ Issues: 5.2, with 4.48 as its tile · Status: agreed · Spec written at commit: 
 
 ## Purpose
 
-A grid of image tiles for large result sets: VGLense's Search and Browse screens, about 100,000 images. It uses the
+A grid of image tiles for large result sets: the catalog app's Search and Browse screens, about 100,000 images. It uses the
 same providers as `VirtualList`, synchronous or async (see [async-data.md](async-data.md)). For a handful of pictures
 with custom widgets on them, a layout of `Card`s is simpler.
 
@@ -34,7 +34,7 @@ hover actions in its bottom corner, then title and subtitle, one elided line eac
 ```python
 grid = VirtualGrid(provider, tile_width=200, aspect=1.0, cache_mb=128, decoder=decode_image, multi_select=True)
 
-GridItem(id, title, subtitle="", source=path, badges=(TileBadge("Strong 92%", tone="success"),), file=path)
+GridItem(id, title, subtitle="", source=path, badges=(TileBadge("Strong 92%", tone="success"),), file=path, tooltip=path)
 
 grid.item_activated.connect(open_design)                 # Enter or double-click
 grid.preview_requested.connect(quick_look)               # Space
@@ -44,7 +44,10 @@ grid.action_triggered.connect(run_action)                # (key, item)
 ```
 
 - `GridItem` is a `ListItem` with `source` (any hashable value, handed to the decoder), `badges` and `file` (a path;
-  items that have one can be dragged out as files). A plain `ListItem` shows as a tile with no preview.
+  items that have one can be dragged out as files). Optional `tooltip` supplies the tile's full tooltip through Qt
+  model roles; an empty value keeps the title/subtitle tooltip. Hover action tooltips take precedence.
+  A plain `ListItem` shows as a tile with no preview. The delegate and thumbnail requests read the displayed model's
+  item role, so sorting or filtering through a Qt proxy keeps the corresponding picture and tooltip together.
 - `TileBadge(text, tone="neutral", corner="end", color="")`: tones are Badge's; corner is `start` or `end`. `color` is
   an opaque `#RRGGBB` for a meaning of the app's own: a solid pill with black or white text, whichever contrasts more.
   High-contrast themes ignore it and use `tone`. The text must carry the meaning; colour alone does not.

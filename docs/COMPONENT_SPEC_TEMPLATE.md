@@ -16,7 +16,7 @@ before the component is marked Done. API shape follows the [API guidelines](API_
 Issue: <ID from ISSUES.md> · Status: draft | agreed | built · Spec written at commit: <hash>
 
 ## Purpose
-One or two sentences: what problem it solves and where VGLense (or another app) uses it.
+One or two sentences: what problem it solves and where Catalog app (or another app) uses it.
 When NOT to use it, and which component to use instead.
 
 ## Qt base

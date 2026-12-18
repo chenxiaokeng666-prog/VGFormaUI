@@ -44,6 +44,21 @@ def read_colors(app: QApplication) -> SystemColors | None:
                         gray_text=color(17), hot_light=color(26))
 
 
+def read_system_accent(app: QApplication) -> str | None:
+    """The Windows user accent colour as #RRGGBB, or None when unavailable."""
+    if sys.platform != "win32" or app.platformName() != "windows":
+        return None
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\DWM") as key:
+            value, _ = winreg.QueryValueEx(key, "AccentColor")
+        v = int(value)
+        return f"#{v & 0xFF:02X}{(v >> 8) & 0xFF:02X}{(v >> 16) & 0xFF:02X}"
+    except OSError:
+        return None
+
+
 def mode_of(system: SystemColors) -> Mode:
     black, white = contrast_ratio(system.window, "#000000"), contrast_ratio(system.window, "#FFFFFF")
     return "dark" if white > black else "light"

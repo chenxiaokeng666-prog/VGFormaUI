@@ -15,7 +15,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QPushButton, QSizePolicy, QToolTip, QWidget
 
-from vgforma_ui.components._base import check_choice, set_props, themed
+from vgforma_ui.components._base import check_choice, has_focus_visible, set_props, themed, track_focus_visible
 from vgforma_ui.components._styleable import styleable
 from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.icons import themed_icon
@@ -63,6 +63,7 @@ class LinkButton(QPushButton):
         self._size = size
         self._underline = underline
         set_props(self, vgf="link-button")
+        track_focus_visible(self)
         self.setFlat(True)
         self.setAutoDefault(False)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
@@ -191,7 +192,7 @@ class LinkButton(QPushButton):
         with QPainter(self) as painter:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             font = self._font()
-            active = enabled and (hovered or self.isDown() or self.hasFocus())
+            active = enabled and (hovered or self.isDown() or has_focus_visible(self))
             font.setUnderline(self._underline == "always" or active)
             painter.setFont(font)
             room = self._room()
@@ -210,7 +211,7 @@ class LinkButton(QPushButton):
                              Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextDontClip | Qt.TextFlag.TextShowMnemonic,
                              label)
             width = t.metric("focus_width")
-            if self.hasFocus() and width:
+            if has_focus_visible(self) and width:
                 painter.setPen(QPen(to_qcolor(t.color("focus")), width))
                 painter.setBrush(Qt.BrushStyle.NoBrush)
                 half = width / 2

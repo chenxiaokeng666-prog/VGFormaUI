@@ -1,5 +1,7 @@
 # VGForma UI flexibility study
 
+> **Dated pre-M1 study:** The gap table in this document reflects the pre-M1 baseline prior to component tokens, per-widget styling (`style=`), named looks, and area styles. See [CUSTOMIZATION.md](CUSTOMIZATION.md) and [ISSUES.md](ISSUES.md) for current status.
+
 16 December 2026 · Architecture review of the working tree · Proposal, no change to release commitments
 
 **Build the extension points before adding many more components.** The theme foundation is solid, but each
@@ -39,9 +41,9 @@ A flexible library supports three levels. VGForma supports the first.
 | Theme-level style | Presets differ in more than colour | `control_style` (`standard` / `subtle`) is inherited through `extends` | Good start. A single switch will not scale: move these differences into component tokens |
 | Typography | Font family, weights, line height and a type ramp per theme | `ThemeSnapshot.font_family` exists but nothing uses it. No weight or line-height tokens | Font tokens and a type ramp |
 | Elevation and surfaces | Shadows, gradients, translucent layers, hero panels | None. `set_window_mica` affects the native frame only | Elevation and gradient tokens with a painted-shadow policy (no per-row shadows) |
-| Density | Compact / normal / comfortable for data-heavy apps such as ERP | Control heights sm / md / lg only | A density setting that scales heights, padding and row heights together |
+| Density | Compact / normal / comfortable for data-heavy apps such as business app | Control heights sm / md / lg only | A density setting that scales heights, padding and row heights together |
 | Icons | Built-in set, app icon sets, colour follows the theme, several sizes | 24 original line icons, theme-coloured, with `Icon`, `IconButton` and `themed_icon` | Glyphs live in a private `_PATHS` dict: apps can't register icons or a whole icon set |
-| Composition | Slots: prefix / suffix in inputs, icon + badge in buttons, actions in card headers | Card has header / footer. TextInput has no prefix or suffix. Button takes one icon | Slot APIs. A search box like VGLense's needs prefix icon, embedded chip, icon button and action button |
+| Composition | Slots: prefix / suffix in inputs, icon + badge in buttons, actions in card headers | Card has header / footer. TextInput has no prefix or suffix. Button takes one icon | Slot APIs. A search box like the catalog app's needs prefix icon, embedded chip, icon button and action button |
 | Custom rendering | Replace how list items look (thumbnails, badges, extra lines) | The VirtualList delegate draws title + subtitle only | A delegate hook or item template API |
 | Layout | Grid, wrap / flow, responsive breakpoints, split panes | Row, Column and Page | Grid, FlowLayout, SplitPane, a responsive container |
 | State | Loading, read-only, error and selected work the same on every control | Button has loading; TextInput has error | One shared state model and API |

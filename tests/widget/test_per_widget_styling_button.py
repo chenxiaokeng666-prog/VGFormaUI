@@ -310,3 +310,11 @@ def test_a_radius_beyond_half_the_height_is_a_pill(host, radius):
     image = host.grab().toImage()  # the button's own grab fills its corners with its palette
     assert image.pixelColor(21, 21).name() != RED
     assert image.pixelColor(50, 38).name() == RED
+
+
+def test_icon_gap_widens_and_paints_cleanly(host):
+    plain = make(host, text="Search")
+    with_icon = make(host, text="Search", icon="search")
+    assert with_icon.sizeHint().width() > plain.sizeHint().width()
+    assert with_icon._icon_gap() == current_theme().control("button.primary").metric("icon_gap")
+    assert not host.grab().toImage().isNull()

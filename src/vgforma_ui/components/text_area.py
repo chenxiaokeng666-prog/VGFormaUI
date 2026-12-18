@@ -71,6 +71,12 @@ class TextArea(QPlainTextEdit):
         self._sync_invalid()
         self.error_changed.emit(message)
 
+    def is_read_only(self) -> bool:
+        return self.isReadOnly()
+
+    def set_read_only(self, read_only: bool) -> None:
+        self.setReadOnly(bool(read_only))
+
     def rows(self) -> int:
         return self._rows
 

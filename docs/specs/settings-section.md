@@ -4,7 +4,7 @@ Issue: 4.39 · Status: agreed · Spec written at commit: e30de50
 
 ## Purpose
 One section of a settings screen: a heading, then a card holding related rows with hairlines between them. It is
-most of VGLense's Settings screen. Not for a single standalone setting (SettingsCard) or a collapsible group
+most of the catalog app's Settings screen. Not for a single standalone setting (SettingsCard) or a collapsible group
 (SettingsExpander, which can contain a section with `card=False`).
 
 ## Qt base

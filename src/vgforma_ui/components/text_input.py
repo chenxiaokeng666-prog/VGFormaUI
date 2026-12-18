@@ -6,6 +6,7 @@ from PySide6.QtGui import QAction, QIcon, QPalette
 from PySide6.QtWidgets import QLineEdit, QWidget
 
 from vgforma_ui.components._base import check_choice, repolish, set_props, themed
+from vgforma_ui.components._state import ErrorStateMixin
 from vgforma_ui.components._styleable import styleable, tokens
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.manager import current_theme
@@ -13,7 +14,7 @@ from vgforma_ui.theme.tokens import SIZES, ThemeSnapshot
 
 
 @styleable
-class TextInput(QLineEdit):
+class TextInput(ErrorStateMixin, QLineEdit):
     """Single-line text entry. All QLineEdit methods and signals (``text()``, ``textChanged``,
     ``editingFinished``, ``returnPressed``) work unchanged.
 
@@ -36,8 +37,7 @@ class TextInput(QLineEdit):
     ) -> None:
         super().__init__(text, parent)
         self._size = check_choice("size", size, SIZES)
-        self._error = ""
-        self._description = ""
+        self._init_error_state()
         set_props(self, vgf="input", vgf_size=self._size, invalid="false")
         if placeholder:
             self.setPlaceholderText(placeholder)
@@ -48,20 +48,11 @@ class TextInput(QLineEdit):
         self.setClearButtonEnabled(clearable)
         self._apply_theme(themed(self))
 
-    def error(self) -> str:
-        return self._error
+    def is_read_only(self) -> bool:
+        return self.isReadOnly()
 
-    def set_error(self, message: str | None) -> None:
-        message = message or ""
-        if message == self._error:
-            return
-        if not self._error:
-            self._description = self.accessibleDescription()
-        self._error = message
-        self.setAccessibleDescription(message or self._description)
-        if set_props(self, invalid="true" if message else "false"):
-            repolish(self)
-        self.error_changed.emit(message)
+    def set_read_only(self, read_only: bool) -> None:
+        self.setReadOnly(bool(read_only))
 
     def set_size(self, size: str) -> None:
         self._size = check_choice("size", size, SIZES)

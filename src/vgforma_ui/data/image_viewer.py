@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Hashable, Sequence
 from dataclasses import dataclass
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QCoreApplication, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
     QFocusEvent,
     QKeyEvent,
@@ -17,7 +17,7 @@ from PySide6.QtGui import (
     QShortcut,
     QWheelEvent,
 )
-from PySide6.QtWidgets import QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget
 
 from vgforma_ui.components._base import themed
 from vgforma_ui.components._styleable import styleable
@@ -46,7 +46,7 @@ class ViewerItem:
 
 
 def tr(text: str) -> str:
-    return text
+    return QCoreApplication.translate("ImageViewer", text)
 
 
 class _Canvas(QWidget):
@@ -287,7 +287,7 @@ class ImageViewer(QWidget):
     close_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None, *, decoder: Decoder = decode_image, cache_mb: int = 256,
-                 loop: bool = False) -> None:
+                 loop: bool = False, window_keys: bool = False) -> None:
         if cache_mb < 0:
             raise ValueError("cache_mb must not be negative")
         super().__init__(parent)
@@ -298,6 +298,7 @@ class ImageViewer(QWidget):
         self._shown: tuple[Hashable, int] | None = None
         self._loop = loop
         self._actions: dict[str, IconButton] = {}
+        self._custom: QWidget | None = None
         self._loader = PictureLoader(decoder, cache_mb * 1024 * 1024, self)
         self._loader.changed.connect(self._sync)
 
@@ -349,7 +350,9 @@ class ImageViewer(QWidget):
         self._layout = QVBoxLayout(self)
         self._layout.setContentsMargins(0, 0, 0, 0)
         self._layout.addLayout(self._top)
-        self._layout.addWidget(self._canvas, 1)
+        self._views = QStackedWidget()
+        self._views.addWidget(self._canvas)
+        self._layout.addWidget(self._views, 1)
         self._layout.addLayout(bottom)
 
         for keys, slot in ((("Left",), self.previous), (("Right",), self.next),
@@ -357,7 +360,8 @@ class ImageViewer(QWidget):
                            (("1",), self.actual_size), (("Escape",), self.close_requested.emit)):
             for key in keys:
                 shortcut = QShortcut(QKeySequence(key), self)
-                shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+                shortcut.setContext(Qt.ShortcutContext.WindowShortcut if window_keys
+                                    else Qt.ShortcutContext.WidgetWithChildrenShortcut)
                 shortcut.activated.connect(slot)
 
         self._apply_theme(themed(self))
@@ -413,6 +417,7 @@ class ImageViewer(QWidget):
         self._item = self._items[index] if index >= 0 else None
         self._shown = None
         self._canvas.show_picture(None)
+        self.set_custom_view(None)
         self._sync()
         self.current_changed.emit(index)
 
@@ -492,9 +497,10 @@ class ImageViewer(QWidget):
         self._next.setEnabled(several and (self._loop or self._index < count - 1))
         self._position.setText(tr("{:,} of {:,}").format(self._index + 1, count) if several else "")
         picture = not self._canvas.picture_size().isEmpty()
+        picture = picture and self._custom is None
         for button in (self._zoom_out, self._zoom_in, self._fit):
             button.setEnabled(picture)
-        self._actual.setEnabled(self._status == "ready")
+        self._actual.setEnabled(self._status == "ready" and self._custom is None)
         for button in self._actions.values():
             button.setEnabled(self._item is not None)
 
@@ -516,7 +522,7 @@ class ImageViewer(QWidget):
         self._info.setToolTip(info)
         self._canvas.setAccessibleName(title or tr("Picture"))
         self._canvas.setAccessibleDescription(info)
-        self._readout.setText(f"{self._canvas.zoom():.0%}" if self._status in ("ready",) else "")
+        self._readout.setText(f"{self._canvas.zoom():.0%}" if self._status == "ready" and self._custom is None else "")
 
     # ---- zoom
 
@@ -528,19 +534,21 @@ class ImageViewer(QWidget):
         return self._canvas.fitted
 
     def set_zoom(self, zoom: float) -> None:
-        self._canvas.zoom_to(zoom)
+        if self._custom is None:
+            self._canvas.zoom_to(zoom)
 
     def zoom_in(self) -> None:
-        self._canvas.zoom_to(self._canvas.zoom() * _STEP)
+        self.set_zoom(self._canvas.zoom() * _STEP)
 
     def zoom_out(self) -> None:
-        self._canvas.zoom_to(self._canvas.zoom() / _STEP)
+        self.set_zoom(self._canvas.zoom() / _STEP)
 
     def fit(self) -> None:
-        self._canvas.fit()
+        if self._custom is None:
+            self._canvas.fit()
 
     def actual_size(self) -> None:
-        if self._status == "ready":
+        if self._status == "ready" and self._custom is None:
             self._canvas.zoom_to(1.0)
 
     def _toggle(self) -> None:
@@ -553,7 +561,33 @@ class ImageViewer(QWidget):
         self._readout.setText(f"{zoom:.0%}" if self._status == "ready" else "")
         self.zoom_changed.emit(zoom)
 
-    # ---- app actions
+    # ---- app parts
+
+    def custom_view(self) -> QWidget | None:
+        return self._custom
+
+    def set_custom_view(self, widget: QWidget | None) -> None:
+        """Show ``widget`` where the picture is, such as a 3D model of the item; None shows the picture again.
+
+        Zoom controls are disabled while it shows, and previous / next still work. Going to another item shows the
+        picture again. The viewer becomes the widget's parent and never deletes it, so it can be shown again.
+        """
+        if widget is self._custom:
+            return
+        if self._custom is not None:
+            self._views.removeWidget(self._custom)
+            self._custom.hide()
+        self._custom = widget
+        if widget is not None:
+            self._views.addWidget(widget)
+            self._views.setCurrentWidget(widget)
+        else:
+            self._views.setCurrentWidget(self._canvas)
+        self._update_controls()
+
+    def add_widget(self, widget: QWidget) -> None:
+        """Put a widget of your own, such as a text button, in the top row beside the actions."""
+        self._action_row.addWidget(widget)
 
     def add_action(self, key: str, label: str, *, icon: str) -> IconButton:
         """Add a button of your own to the top row. It emits ``action_triggered(key, item)``."""

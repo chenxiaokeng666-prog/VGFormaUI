@@ -3,7 +3,7 @@
 Issue: 4.24 · Status: built, manual checks open · Spec written at commit: cd808e8
 
 ## Purpose
-Switch between a few views of the same place: the sections of a Settings screen, or "Grid / List". VGLense uses it
+Switch between a few views of the same place: the sections of a Settings screen, or "Grid / List". Catalog app uses it
 for its Settings tabs. Not for document tabs that close or reorder (TabView, 4.28), not for app-level destinations
 (NavigationView), and not for a form value with long option text (RadioGroup or ComboBox).
 
@@ -43,13 +43,19 @@ SegmentedControl(label, parent=None, *, variant="pill", size="md")
 control.add_item(key, text, *, icon=None, enabled=True) -> int
 control.current_key() -> str | None
 control.set_current_key(key)
+control.item_text(key) / control.set_item_text(key, text)
+control.is_item_visible(key) / control.set_item_visible(key, visible)
 control.variant() / set_variant(value)
 control.control_size() / set_control_size(value)
 ```
 - `selection_changed(str)`: the selected key changed, from the user or from code.
 - `item_activated(str)`: the user selected another item with the mouse or the keyboard.
 - `ValueError` for an empty label, an empty or repeated key, empty text or an unknown icon; `KeyError` for
-  `set_current_key` with an unknown key. A failed `add_item` adds nothing.
+  keyed item operations with an unknown key. A failed `add_item` adds nothing.
+- Rename an item to show live counts without changing its key, selected state, height or position in the tab list.
+  The full text is also its tooltip. Hide and restore items without removing them; equal-width sizing ignores hidden
+  items. Hiding the selected item lets Qt choose another visible item. If all are hidden, `current_key()` is None;
+  use Qt's `currentIndex()` for native index behavior. The library's keyed selection setter rejects a hidden key.
 - `QTabBar` methods and signals keep working. To show pages, connect `currentChanged` to
   `QStackedWidget.setCurrentIndex`.
 

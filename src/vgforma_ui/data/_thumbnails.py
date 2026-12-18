@@ -1,4 +1,4 @@
-"""Background thumbnail decoding with a priority list and a byte-bounded cache. Used by VirtualGrid."""
+"""Background thumbnail decoding with a priority list and a byte-bounded cache."""
 from __future__ import annotations
 
 import os
@@ -70,6 +70,9 @@ class _Shared:
                 image = self.decoder(key[0], key[1], token)
             except Exception:  # a picture that cannot be read is an ordinary outcome: the tile says so
                 image = None
+            if isinstance(image, QImage) and key[1] and max(image.width(), image.height()) > key[1]:
+                image = image.scaled(key[1], key[1], Qt.AspectRatioMode.KeepAspectRatio,
+                                     Qt.TransformationMode.SmoothTransformation)
             self.results.put((key, token, image if isinstance(image, QImage) and not image.isNull() else None))
 
 

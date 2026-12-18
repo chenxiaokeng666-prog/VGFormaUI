@@ -3,10 +3,63 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtWidgets import QAbstractScrollArea, QWidget
 
 from vgforma_ui.theme.manager import current_theme, on_theme_changed
 from vgforma_ui.theme.tokens import ThemeSnapshot
+
+_FOCUS_VISIBLE_REASONS = (
+    Qt.FocusReason.TabFocusReason,
+    Qt.FocusReason.BacktabFocusReason,
+    Qt.FocusReason.ShortcutFocusReason,
+    Qt.FocusReason.OtherFocusReason,
+)
+
+
+class _FocusVisibleFilter(QObject):
+    """Show focus rings on keyboard or programmatic focus, not on mouse clicks."""
+
+    def __init__(self, widget: QWidget, *, repolish_on_change: bool = False) -> None:
+        super().__init__(widget)
+        self._widget = widget
+        self._repolish = repolish_on_change
+
+    def _set_visible(self, visible: bool) -> None:
+        val = "true" if visible else ""
+        if self._widget.property("vgf_focus") == val:
+            return
+        self._widget.setProperty("vgf_focus", val)
+        if self._repolish:
+            repolish(self._widget)
+        else:
+            self._widget.update()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if watched is self._widget:
+            kind = event.type()
+            if kind == QEvent.Type.FocusIn:
+                self._set_visible(event.reason() in _FOCUS_VISIBLE_REASONS)  # type: ignore[attr-defined]
+            elif kind in (QEvent.Type.FocusOut, QEvent.Type.MouseButtonPress):
+                self._set_visible(False)
+        return False
+
+
+def track_focus_visible(widget: QWidget, *, repolish_on_change: bool = False) -> None:
+    """Track keyboard/programmatic focus on ``widget`` via its ``vgf_focus`` property."""
+    if widget.property("_vgf_focus_filter") is not None:
+        return
+    flt = _FocusVisibleFilter(widget, repolish_on_change=repolish_on_change)
+    widget.setProperty("_vgf_focus_filter", flt)
+    widget.setProperty("vgf_focus", "true" if widget.hasFocus() else "")
+    widget.installEventFilter(flt)
+
+
+def has_focus_visible(widget: QWidget) -> bool:
+    """True when ``widget`` has focus from keyboard/code rather than a mouse click."""
+    if widget.property("_vgf_focus_filter") is None:
+        return widget.hasFocus()
+    return widget.hasFocus() and widget.property("vgf_focus") == "true"
 
 
 def repolish(widget: QWidget) -> None:

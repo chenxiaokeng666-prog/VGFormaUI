@@ -64,6 +64,67 @@ def test_click_selects_and_reports_once(qapp, qtbot):
     assert changed == activated == ["search"]
 
 
+def test_item_text_updates_layout_and_tooltip_without_changing_selection(qapp, qtbot):
+    _install(qapp)
+    control = _control(qtbot)
+    changed, activated = _signals(control)
+    control.set_current_key("search")
+    original = control.tabSizeHint(1)
+    control.set_item_text("search", "Search (10,000 matches)")
+    control.resize(control.sizeHint())
+    qtbot.waitUntil(lambda: control.tabRect(1).width() > original.width())
+    assert control.tabRect(1).height() == original.height()
+    assert control.item_text("search") == control.tabToolTip(1) == "Search (10,000 matches)"
+    assert control.current_key() == "search"
+    assert changed == ["search"] and not activated
+
+
+def test_visibility_preserves_keys_and_skips_hidden_items(qapp, qtbot):
+    _install(qapp)
+    control = _control(qtbot)
+    changed, activated = _signals(control)
+    control.set_item_visible("search", False)
+    assert not control.is_item_visible("search")
+    assert control.count() == 4 and control.current_key() == "general"
+    qtbot.keyClick(control, Qt.Key.Key_Right)
+    assert control.current_key() == "about"
+    control.set_item_visible("about", False)
+    assert control.current_key() == "general" and activated == ["about"]
+    control.set_item_visible("search", True)
+    assert control.item_text("search") == "Search"
+    with pytest.raises(ValueError, match="hidden"):
+        control.set_current_key("about")
+    assert changed == ["about", "general"]
+
+
+def test_equal_widths_ignore_hidden_items(qapp, qtbot):
+    _install(qapp)
+    control = _control(qtbot)
+    control.set_equal_widths(True)
+    control.set_item_text("search", "The item with the longest label")
+    widest = control.tabSizeHint(0).width()
+    control.set_item_visible("search", False)
+    assert control.tabSizeHint(0).width() < widest
+    control.set_item_visible("search", True)
+    assert control.tabSizeHint(0).width() == widest
+
+
+def test_all_hidden_and_restore_are_safe(qapp, qtbot):
+    _install(qapp)
+    control = _control(qtbot)
+    for key in ("general", "search", "licence", "about"):
+        control.set_item_visible(key, False)
+    assert control.current_key() is None
+    changed, activated = _signals(control)
+    control.set_item_visible("search", True)
+    assert control.current_key() == "search" and changed == ["search"] and not activated
+    assert not control.grab().isNull()
+    with pytest.raises(KeyError):
+        control.set_item_text("missing", "Label")
+    with pytest.raises(ValueError, match="empty"):
+        control.set_item_text("search", "")
+
+
 def test_disabled_item_cannot_be_clicked(qapp, qtbot):
     _install(qapp)
     control = _control(qtbot)

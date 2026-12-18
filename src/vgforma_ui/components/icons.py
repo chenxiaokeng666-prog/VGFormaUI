@@ -9,7 +9,7 @@ from PySide6.QtGui import QAction, QIcon, QIconEngine, QPainter, QPaintEvent, QP
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QToolButton, QWidget
 
-from vgforma_ui.components._base import set_props, themed
+from vgforma_ui.components._base import check_choice, set_props, themed, track_focus_visible
 from vgforma_ui.components._styleable import styleable
 from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.styles.qss import button_ink
@@ -214,19 +214,34 @@ def _make_icon(name: str, role: str, *, rtl: bool, disabled_role: str) -> QIcon:
     return QIcon(_Engine(name, role, rtl, path, disabled_role))
 
 
+_STATUS_TONES = ("accent", "info", "success", "warning", "danger")
+
+
 @styleable
 class Icon(QWidget):
     """Decorative icon. Supply accessible_name when the graphic conveys information."""
 
     def __init__(self, name: str, parent: QWidget | None = None, *, role: str | None = None,
-                 accessible_name: str = "") -> None:
+                 tone: str | None = None, accessible_name: str = "") -> None:
         super().__init__(parent)
         self._name = name
-        foreground = "icon.foreground" if role is None else role
+        self._role = role
+        self._tone = check_choice("tone", tone, _STATUS_TONES) if tone is not None else None
+        foreground = role if role is not None else (self._tone or "icon.foreground")
         self._icon = _make_icon(name, foreground, rtl=False, disabled_role="icon.disabled_foreground")
         self.setAccessibleName(accessible_name)
         set_props(self, vgf="icon")
         self._apply_theme(themed(self))
+
+    def tone(self) -> str | None:
+        return self._tone
+
+    def set_tone(self, tone: str | None) -> None:
+        self._tone = check_choice("tone", tone, _STATUS_TONES) if tone is not None else None
+        if self._role is None:
+            foreground = self._tone or "icon.foreground"
+            self._icon = _make_icon(self._name, foreground, rtl=False, disabled_role="icon.disabled_foreground")
+        self.update()
 
     def _apply_theme(self, t: ThemeSnapshot) -> None:
         size = control_tokens(self, "icon", t).metric("size")
@@ -264,11 +279,14 @@ class IconButton(QToolButton):
         if action.icon().isNull():
             raise ValueError("IconButton requires an icon")
         self._name = icon if isinstance(icon, str) else None
+        self._status_tone = ""
+        self._status_label = ""
         self.setDefaultAction(action)
         self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
         self.setAccessibleName(accessible_name)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         set_props(self, vgf="icon-button")
+        track_focus_visible(self, repolish_on_change=True)
         self._apply_theme(themed(self))
 
     def _apply_theme(self, t: ThemeSnapshot) -> None:
@@ -293,6 +311,41 @@ class IconButton(QToolButton):
         else:
             icon = themed_icon(self._name, role="icon_button.icon", rtl=rtl)
         self.defaultAction().setIcon(icon)
+
+    def status(self) -> tuple[str, str] | None:
+        """Current ``(label, tone)`` when a status dot is shown, or ``None``."""
+        return (self._status_label, self._status_tone) if self._status_tone else None
+
+    def set_status(self, label: str | None, *, tone: str = "danger") -> None:
+        """Show a status dot on the icon. ``label`` says what it means; ``None`` removes it."""
+        if label is None:
+            self._status_tone = ""
+            self._status_label = ""
+            self.setAccessibleDescription("")
+        else:
+            if not label.strip():
+                raise ValueError("a status dot needs a label: it cannot be shown by colour alone")
+            self._status_tone = check_choice("tone", tone, _STATUS_TONES)
+            self._status_label = label
+            self.setAccessibleDescription(label)
+        self.update()
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super().paintEvent(event)
+        if not self._status_tone:
+            return
+        t = control_tokens(self, "icon_button")
+        dot = t.metric("dot_size")
+        icon_size = self.iconSize()
+        x0 = (self.width() - icon_size.width()) // 2
+        y0 = (self.height() - icon_size.height()) // 2
+        x = x0 - dot // 3 if self.layoutDirection() == Qt.LayoutDirection.RightToLeft \
+            else x0 + icon_size.width() - dot * 2 // 3
+        with QPainter(self) as painter:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(to_qcolor(control_tokens(self, "badge").color(self._status_tone)))
+            painter.drawEllipse(QRectF(x, y0 - dot / 3, dot, dot))
 
     def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)

@@ -3,7 +3,7 @@
 Issue: 4.30 · Status: built, manual checks open · Spec written at commit: d4056e0
 
 ## Purpose
-A low-emphasis action or web link that reads as text: "3 files skipped, view", "About VG-Lense", "Open the help
+A low-emphasis action or web link that reads as text: "3 files skipped, view", "About Catalog app", "Open the help
 page". Not for the main action of a screen (Button) and not for moving between app sections (NavigationView or
 SegmentedControl).
 

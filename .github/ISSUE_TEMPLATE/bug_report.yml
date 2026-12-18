@@ -1,0 +1,26 @@
+name: Bug report
+description: Report a bug, visual glitch, or accessibility issue
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Short PySide6 + VGFormaUI snippet that reproduces the issue.
+      render: python
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: OS, DPI scaling (e.g. 100%, 150%, 200%), Python version, PySide6 version, VGFormaUI version.
+      placeholder: "Windows 11, 150% DPI, Python 3.12, PySide6 6.8.x"
+    validations:
+      required: true

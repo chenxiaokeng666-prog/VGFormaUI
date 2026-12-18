@@ -5,14 +5,15 @@ from PySide6.QtCore import QEasingCurve, QPoint, QRectF, QSize, Qt, QVariantAnim
 from PySide6.QtGui import QHideEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QCheckBox, QSizePolicy, QWidget
 
-from vgforma_ui.components._base import set_props, themed
+from vgforma_ui.components._base import has_focus_visible, set_props, themed, track_focus_visible
+from vgforma_ui.components._state import SelectedStateMixin
 from vgforma_ui.components._styleable import styleable, tokens
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 
 @styleable
-class Switch(QCheckBox):
+class Switch(SelectedStateMixin, QCheckBox):
     """Labelled two-state preference. Use toggled(bool) for immediate changes.
 
     With ``state_text=True`` the switch shows On or Off beside the track and ``text`` is its accessible name,
@@ -24,6 +25,7 @@ class Switch(QCheckBox):
         if not text.strip():
             raise ValueError("Switch requires a label")
         self._state_text = state_text
+        self._read_only = False
         super().__init__(text, parent)
         if state_text:
             self.setAccessibleName(text)
@@ -34,7 +36,18 @@ class Switch(QCheckBox):
         self._slide = QVariantAnimation(self)
         self._slide.valueChanged.connect(self._move_thumb)
         self.toggled.connect(self._toggle)
+        track_focus_visible(self)
         self._apply_theme(themed(self))
+
+    def is_read_only(self) -> bool:
+        return self._read_only
+
+    def set_read_only(self, read_only: bool) -> None:
+        self._read_only = bool(read_only)
+
+    def nextCheckState(self) -> None:
+        if not self._read_only:
+            super().nextCheckState()
 
     def _labels(self) -> tuple[str, ...]:
         """The visible label first, then any other label the width must have room for."""
@@ -130,7 +143,7 @@ class Switch(QCheckBox):
         painter.setPen(to_qcolor(t.color("foreground" if self.isEnabled() else "disabled_foreground")))
         flags = Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeading
         painter.drawText(label, int(flags) | int(Qt.TextFlag.TextShowMnemonic), self._labels()[0])
-        if self.hasFocus() and (ring := t.metric("focus_width")):
+        if has_focus_visible(self) and (ring := t.metric("focus_width")):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QPen(to_qcolor(t.color("focus")), ring))
             frame = QRectF(self.rect()).adjusted(ring, ring, -ring, -ring)

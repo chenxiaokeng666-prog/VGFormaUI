@@ -27,7 +27,13 @@ def to_qcolor(value: str) -> QColor:
     return QColor(*rgba(value))
 
 
-def to_qss(value: str) -> str:
+def to_qss(value: str | tuple[str, ...] | list[str]) -> str:
+    if isinstance(value, (tuple, list)):
+        stops = ", ".join(
+            f"stop:{index / max(1, len(value) - 1):.3g} {to_qss(stop)}"
+            for index, stop in enumerate(value)
+        )
+        return f"qlineargradient(x1:0, y1:0, x2:1, y2:1, {stops})"
     r, g, b, a = rgba(value)
     return f"#{r:02x}{g:02x}{b:02x}" if a == 255 else f"rgba({r}, {g}, {b}, {a})"
 

@@ -81,8 +81,7 @@ PyInstaller one-folder release gate.
 - **Independent code only.** Never copy or adapt code, QSS, tests, icons or images from PyQt-Fluent-Widgets /
   QFluentWidgets (GPLv3) or any other library. No new runtime dependency without an entry in
   `THIRD_PARTY_NOTICES.md`.
-- **No app code.** Nothing from VGLense, Vaultora or any other Paam Steps app goes in here, and the library never
-  imports them.
+- **No app code.** Nothing from host applications goes in here, and the library never imports them.
 - **Core never imports** `vgforma_ui.gallery`.
 - **Component tokens.** Resolve defaults from semantic roles and metrics in the theme layer.
   New paint and stylesheet work reads component tokens for colours, sizes, spacing and timing.

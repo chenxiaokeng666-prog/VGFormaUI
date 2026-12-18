@@ -109,7 +109,8 @@ CONTROL_COLORS = {
         "title": "text", "detail": "muted_text", "status": "muted_text", "current_step": "text",
         "badge_background": "accent", "badge_foreground": "accent_text",
     },
-    "tooltip": {"background": "elevated", "foreground": "text", "border": "control_border"},
+    "tooltip": {"background": "elevated", "foreground": "text", "border": "control_border",
+                "highlight": "canvas", "shadow": "text"},
     "navigation_view": {
         "sidebar_background": "canvas", "route_background": "canvas",
         "foreground": "text", "icon": "text", "title": "text", "section": "muted_text",
@@ -174,6 +175,7 @@ CONTROL_COLORS = {
         "shortcut": "muted_text", "hover": "selection", "hover_foreground": "selection_text",
         "check": "text", "disabled_foreground": "disabled_text", "separator": "border",
     },
+    "skeleton": {"background": "elevated", "highlight": "border"},
     "input": {
         "background": "surface", "foreground": "text", "border": "control_border", "hover_border": "muted_text",
         "focus": "focus", "error": "danger", "placeholder": "muted_text", "read_only_background": "canvas",
@@ -203,7 +205,7 @@ CONTROL_COLORS = {
         "background": "canvas", "icon": "muted_text", "hover": "elevated", "selected_background": "selection",
         "selected_foreground": "selection_text", "focus": "focus", "disabled_foreground": "disabled_text",
     },
-    "card": {"background": "surface", "raised": "elevated", "border": "border"},
+    "card": {"background": "surface", "raised": "elevated", "border": "border", "highlight": "canvas"},
     "scrollbar": {
         "track": "surface", "handle": "control_border", "hover": "muted_text", "pressed": "text",
         "focus": "focus",
@@ -211,7 +213,7 @@ CONTROL_COLORS = {
     "virtual_list": {
         "background": "surface", "border": "border", "foreground": "text", "subtitle": "muted_text",
         "selected_background": "selection", "selected_foreground": "selection_text",
-        "hover": "elevated", "focus": "focus",
+        "hover": "elevated", "focus": "focus", "media_background": "canvas", "media_icon": "muted_text",
     },
     "virtual_grid": {
         "background": "surface", "border": "border", "foreground": "text", "subtitle": "muted_text",
@@ -287,6 +289,7 @@ CONTROL_METRICS = {
         "font_size": ("font_size", "sm"), "maximum_width": From("font_size", "base", times=28),
         "horizontal_padding": ("spacing", "3"), "vertical_padding": ("spacing", "2"),
         "anchor_gap": ("spacing", "1"), "delay": Fixed(550, "motion"),
+        "shadow_size": ("spacing", "2"), "fade_ms": ("motion", "fast"),
     },
     "navigation_view": {
         "sidebar_width": From("font_size", "base", times=14),
@@ -306,6 +309,7 @@ CONTROL_METRICS = {
     "icon_button": {
         "size": ("control_height", "md"), "icon_size": ("font_size", "xl"),
         "focus_width": ("border", "emphasis"), "radius": ("radius", "md"),
+        "dot_size": ("spacing", "2"),
     },
     "settings_expander": {
         "panel_radius": ("radius", "lg"), "panel_border_width": ("border", "standard"),
@@ -374,6 +378,7 @@ CONTROL_METRICS = {
         "icon_size": ("font_size", "lg"), "font_size": ("font_size", "sm"),
         "padding": ("spacing", "3"), "gap": ("spacing", "2"),
     },
+    "skeleton": {"radius": ("radius", "md"), "motion": ("motion", "slow")},
     "settings_section": {
         "radius": ("radius", "lg"), "border_width": ("border", "standard"), "separator_width": Fixed(1, "border"),
         "heading_gap": ("spacing", "2"),
@@ -430,6 +435,7 @@ CONTROL_METRICS = {
     "card": {
         "radius": ("radius", "lg"), "border_width": ("border", "standard"),
         "gap": ("spacing", "3"), "body_gap": ("spacing", "2"),
+        "shadow_size": ("spacing", "3"),
     },
     "scrollbar": {
         "thickness": ("spacing", "3"), "radius": ("radius", "sm"),
@@ -441,6 +447,10 @@ CONTROL_METRICS = {
         "row_height": ("control_height", "md"), "row_radius": ("radius", "md"),
         "row_inset": ("spacing", "1"), "vertical_padding": ("spacing", "2"),
         "horizontal_padding": ("spacing", "3"), "focus_width": ("border", "standard"),
+        "media_size": ("spacing", "10"), "media_radius": ("radius", "md"),
+        "icon_size": ("font_size", "xl"), "caption_size": ("font_size", "sm"),
+        "detail_gap": ("spacing", "2"), "badge_padding": ("spacing", "2"),
+        "title_weight": Fixed(600, "font_size"),
     },
     "virtual_grid": {
         "frame_radius": ("radius", "lg"), "border_width": ("border", "standard"), "focus_width": ("border", "emphasis"),
@@ -458,7 +468,7 @@ CONTROL_METRICS = {
         **{f"{variant}_weight": Fixed(weight, "font_size") for variant, (_, weight, _) in TEXT_STYLES.items()},
     },
     "separator": {"thickness": Fixed(1, "border")},
-    "icon": {"size": ("font_size", "xl")},
+    "icon": {"size": ("font_size", "xl"), "stroke_width": Fixed(2, "border")},
 }
 CONTROL_METRIC_BOUNDS = {
     ("slider", "track_width"): (0, 16),
@@ -481,6 +491,7 @@ CONTROL_METRIC_BOUNDS = {
     ("radio_group", "title_weight"): (100, 900),
     ("segmented_control", "selected_weight"): (100, 900),
     ("badge", "font_weight"): (100, 900),
+    ("virtual_list", "title_weight"): (100, 900),
     ("badge", "soft_opacity"): (0, 100),
     ("settings_section", "tile_opacity"): (0, 100),
     ("info_bar", "tint_opacity"): (0, 100),
@@ -561,7 +572,7 @@ BUTTON_METRICS: dict[str, MetricDefault] = {
     "padding_sm": ("spacing", "3"), "padding_md": ("spacing", "4"), "padding_lg": ("spacing", "5"),
     "font_size_sm": ("font_size", "sm"), "font_size_md": ("font_size", "base"), "font_size_lg": ("font_size", "lg"),
     "height_sm": ("control_height", "sm"), "height_md": ("control_height", "md"),
-    "height_lg": ("control_height", "lg"),
+    "height_lg": ("control_height", "lg"), "icon_gap": ("spacing", "2"),
 }
 
 
@@ -705,9 +716,16 @@ def resolve_controls(theme: ThemeSnapshot) -> Mapping[str, ControlTokens]:
             metrics["glow_opacity"] = 0
         if kind == "info_bar" and (theme.high_contrast or theme.theme_id == "high-contrast"):
             metrics["border_opacity"] = 100
-        if kind in ("popup", "menu", "combo_box"):
+        if kind in ("popup", "menu", "combo_box", "tooltip"):
             # No semantic role is a shadow colour.
             colors["shadow"] = "#00000050" if theme.is_dark else "#00000024"
+        if kind == "icon":
+            if theme.density == "compact":
+                metrics["size"] = max(12, round(metrics["size"] * 0.85))
+                metrics["stroke_width"] = 1
+            elif theme.density == "comfortable":
+                metrics["size"] = round(metrics["size"] * 1.15)
+                metrics["stroke_width"] = 2
         if kind == "settings_expander":
             colors["header_background"] = "#00000000"
             card = theme.components.get("card", {})

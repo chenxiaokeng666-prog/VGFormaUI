@@ -16,6 +16,34 @@ RED, BLUE, DARK = "#d01234", "#1234d0", "#101020"
 # Public widgets without style= of their own, and why. A new widget must either be styleable or be added here.
 EXEMPT = {
     "Column": "layout: draws nothing",
+    "AutoSuggestBox": "subclass of styled TextInput",
+    "BreadcrumbBar": "composition of Button crumbs, Icon chevrons and Text",
+    "Calendar": "themed QCalendarWidget wrapper",
+    "ColorPicker": "composition of styled Button swatch and TextInput",
+    "CommandBar": "composition of Button commands, Separator and Menu overflow",
+    "CommandPalette": "QDialog popup of TextInput and command list",
+    "CompareViewer": "composition of styled ImageViewers and standard controls",
+    "DataGrid": "QTableView with themed scrollbars and sortable proxy",
+    "DatePicker": "composition of Button and PopupSurface Calendar",
+    "Drawer": "overlay scrim with styled Card side sheet",
+    "Expander": "general wrapper subclass of styled SettingsExpander",
+    "FilePicker": "convenience subclass of styled PathInput",
+    "FilterBar": "composition of FlowLayout, Button chips and LinkButton",
+    "Flyout": "anchored popup subclass of PopupSurface",
+    "FolderPicker": "convenience subclass of styled PathInput",
+    "Grid": "2D QGridLayout container",
+    "Pagination": "composition of IconButton and Button page numbers",
+    "PropertyGrid": "QFormLayout of styled Switch, NumberBox, ComboBox and TextInput",
+    "ResponsiveContainer": "layout: draws nothing",
+    "Sparkline": "lightweight painted trend line using theme tone",
+    "SplitPane": "QSplitter with themed handle painting",
+    "StatCard": "Card subclass composing Title, Value, Badge and Sparkline",
+    "Stepper": "composition of Badge steps, Separator lines and Text",
+    "TabView": "composition of QTabBar, IconButton, Separator and QStackedWidget",
+    "TagInput": "FlowLayout of styled Button chips and TextInput",
+    "TeachingTip": "anchored callout subclass of PopupSurface",
+    "TimePicker": "composition of styled ComboBox selectors",
+    "TreeView": "QTreeView with themed scrollbars and lazy node loading",
     "Row": "layout: draws nothing",
     "Page": "layout: draws nothing",
     "Spacer": "layout: draws nothing",
@@ -92,11 +120,14 @@ FACTORIES = {
     "LoadingOverlay": lambda **k: ui.LoadingOverlay(QWidget(), **k),
     "Menu": lambda **k: ui.Menu(**k),
     "NavigationView": lambda **k: ui.NavigationView(title="App", **k),
+    "NumberBox": lambda **k: ui.NumberBox(**k),
+    "PathInput": lambda **k: ui.PathInput(**k),
     "ProgressBar": lambda **k: ui.ProgressBar(**k),
     "RadioGroup": lambda **k: ui.RadioGroup("Size", [("s", "Small"), ("l", "Large")], **k),
     "SearchBox": lambda **k: ui.SearchBox("Search", **k),
     "SegmentedControl": lambda **k: ui.SegmentedControl("View", **k),
     "Separator": lambda **k: ui.Separator(**k),
+    "Skeleton": lambda **k: ui.Skeleton(**k),
     "SettingsExpander": lambda **k: ui.SettingsExpander("Advanced", QWidget(), **k),
     "SettingsSection": lambda **k: ui.SettingsSection(title="General", **k),
     "Slider": lambda **k: ui.Slider("Volume", **k),
@@ -362,3 +393,39 @@ def test_radius_999_is_a_pill(manager, qtbot, name, height):
     qtbot.addWidget(widget)
     kind = SPECS[name].kind
     assert tokens(widget, kind).metric("radius") == current_theme().control(kind).metric(height) // 2
+
+
+def test_foreground_recolours_named_icons_on_nav_status_and_menu(host):
+    nav = ui.NavigationView(parent=host, style={"foreground": RED})
+    nav.add_page("home", "Home", ui.Page(), icon="home")
+    nav.add_page("other", "Other", ui.Page(), icon="folder")
+    nav.navigate("other")
+    nav.show()
+    home_grab = nav._routes["home"].button.grab().toImage()
+    assert any(
+        home_grab.pixelColor(x, y).name() == RED
+        for x in range(home_grab.width())
+        for y in range(home_grab.height())
+    )
+
+    bar = ui.StatusBar(parent=host, style={"foreground": RED})
+    item = ui.StatusItem("Ready", icon="search")
+    bar.addWidget(item)
+    bar.show()
+    item_grab = item.grab().toImage()
+    assert any(
+        item_grab.pixelColor(x, y).name() == RED
+        for x in range(item_grab.width())
+        for y in range(item_grab.height())
+    )
+
+    menu = ui.Menu(parent=host, style={"foreground": RED})
+    menu.add_item("Find", icon="search")
+    menu.popup(host.mapToGlobal(host.rect().topLeft()))
+    menu_grab = menu.grab().toImage()
+    menu.close()
+    assert any(
+        menu_grab.pixelColor(x, y).name() == RED
+        for x in range(menu_grab.width())
+        for y in range(menu_grab.height())
+    )

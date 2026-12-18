@@ -255,7 +255,7 @@ def test_a_widget_deleted_by_the_app_is_forgotten(make, empty):
 
 # ---- 5.13 badge colours ----
 
-VGLENSE_BANDS = ["#7C3AED", "#16A34A", "#0D9488", "#E5B869", "#2563EB", "#64748B", "#475569", "#0369A1"]
+BAND_COLORS = ["#7C3AED", "#16A34A", "#0D9488", "#E5B869", "#2563EB", "#64748B", "#475569", "#0369A1"]
 
 
 @pytest.fixture
@@ -265,7 +265,7 @@ def theme(qapp):
     manager.set_preset("mist")
 
 
-@pytest.mark.parametrize("color", VGLENSE_BANDS)
+@pytest.mark.parametrize("color", BAND_COLORS)
 def test_custom_colour_is_the_fill_with_the_more_readable_text(theme, color):
     fill, text, _border = _badge_colors(TileBadge("Match", color=color), current_theme())
     other = "#000000" if text == "#FFFFFF" else "#FFFFFF"

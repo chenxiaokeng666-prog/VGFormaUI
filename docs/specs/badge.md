@@ -3,7 +3,7 @@
 Issue: 4.15 · Status: built, manual checks open · Spec written at commit: 6cb25aa
 
 ## Purpose
-A short label that marks something's state or count: "Trial", "Paused", "12", or "Online" with a dot. VGLense uses
+A short label that marks something's state or count: "Trial", "Paused", "12", or "Online" with a dot. Catalog app uses
 them for licence state, folder state and result counts. Not for anything clickable (Button or LinkButton) and not
 for the window's status strip (StatusBar).
 

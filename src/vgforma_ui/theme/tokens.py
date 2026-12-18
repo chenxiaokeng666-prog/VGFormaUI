@@ -86,12 +86,18 @@ class ThemeSnapshot:
     easing: str = "OutCubic"
     #: True while the operating system's high-contrast colours replace the theme's colours.
     high_contrast: bool = False
+    tabular_numbers: bool = False
+    line_heights: Mapping[str, int] = field(default_factory=lambda: MappingProxyType({
+        "display": 115, "title": 120, "heading": 125, "body": 145,
+        "caption": 135, "muted": 145, "error": 140, "code": 145,
+    }))
     _controls: Mapping[str, ControlTokens] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "colors", MappingProxyType(dict(self.colors)))
         object.__setattr__(self, "metrics", _freeze(self.metrics))
         object.__setattr__(self, "extra", MappingProxyType(dict(self.extra)))
+        object.__setattr__(self, "line_heights", MappingProxyType(dict(self.line_heights)))
         object.__setattr__(self, "components", MappingProxyType({
             key: MappingProxyType(dict(values)) for key, values in self.components.items()
         }))
@@ -119,6 +125,9 @@ class ThemeSnapshot:
 
     def border(self, key: str = "standard") -> int:
         return self.metrics["border"][key]
+
+    def line_height(self, role: str = "body") -> int:
+        return self.line_heights.get(role, 145)
 
     def motion(self, key: str = "normal") -> int:
         return 0 if self.reduced_motion else self.metrics["motion"][key]

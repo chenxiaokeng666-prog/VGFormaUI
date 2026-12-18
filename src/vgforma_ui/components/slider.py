@@ -5,7 +5,7 @@ from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QFocusEvent, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPen, QWheelEvent
 from PySide6.QtWidgets import QSlider, QStyle, QStyleOptionSlider, QToolTip, QWidget
 
-from vgforma_ui.components._base import set_props, themed
+from vgforma_ui.components._base import has_focus_visible, set_props, themed, track_focus_visible
 from vgforma_ui.components._styleable import styleable
 from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.theme.colors import to_qcolor
@@ -38,6 +38,7 @@ class Slider(QSlider):
         self.show_tooltip = show_tooltip
         self._mouse_start: int | None = None
         self._key_start: int | None = None
+        track_focus_visible(self)
         self.sliderMoved.connect(self._show_value)
         self._apply_theme(themed(self))
 
@@ -167,7 +168,7 @@ class Slider(QSlider):
         painter.setBrush(to_qcolor(t.color(fill)))
         inner = radius * (0.48 if self.isSliderDown() else 0.76 if self.underMouse() else 0.64)
         painter.drawEllipse(center, inner, inner)
-        if self.hasFocus() and (ring := t.metric("focus_width")):
+        if has_focus_visible(self) and (ring := t.metric("focus_width")):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QPen(to_qcolor(t.color("focus")), ring))
             frame = QRectF(self.rect()).adjusted(ring, ring, -ring, -ring)

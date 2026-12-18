@@ -7,18 +7,31 @@ name = "vgforma-ui"
 version = "0.0.1"
 description = "Component library for Python desktop applications, built on PySide6"
 readme = "README.md"
-requires-python = ">=3.14,<3.15"
+requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 authors = [{ name = "Paam Steps" }]
 dependencies = ["PySide6-Essentials>=6.8,<7"]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: User Interfaces",
     "Typing :: Typed",
 ]
+
+[project.urls]
+Homepage = "https://github.com/paamsteps/VGFormaUI"
+Repository = "https://github.com/paamsteps/VGFormaUI"
+Issues = "https://github.com/paamsteps/VGFormaUI/issues"
+Changelog = "https://github.com/paamsteps/VGFormaUI/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest", "pytest-qt", "ruff", "build"]

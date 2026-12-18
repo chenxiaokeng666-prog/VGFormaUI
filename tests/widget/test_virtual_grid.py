@@ -4,9 +4,9 @@ import time
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QContextMenuEvent, QImage
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QEvent, QPoint, QSortFilterProxyModel, Qt
+from PySide6.QtGui import QContextMenuEvent, QHelpEvent, QImage
+from PySide6.QtWidgets import QApplication, QToolTip
 
 from vgforma_ui import (
     CancelToken,
@@ -396,6 +396,53 @@ def test_bad_hover_actions(show, key, label, icon):
         grid.add_hover_action(key, label, icon=icon)
 
 
+def test_explicit_tile_tooltip_follows_the_displayed_index(show):
+    rows = [GridItem(1, "Zulu", "Folder one", tooltip="Catalog/one.jpg"),
+            GridItem(2, "Alpha", "Folder two")]
+    grid, _ = show(count=2, provider=SequenceProvider(rows))
+    model = grid.list_model()
+    assert model.index(1).data(Qt.ItemDataRole.ToolTipRole) == "Alpha\nFolder two"
+    proxy = QSortFilterProxyModel(grid)
+    proxy.setSourceModel(model)
+    proxy.sort(0)
+    grid.setModel(proxy)
+    assert proxy.index(1, 0).data(Qt.ItemDataRole.ToolTipRole) == "Catalog/one.jpg"
+    pos = grid.visualRect(proxy.index(1, 0)).center()
+    event = QHelpEvent(QEvent.Type.ToolTip, pos, grid.viewport().mapToGlobal(pos))
+    QApplication.sendEvent(grid.viewport(), event)
+    assert QToolTip.text() == "Catalog/one.jpg"
+    QToolTip.hideText()
+
+
+def test_filtered_proxy_loads_only_its_displayed_thumbnails(show, qtbot):
+    from PySide6.QtCore import QRegularExpression
+
+    rows = [GridItem(i, f"Design {i:03d}", source=i) for i in range(100)]
+    grid, decoder = show(count=100, provider=SequenceProvider(rows), decoder=Decoder(gated=True))
+    proxy = QSortFilterProxyModel(grid)
+    proxy.setSourceModel(grid.list_model())
+    proxy.setFilterRegularExpression(QRegularExpression("Design 099"))
+    grid.setModel(proxy)
+    grid.grab()
+    qtbot.waitUntil(lambda: 99 in decoder.started)
+    decoder.release()
+    qtbot.waitUntil(lambda: grid._thumbs.has(99))
+    assert grid._item_at(proxy.index(0, 0)).id == 99
+
+
+def test_hover_action_tooltip_takes_precedence(show, monkeypatch, qtbot):
+    grid, _ = show(count=1, provider=SequenceProvider([GridItem(1, "Design", tooltip="Catalog/one.jpg")]))
+    grid.add_hover_action("reveal", "Show in folder", icon="folder")
+    seen = []
+    monkeypatch.setattr(QToolTip, "showText", lambda _pos, text, *_args: seen.append(text))
+    qtbot.mouseMove(grid.viewport(), pos=rect_of(grid, 0).center())
+    ((_, button),) = grid._action_rects(rect_of(grid, 0))
+    pos = button.center()
+    event = QHelpEvent(QEvent.Type.ToolTip, pos, grid.viewport().mapToGlobal(pos))
+    QApplication.sendEvent(grid.viewport(), event)
+    assert seen == ["Show in folder"]
+
+
 # ---- drag out, accessibility, providers ----
 
 def test_drag_data_is_the_selected_files(show, tmp_path):
@@ -461,3 +508,32 @@ def test_the_tiles_on_screen_get_their_pictures_far_down_at_any_width(show, qtbo
         return bool(rows) and all(grid._thumbs.has(row) for row in rows)
 
     qtbot.waitUntil(on_screen_ready, timeout=2500)
+
+
+def test_action_filter_hides_and_blocks_disallowed_actions(show, qtbot):
+    rows = [GridItem(0, "With file", file="a.png"), GridItem(1, "No file")]
+    grid, _ = show(count=2, provider=SequenceProvider(rows))
+    grid.add_hover_action("reveal", "Show in folder", icon="folder")
+    grid.add_hover_action("copy", "Copy", icon="copy")
+    grid.set_action_filter(lambda key, item: bool(getattr(item, "file", "")) or key == "copy")
+
+    seen = []
+    grid.action_triggered.connect(lambda key, item: seen.append((key, item.id)))
+
+    # Tile 0 gets both actions; tile 1 gets only "copy".
+    assert [k for k, _ in grid._action_rects(rect_of(grid, 0), rows[0])] == ["reveal", "copy"]
+    rects_one = grid._action_rects(rect_of(grid, 1), rows[1])
+    assert [k for k, _ in rects_one] == ["copy"]
+
+    qtbot.mouseClick(grid.viewport(), Qt.MouseButton.LeftButton, pos=rects_one[0][1].center())
+    assert seen == [("copy", 1)]
+
+
+def test_drag_filter_excludes_filtered_items(show, tmp_path):
+    keep, drop = tmp_path / "keep.png", tmp_path / "drop.png"
+    rows = [GridItem(0, "Keep", file=str(keep)), GridItem(1, "Drop", file=str(drop))]
+    grid, _ = show(count=2, provider=SequenceProvider(rows), multi_select=True)
+    grid.set_drag_filter(lambda item: item.id == 0)
+    grid.selectAll()
+    urls = grid._drag_data().urls()
+    assert [url.toLocalFile().replace("\\", "/") for url in urls] == [str(keep).replace("\\", "/")]

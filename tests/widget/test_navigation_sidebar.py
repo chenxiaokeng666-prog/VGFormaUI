@@ -457,3 +457,42 @@ def test_a_replaced_header_is_still_deleted(bare_nav):
     bare_nav.set_header(Button("New"))
     _flush_deletes()
     assert not shiboken6.isValid(old)
+
+
+def test_arrows_move_focus_without_changing_route_until_activated(nested, host, qtbot):
+    host.activateWindow()
+    nested.navigate("home")
+    home_btn = button(nested, "home")
+    home_btn.setFocus()
+    settle()
+
+    qtbot.keyClick(home_btn, Qt.Key.Key_Down)
+    settle()
+    assert nested.current_route() == "home"
+    assert button(nested, "models").hasFocus()
+
+    # Right/Left must not switch routes either.
+    qtbot.keyClick(button(nested, "models"), Qt.Key.Key_Right)
+    settle()
+    assert nested.current_route() == "home"
+
+    # End reaches the last visible route without changing selection.
+    qtbot.keyClick(button(nested, "models"), Qt.Key.Key_End)
+    settle()
+    assert nested.current_route() == "home"
+    assert button(nested, "bills").hasFocus()
+
+    # Enter activates the focused route.
+    qtbot.keyClick(button(nested, "bills"), Qt.Key.Key_Return)
+    settle()
+    assert nested.current_route() == "bills"
+
+    # Collapsing skips hidden nested routes when moving focus with arrows.
+    nested.set_expanded("transactions", False)
+    settle()
+    qtbot.keyClick(button(nested, "bills"), Qt.Key.Key_Up)
+    settle()
+    assert button(nested, "transactions").hasFocus()
+    qtbot.keyClick(button(nested, "transactions"), Qt.Key.Key_Space)
+    settle()
+    assert nested.current_route() == "transactions"

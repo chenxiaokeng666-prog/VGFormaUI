@@ -7,8 +7,8 @@
 | Topic | Decision |
 |---|---|
 | Name | VGForma UI. Distribution `vgforma-ui`, import `vgforma_ui` (free on PyPI on 16 Dec 2026; trademark not checked) |
-| Repo | Its own repository, separate from VGLense. No app code in it, and it never imports an app |
-| Code | Written fresh. VGLense's `app/ui/vg_ui` is not copied: it follows QFluentWidgets' names, and this library must not recreate that one |
+| Repo | Its own repository, separate from Catalog app. No app code in it, and it never imports an app |
+| Code | Written fresh. the catalog app's `app/ui/vg_ui` is not copied: it follows QFluentWidgets' names, and this library must not recreate that one |
 | Licence | MIT, copyright Paam Steps. **Private repository** until a decision to publish |
 | Python | 3.14 is the supported series. Packages declare `>=3.14,<3.15` |
 | Qt | PySide6-Essentials only (6.12 tested). No Addons, WebEngine or GPL-only modules in core |
@@ -121,7 +121,7 @@ Background reading: [the component study](COMPONENT_STUDY.md) for dependencies a
 *Done when:* every existing control reads only component tokens and a theme can restyle each one; the
 flexibility study's acceptance checks pass for all of them.
 
-### Step 2: VGLense shell
+### Step 2: Catalog app shell
 
 - [x] Menu / ContextMenu on `QMenu`, sharing the popup surface painting (4.21). Manual Narrator and scaling checks remain.
 - [x] Themed ComboBox popup on the same surface (3.7). Manual checks are listed in ISSUES.
@@ -133,10 +133,11 @@ flexibility study's acceptance checks pass for all of them.
 - [x] Windows high-contrast detection and a high-contrast preset (7.3). Manual checks are listed in ISSUES.
 - [x] SettingsSection (4.39) and the Settings screen rebuild: gallery page "Settings", checked with the Windows
   renderer in light and dark. Gaps it found are 4.33, 4.40 and 4.41 in ISSUES.
-- [ ] Proposed, owner to confirm: raise the responsive container (2.10) and FlowLayout (4.36) to P1 here,
-  for narrow windows and the Settings screen.
+- [x] FlowLayout (4.36) wraps toolbars and groups to fit the available width. See the Flow layout gallery.
+- [x] Narrow Settings rows and width-based sidebar collapse (4.58), demonstrated in the Settings gallery.
+- [ ] General responsive container (2.10), for apps that need breakpoint-dependent layouts beyond these components.
 
-*Done when:* VGLense's **Settings** screen is rebuilt in the gallery from library parts only and matches
+*Done when:* the catalog app's **Settings** screen is rebuilt in the gallery from library parts only and matches
 today's screenshot, checked with the Windows renderer in light and dark.
 
 ### Styling system (before the rest of Step 3)
@@ -148,7 +149,7 @@ docs/specs/per-widget-styling.md. Done before more components are added, so they
   ProgressRing. Gallery page "Styling".
 - [x] Stage 2: Button, and text colour on a styled Card (4.42).
 - [x] Stage 3: named looks (`look=`) and styles for a whole area (`set_area_style`).
-- [ ] Stage 4: shadows, gradients as values, transitions, whole-widget opacity.
+- [x] Stage 4: shadows, gradients as values, transitions, whole-widget opacity.
 - [x] Stage 5: every other component, with a test that fails if a new component ships without `style=`.
 
 ### Step 3: feedback, dialogs and inputs
@@ -162,11 +163,11 @@ docs/specs/per-widget-styling.md. Done before more components are added, so they
 - [x] TextArea (4.3), PasswordInput (4.2). Manual Narrator, scaling and input-method checks remain.
 - [x] Public ScrollArea (4.33). Manual Narrator and scaling checks remain.
 - [x] Hero surface with a token-driven gradient (4.38). Manual Narrator and scaling checks remain.
-- [x] VGLense's Search screen rebuilt: gallery page "Search screen", on sample data, public API only (enforced by a
+- [x] the catalog app's Search screen rebuilt: gallery page "Search screen", on sample data, public API only (enforced by a
   test), checked with the Windows renderer in light, dark and high contrast. Gaps it found are 4.46 to 4.49.
 - [ ] Every library string goes through Qt translation (8.1); Narrator pass on each new component (8.5).
 
-*Done when:* VGLense's **Search** screen is rebuilt from library parts, including the search pill, status
+*Done when:* the catalog app's **Search** screen is rebuilt from library parts, including the search pill, status
 bar and hero surface.
 
 ### Sidebar patterns (spec: docs/specs/sidebar-patterns.md)
@@ -183,21 +184,22 @@ bar and hero surface.
 ### Step 4: data and viewing
 
 - [x] Async ListProvider with cancellation and stale-result handling (5.1). Spec: docs/specs/async-data.md.
-- [ ] VirtualList item templates (5.3).
+- [x] VirtualList item templates (5.3), with a Detailed list gallery. Spec: docs/specs/virtual-list-templates.md.
 - [x] VirtualGrid with a memory-bounded thumbnail cache (5.2). Spec: docs/specs/virtual-grid.md. The 100k benchmark is
   `tools/grid_benchmark.py`. Manual Narrator and scaling checks remain.
 - [x] ImageViewer (5.5). Spec: docs/specs/image-viewer.md. Narrator is unchecked.
-- [ ] CompareViewer (5.6).
+- [x] CompareViewer (5.6) links zoom and pan in the gallery and Catalog app catalog pilot. Spec: docs/specs/compare-viewer.md.
 
 *Done when:* a 100k-item thumbnail grid scrolls smoothly, survives fast filter changes and cancels
 cleanly, measured by a benchmark (9.5).
 
 ### Step 5: pilots and hardening
 
-- [ ] VGLense switches screen by screen on a branch, comparing startup time and responsiveness (9.7).
+- [x] Search migration API prerequisites: GridItem tooltips (5.15) and dynamic SegmentedControl items (4.59).
+- [ ] Catalog app switches screen by screen on a branch, comparing startup time and responsiveness (9.7).
 - [ ] Manual 150% / 200% and mixed-DPI checks (9.3), screenshot regression tests on the Windows
   renderer (9.4), Windows CI (9.6).
-- [ ] Second-app pilot (Vaultora), then fix the API where it breaks (9.8).
+- [ ] Second-app pilot (a secondary app), then fix the API where it breaks (9.8).
 
 ### Later: the complete library
 

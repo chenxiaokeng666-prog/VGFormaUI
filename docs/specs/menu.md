@@ -3,7 +3,7 @@
 Issue: 4.21 · Status: built · Spec written at commit: 97b2d51
 
 ## Purpose
-Command menus: a button's dropdown, a context menu on a list or image, and submenus. VGLense uses them for result
+Command menus: a button's dropdown, a context menu on a list or image, and submenus. Catalog app uses them for result
 and folder actions and for the service menu. Not for choosing a form value: use ComboBox or RadioGroup.
 
 ## Qt base

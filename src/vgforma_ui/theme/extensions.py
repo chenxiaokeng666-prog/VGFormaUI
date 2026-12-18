@@ -64,6 +64,13 @@ def validate_extensions(doc: Mapping[str, Any]) -> None:
         elif key == "button_weight":
             if type(value) is not int or not 100 <= value <= 900:
                 raise ThemeError("expected 100 through 900", "$.typography.button_weight")
+        elif key == "tabular_numbers":
+            if type(value) is not bool:
+                raise ThemeError("expected a boolean", "$.typography.tabular_numbers")
+        elif key == "line_heights":
+            for role, lh in _items(value, "$.typography.line_heights").items():
+                if type(lh) is not int or not 100 <= lh <= 250:
+                    raise ThemeError("expected 100 through 250", f"$.typography.line_heights.{role}")
         else:
             raise ThemeError("unknown typography field", f"$.typography.{key}")
     for name, value in _items(doc.get("extra", {}), "$.extra").items():
@@ -143,6 +150,14 @@ def resolve_extensions(
                 floor = metrics["font_size"]["base"] + 8 if group == "control_height" else 0
                 maximum = METRIC_BOUNDS[group][1]
                 metrics[group][name] = min(maximum, max(floor, round(value * factor)))
+    default_lh = {
+        "display": 115, "title": 120, "heading": 125, "body": 145,
+        "caption": 135, "muted": 145, "error": 140, "code": 145,
+    }
+    if isinstance(typography.get("line_heights"), Mapping):
+        default_lh.update(typography["line_heights"])
     return dict(extra=extra, components=fields, density=density, easing=easing,
                 font_family=typography.get("family", ""), mono_family=typography.get("mono_family", ""),
-                button_weight=typography.get("button_weight", 600))
+                button_weight=typography.get("button_weight", 600),
+                tabular_numbers=typography.get("tabular_numbers", False),
+                line_heights=default_lh)

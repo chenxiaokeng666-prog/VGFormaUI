@@ -1,4 +1,4 @@
-"""VGLense's Search screen, rebuilt from library parts.
+"""Catalog search screen, rebuilt from library parts.
 
 A working example on sample data: home, searching, results and no matches. It imports only the public ``vgforma_ui``
 API, which a test enforces. What had to be hand-built here (the thumbnails and the reflowing grid) is a gap in the
@@ -22,6 +22,7 @@ from vgforma_ui import (
     ComboBox,
     DropZone,
     EmptyState,
+    FlowLayout,
     HeroSurface,
     IconButton,
     Menu,
@@ -276,10 +277,14 @@ class SearchExample(QWidget):
         self.body.addWidget(grid_area)
         self.body.addWidget(self.empty)
 
+        filters = QWidget()
+        filter_layout = FlowLayout(filters)
+        filter_layout.addWidget(self.kind)
+        filter_layout.addWidget(Row(self.minimum_label, self.minimum, gap=2, align="center"))
         view = Column(
             query,
             Row(self.bands, Spacer(), more, gap=2, align="center"),
-            Row(self.kind, Spacer(), self.minimum_label, self.minimum, gap=2, align="center"),
+            filters,
             self.body, gap=3, padding=3,
         )
         view.box().setStretch(3, 1)
@@ -335,9 +340,9 @@ class SearchExample(QWidget):
     def _filter(self) -> None:
         kind, minimum = _TYPES[self.kind.currentIndex()], self.minimum.value()
         eligible = [d for d in self._found() if kind in ("all", d.kind) and d.score >= minimum]
-        for index, (key, (label, _tone)) in enumerate(_BANDS.items()):
+        for key, (label, _tone) in _BANDS.items():
             count = len(eligible) if key == "all" else sum(_band(d.score) == key for d in eligible)
-            self.bands.setTabText(index, f"{tr(label)} {count}")
+            self.bands.set_item_text(key, f"{tr(label)} {count}")
         band = self.bands.current_key()
         self.shown = [d for d in eligible if band in ("all", _band(d.score))]
         self.grid.show_tiles([self._tiles[d.code] for d in self.shown])

@@ -31,7 +31,7 @@ def tr(message: str) -> str:
 
 def _row(icon: str, title: str, description: str, control: QWidget) -> SettingsRow:
     return SettingsRow(tr(title), control, description=tr(description) if description else "",
-                       icon=icon, icon_style="tile")
+                       icon=icon, icon_style="tile", responsive=True)
 
 
 def _choice(label: str, *items: str) -> ComboBox:
@@ -163,7 +163,7 @@ def _later(title: str) -> QWidget:
 
 
 def settings_example_page() -> QWidget:
-    tabs = SegmentedControl(tr("Settings sections"), equal_widths=True)
+    tabs = SegmentedControl(tr("Settings sections"), size="sm", style={"padding": "spacing.2"})
     stack = QStackedWidget()
     builders = (
         ("General", _general), ("Search", _search), ("Indexing", _indexing),

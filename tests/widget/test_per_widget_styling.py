@@ -46,7 +46,7 @@ def pixel(widget, x, y):
 @pytest.mark.parametrize(("style", "message"), [
     ({"backgroud": RED}, "Did you mean 'background'"),
     ({"fill": RED}, "Card does not support"),
-    ({"shadow": "md"}, "Card does not support"),
+    ({"blur": 4}, "Card does not support"),
     ({"background": "purpel"}, "must be a hex colour"),
     ({"background": "accent/400"}, "must be a hex colour"),
     ({"radius": -1}, "must be from 0"),
@@ -399,3 +399,68 @@ def test_app_style_sheet_on_text_is_left_alone(host):
 def test_card_foreground_is_rejected_in_states():
     with pytest.raises(ValueError, match="cannot change with state on Card"):
         Card(style={"states": {"hover": {"foreground": RED}}})
+
+
+# ---- Stage 4: gradients, shadows, opacity and transitions ----
+
+def test_gradient_background_on_card_and_text_contrast(host):
+    card = card_in(host, {"background": [DARK, BLUE]})
+    top_left = pixel(card, 30, 30)
+    bottom_right = pixel(card, 270, 170)
+    assert top_left != bottom_right
+
+    _, text = text_on(host, {"background": [DARK, BLUE]})
+    assert text_color(text) == "#ffffff"
+
+
+def test_gradient_background_rejected_with_one_stop():
+    with pytest.raises(ValueError, match="at least 2"):
+        Card(style={"background": [RED]})
+
+
+def test_shadow_and_opacity_effects_are_applied_and_cleared(host, manager):
+    from PySide6.QtWidgets import QGraphicsDropShadowEffect, QGraphicsOpacityEffect
+
+    card = card_in(host, {"shadow": "md"})
+    assert isinstance(card.graphicsEffect(), QGraphicsDropShadowEffect)
+    manager.set_preset("high-contrast")
+    assert card.graphicsEffect() is None
+    manager.set_preset("mist")
+    assert isinstance(card.graphicsEffect(), QGraphicsDropShadowEffect)
+
+    card.set_style_overrides({"opacity": 0.6})
+    assert isinstance(card.graphicsEffect(), QGraphicsOpacityEffect)
+    assert card.graphicsEffect().opacity() == pytest.approx(0.6)
+
+    card.set_style_overrides(None)
+    assert card.graphicsEffect() is None
+
+
+def test_invalid_shadow_opacity_or_transition_is_rejected():
+    with pytest.raises(ValueError, match="shadow"):
+        Card(style={"shadow": "huge"})
+    with pytest.raises(ValueError, match="0.0 to 1.0"):
+        Card(style={"opacity": 1.5})
+    with pytest.raises(ValueError, match="motion"):
+        Card(style={"transition": "fast"})
+
+
+def test_card_hover_transition_animates_and_respects_reduced_motion(host, manager):
+    manager.set_reduced_motion(False)
+    card = card_in(host, {"background": RED, "transition": "motion.normal", "states": {"hover": {"background": BLUE}}})
+    card.set_style_overrides({"background": GREEN, "transition": 150, "states": {"hover": {"background": BLUE}}})
+    assert card._transition_anim.duration() == 150
+
+    manager.set_reduced_motion(True)
+    assert card._overrides.values(current_theme())["transition"] == 0
+
+
+def test_button_accepts_gradient_shadow_and_opacity(host):
+    from PySide6.QtWidgets import QGraphicsDropShadowEffect
+
+    from vgforma_ui import Button
+
+    button = Button("Save", parent=host, style={"background": [RED, BLUE], "shadow": "sm", "opacity": 0.9})
+    button.show()
+    assert "qlineargradient" in button.styleSheet()
+    assert isinstance(button.graphicsEffect(), QGraphicsDropShadowEffect)

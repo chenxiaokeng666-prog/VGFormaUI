@@ -79,7 +79,7 @@ The roadmap contains some historical backlog entries. Recheck the working tree b
 | Pagination | Build | Separate known totals from cursor pagination. Disable pending transitions and ignore responses from old queries. |
 | StatCard / Sparkline | Compose | Reuse Card and Text with an optional lightweight trend painter and accessible text summary. Keep chart dependencies out of core. |
 
-### Data milestone for VGLense
+### Data milestone for Catalog app
 
 [LazyListModel.fetchMore](../src/vgforma_ui/data/list_view.py) currently fetches synchronously
 and extends a retained list. The 100k virtual list example demonstrates lazy population. It does
@@ -102,7 +102,7 @@ not establish random access, background fetching or bounded retention after long
 |---|---|---|
 | Windows accent and theme sync | Extend | [ThemeManager](../src/vgforma_ui/theme/manager.py) already listens for colour scheme changes. Add opt-in live system accent with contrast checks. Preserve an explicit manual accent and restore the preset on reset. |
 | High contrast | Platform | Prefer operating-system colours, visible boundaries and explicit status shapes. Test live switching and restoration. Feature-detect Qt contrast hints and provide a fallback for older supported Qt versions. |
-| Taskbar progress | Platform | Map the shared progress state to Windows taskbar progress per window. Clear state on completion, cancellation and failure. No dependency on VGLense helpers. |
+| Taskbar progress | Platform | Map the shared progress state to Windows taskbar progress per window. Clear state on completion, cancellation and failure. No dependency on Catalog app helpers. |
 | System tray | Platform | QSystemTrayIcon plus shared actions and menu. Check availability before offering minimize-to-tray. Keep a recovery path if the tray disappears. |
 | Native notifications | Platform | Separate OS delivery and activation from in-app Toast. Test packaging identity, disabled notifications and activation after restart. Retain in-app history for important outcomes. |
 | Shortcuts / command palette | Compose | Share QAction IDs, scopes and enabled states. Add conflict detection and Ctrl+K search after command infrastructure. Avoid taking over text editing shortcuts. |

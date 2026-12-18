@@ -4,7 +4,7 @@ Issue: 4.25 · Status: built, manual checks open · Spec written at commit: adf2
 
 ## Purpose
 The persistent strip along the bottom of an app window: library and engine state on the leading side, progress while
-work runs, small meters and app info on the trailing side. VGLense uses it for its image count, AI state, indexing
+work runs, small meters and app info on the trailing side. Catalog app uses it for its image count, AI state, indexing
 progress and memory meter. Not for messages that need an answer (a dialog) or for blocking work (LoadingOverlay).
 
 ## Qt base

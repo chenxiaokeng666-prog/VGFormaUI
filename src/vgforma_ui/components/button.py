@@ -4,12 +4,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from PySide6.QtCore import QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QRect, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QIcon, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QPushButton, QStyle, QStyleOptionButton, QStylePainter, QWidget
 
 from vgforma_ui.components import _button_style, _style
-from vgforma_ui.components._base import check_choice, repolish, set_props, themed
+from vgforma_ui.components._base import check_choice, repolish, set_props, themed, track_focus_visible
+from vgforma_ui.components._state import SelectedStateMixin
 from vgforma_ui.components.icons import _make_icon, themed_icon
 from vgforma_ui.styles.qss import TONES, button_ink, button_variants
 from vgforma_ui.theme.colors import to_qcolor
@@ -52,7 +53,7 @@ class ButtonAppearance:
 _ACTIVATE_KEYS = {Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Select}
 
 
-class Button(_style.StyledComponent, QPushButton):
+class Button(_style.StyledComponent, SelectedStateMixin, QPushButton):
     """A push button.
 
     Args:
@@ -115,6 +116,7 @@ class Button(_style.StyledComponent, QPushButton):
         if self._owned_sheet:
             self.setStyleSheet(self._owned_sheet)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        track_focus_visible(self, repolish_on_change=True)
         if isinstance(icon, QIcon):
             self.setIcon(icon)
         self._apply_theme(themed(self))
@@ -209,6 +211,7 @@ class Button(_style.StyledComponent, QPushButton):
     def _apply_theme(self, t: ThemeSnapshot) -> None:
         active = self._variant if self._variant in button_variants(t) else "secondary"
         self._overrides.refresh(self)
+        _style.apply_effects(self, self._overrides.values(t), t)
         self._sync_sheet(t, active)
         if set_props(self, variant=active):
             repolish(self)
@@ -243,9 +246,60 @@ class Button(_style.StyledComponent, QPushButton):
                 return ink
         return button_ink(t, variant, self._tone)
 
+    def _active_variant(self) -> str:
+        t = current_theme()
+        return self._variant if self._variant in button_variants(t) else "secondary"
+
+    def _icon_gap(self) -> int:
+        return current_theme().control(f"button.{self._active_variant()}").metric("icon_gap")
+
+    def sizeHint(self) -> QSize:
+        hint = super().sizeHint()
+        if not self.icon().isNull() and self.text():
+            hint.setWidth(hint.width() + max(0, self._icon_gap() - 4))
+        return hint
+
+    def minimumSizeHint(self) -> QSize:
+        hint = super().minimumSizeHint()
+        if not self.icon().isNull() and self.text():
+            hint.setWidth(hint.width() + max(0, self._icon_gap() - 4))
+        return hint
+
     def paintEvent(self, e: QPaintEvent) -> None:
         if not self._loading:
-            super().paintEvent(e)
+            if self.icon().isNull() or not self.text():
+                super().paintEvent(e)
+                return
+            opt = QStyleOptionButton()
+            self.initStyleOption(opt)
+            icon, label, icon_size = QIcon(opt.icon), opt.text, opt.iconSize
+            opt.icon = QIcon()
+            opt.text = ""
+            painter = QStylePainter(self)
+            painter.drawControl(QStyle.ControlElement.CE_PushButton, opt)
+            contents = self.style().subElementRect(QStyle.SubElement.SE_PushButtonContents, opt, self)
+            gap = self._icon_gap()
+            metrics = painter.fontMetrics()
+            text_w = metrics.horizontalAdvance(label)
+            total_w = min(contents.width(), icon_size.width() + gap + text_w)
+            start_x = contents.x() + max(0, (contents.width() - total_w) // 2)
+            rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+            if rtl:
+                icon_x = start_x + total_w - icon_size.width()
+                text_x = start_x
+                text_w_avail = max(0, icon_x - gap - text_x)
+            else:
+                icon_x = start_x
+                text_x = start_x + icon_size.width() + gap
+                text_w_avail = max(0, start_x + total_w - text_x)
+            icon_rect = QRect(icon_x, contents.y() + (contents.height() - icon_size.height()) // 2,
+                              icon_size.width(), icon_size.height())
+            mode = QIcon.Mode.Normal if self.isEnabled() else QIcon.Mode.Disabled
+            state = QIcon.State.On if self.isChecked() else QIcon.State.Off
+            icon.paint(painter, icon_rect, Qt.AlignmentFlag.AlignCenter, mode, state)
+            text_rect = QRect(text_x, contents.y(), text_w_avail, contents.height())
+            painter.setPen(opt.palette.buttonText().color())
+            painter.drawText(text_rect, Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextShowMnemonic, label)
             return
         # Draw the button frame without its label, then a spinner in the middle: same size, no jump.
         opt = QStyleOptionButton()

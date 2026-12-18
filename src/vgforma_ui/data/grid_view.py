@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -54,37 +55,33 @@ from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.icons import themed_icon
 from vgforma_ui.data._empty import EmptySlot
 from vgforma_ui.data._thumbnails import Decoder, Thumbnails, decode_image
-from vgforma_ui.data.list_view import LazyListModel
-from vgforma_ui.data.provider import AsyncListProvider, ListItem, ListProvider
+from vgforma_ui.data.list_view import ItemRole, LazyListModel
+from vgforma_ui.data.provider import AsyncListProvider, ItemBadge, ListItem, ListProvider
 from vgforma_ui.theme.colors import contrast_ratio, is_hex_color, to_qcolor
 from vgforma_ui.theme.controls import ControlTokens
 from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import ThemeSnapshot
 
 _Index = QModelIndex | QPersistentModelIndex
-_TONES = ("neutral", "accent", "info", "success", "warning", "danger")
+
 _CORNERS = ("start", "end")
 # Thumbnails are requested in steps of this many pixels, so resizing the window a little does not decode again.
 _SIDE_STEP = 64
 
 
 @dataclass(frozen=True)
-class TileBadge:
+class TileBadge(ItemBadge):
     """A short label painted in a top corner of a tile's picture.
 
     ``color`` is for meanings of your own that the tones do not cover: an opaque ``#RRGGBB`` fill, with black or white
     text chosen for contrast. High-contrast themes ignore it and draw the badge in its ``tone``.
     """
 
-    text: str
-    tone: str = "neutral"
     corner: str = "end"
     color: str = ""
 
     def __post_init__(self) -> None:
-        if not self.text.strip():
-            raise ValueError("text must not be empty")
-        check_choice("tone", self.tone, _TONES)
+        super().__post_init__()
         check_choice("corner", self.corner, _CORNERS)
         if self.color and not (is_hex_color(self.color) and len(self.color) == 7):
             raise ValueError(f"color must be an opaque #RRGGBB colour; got {self.color!r}")
@@ -107,14 +104,19 @@ class GridItem(ListItem):
     source: object = None
     badges: tuple[TileBadge, ...] = ()
     file: str = ""
+    tooltip: str = ""
 
 
 class _GridModel(LazyListModel):
     def data(self, index: _Index, role: int = Qt.ItemDataRole.DisplayRole) -> Any:
-        if role == Qt.ItemDataRole.AccessibleDescriptionRole and index.isValid():
-            item = self.item(index.row())
-            parts = [item.subtitle, *(badge.text for badge in getattr(item, "badges", ()))]
-            return ", ".join(part for part in parts if part)
+        if role in (Qt.ItemDataRole.AccessibleDescriptionRole, Qt.ItemDataRole.ToolTipRole):
+            item = super().data(index, ItemRole)
+            if item is not None:
+                if role == Qt.ItemDataRole.AccessibleDescriptionRole:
+                    parts = [item.subtitle, *(badge.text for badge in getattr(item, "badges", ()))]
+                    return ", ".join(part for part in parts if part)
+                if isinstance(item, GridItem) and item.tooltip:
+                    return item.tooltip
         return super().data(index, role)
 
     def flags(self, index: _Index) -> Qt.ItemFlag:
@@ -141,7 +143,9 @@ class _TileDelegate(QStyledItemDelegate):
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: _Index) -> None:
         grid = self._grid
         t = control_tokens(grid, "virtual_grid")
-        item = index.model().item(index.row())
+        item = grid._item_at(index)
+        if item is None:
+            return
         state = option.state  # type: ignore[attr-defined]
         rect: QRect = option.rect  # type: ignore[attr-defined]
         selected = bool(state & QStyle.StateFlag.State_Selected)
@@ -174,7 +178,7 @@ class _TileDelegate(QStyledItemDelegate):
         if selected:
             self._paint_check(painter, t, well, rtl)
         if hovered:
-            for key, button in grid._action_rects(rect):
+            for key, button in grid._action_rects(rect, item):
                 self._paint_action(painter, t, button, grid._actions[key][1])
 
         ink = "selected_foreground" if selected else "foreground"
@@ -316,6 +320,8 @@ class VirtualGrid(QListView):
         self._tile_width = tile_width
         self._aspect = aspect
         self._actions: dict[str, tuple[str, str]] = {}  # key -> (label, icon name)
+        self._action_filter: Callable[[str, ListItem], bool] | None = None
+        self._drag_filter: Callable[[ListItem], bool] | None = None
         self._pressed: tuple[str, QPersistentModelIndex] | None = None
         set_props(self, vgf="grid")
         mark_scrollbars(self)
@@ -384,8 +390,7 @@ class VirtualGrid(QListView):
         self._model.retry()
 
     @staticmethod
-    def _item_at(index: QModelIndex) -> ListItem | None:
-        from vgforma_ui.data.list_view import ItemRole
+    def _item_at(index: _Index) -> ListItem | None:
         item = index.data(ItemRole)  # a proxy's row number need not match the source
         return item if isinstance(item, ListItem) else None
 
@@ -422,6 +427,15 @@ class VirtualGrid(QListView):
         themed_icon(icon)  # raises for an unknown name
         self._actions[key] = (label, icon)
         self.viewport().update()
+
+    def set_action_filter(self, predicate: Callable[[str, ListItem], bool] | None) -> None:
+        """Show only hover actions where ``predicate(key, item)`` returns true."""
+        self._action_filter = predicate
+        self.viewport().update()
+
+    def set_drag_filter(self, predicate: Callable[[ListItem], bool] | None) -> None:
+        """Include only selected items where ``predicate(item)`` returns true in drag MIME data."""
+        self._drag_filter = predicate
 
     # ---- layout -------------------------------------------------------------------------------------------------
     def _relayout(self) -> None:
@@ -460,16 +474,18 @@ class VirtualGrid(QListView):
     def _columns(self, count: int) -> int:
         # Asked of the layout rather than computed: being off by one puts "on screen" thousands of tiles away
         # once the view is scrolled far down.
-        top = self.visualRect(self._model.index(0, 0)).top()
+        model, parent = self.model(), self.rootIndex()
+        top = self.visualRect(model.index(0, self.modelColumn(), parent)).top()
         for row in range(1, min(count, 512)):
-            if self.visualRect(self._model.index(row, 0)).top() != top:
+            if self.visualRect(model.index(row, self.modelColumn(), parent)).top() != top:
                 return row
         return min(count, 512)
 
     def _request_thumbnails(self) -> None:
         side = self._side()
         cell = self.gridSize()
-        count = self._model.loaded_count()
+        model, parent = self.model(), self.rootIndex()
+        count = model.rowCount(parent) if model is not None else 0
         if not self.isVisible() or not count or cell.isEmpty():
             self._thumbs.want((), side)
             return
@@ -480,7 +496,8 @@ class VirtualGrid(QListView):
         room = max(0, self._thumbs.limit // (side * side * 4) - (last - first))
         end = min(count, last + min(last - first, room))
         sources = [source for row in range(first, end)
-                   if (source := getattr(self._model.item(row), "source", None)) is not None]
+                   if (source := getattr(self._item_at(model.index(row, self.modelColumn(), parent)),
+                                         "source", None)) is not None]
         self._thumbs.want(sources, side)
 
     # ---- events -------------------------------------------------------------------------------------------------
@@ -500,14 +517,16 @@ class VirtualGrid(QListView):
         super().hideEvent(event)
         self._schedule()
 
-    def _action_rects(self, item_rect: QRect) -> list[tuple[str, QRect]]:
+    def _action_rects(self, item_rect: QRect, item: ListItem | None = None) -> list[tuple[str, QRect]]:
         if not self._actions:
+            return []
+        keys = [k for k in self._actions if self._action_filter is None or item is None or self._action_filter(k, item)]
+        if not keys:
             return []
         t = control_tokens(self, "virtual_grid")
         well = _well_rect(t, item_rect, self._aspect)
         size, inset = t.metric("action_size"), t.metric("overlay_inset")
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
-        keys = list(self._actions)
         result = []
         for place, key in enumerate(reversed(keys)):
             offset = inset + place * (size + inset)
@@ -518,7 +537,8 @@ class VirtualGrid(QListView):
     def _action_at(self, pos: QPoint) -> tuple[str, QModelIndex] | None:
         index = self.indexAt(pos)
         if index.isValid():
-            for key, button in self._action_rects(self.visualRect(index)):
+            item = self._item_at(index)
+            for key, button in self._action_rects(self.visualRect(index), item):
                 if button.contains(pos):
                     return key, index
         return None
@@ -575,6 +595,9 @@ class VirtualGrid(QListView):
         super().contextMenuEvent(event)
 
     def viewportEvent(self, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.Paint and self.model() is not self._model:
+            # A proxy can reorder visible rows without moving the scrollbar.
+            self._schedule()
         if event.type() == QEvent.Type.ToolTip and (hit := self._action_at(event.pos())):
             QToolTip.showText(event.globalPos(), self._actions[hit[0]][0], self)
             return True
@@ -582,7 +605,10 @@ class VirtualGrid(QListView):
 
     # ---- drag out -----------------------------------------------------------------------------------------------
     def _drag_data(self) -> QMimeData | None:
-        files = [path for item in self.selected_items() if (path := getattr(item, "file", ""))]
+        items = self.selected_items()
+        if self._drag_filter is not None:
+            items = [item for item in items if self._drag_filter(item)]
+        files = [path for item in items if (path := getattr(item, "file", ""))]
         if not files:
             return None
         data = QMimeData()

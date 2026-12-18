@@ -4,13 +4,26 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import shiboken6
-from PySide6.QtCore import QEasingCurve, QEvent, QPointF, QRect, QRectF, QSize, Qt, QVariantAnimation, Signal
+from PySide6.QtCore import (
+    QEasingCurve,
+    QEvent,
+    QObject,
+    QPointF,
+    QRect,
+    QRectF,
+    QSignalBlocker,
+    QSize,
+    Qt,
+    QVariantAnimation,
+    Signal,
+)
 from PySide6.QtGui import (
     QFocusEvent,
     QFont,
     QFontMetrics,
     QHideEvent,
     QIcon,
+    QKeyEvent,
     QPainter,
     QPainterPath,
     QPaintEvent,
@@ -21,6 +34,8 @@ from PySide6.QtWidgets import (
     QApplication,
     QBoxLayout,
     QButtonGroup,
+    QGraphicsOpacityEffect,
+    QLayout,
     QScrollArea,
     QSizePolicy,
     QStackedWidget,
@@ -32,7 +47,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from vgforma_ui.components._base import check_choice, mark_scrollbars, set_props, themed
+from vgforma_ui.components._base import (
+    check_choice,
+    has_focus_visible,
+    mark_scrollbars,
+    set_props,
+    themed,
+    track_focus_visible,
+)
 from vgforma_ui.components._styleable import styleable
 from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.icons import IconButton, themed_icon
@@ -62,6 +84,7 @@ class _RouteButton(QToolButton):
     def __init__(self) -> None:
         super().__init__()
         self._marker = 0.0
+        self._icon_name: str | None = None
         self._trailing_text = ""
         self._trailing_widget: QWidget | None = None
         self._trailing_label = ""
@@ -71,6 +94,7 @@ class _RouteButton(QToolButton):
         self._animation = QVariantAnimation(self)
         self._animation.valueChanged.connect(self._set_marker)
         self.toggled.connect(self._selection_changed)
+        track_focus_visible(self, repolish_on_change=True)
 
     def _set_marker(self, value: object) -> None:
         self._marker = float(value)
@@ -225,7 +249,18 @@ class _RouteButton(QToolButton):
         icon_rect = QStyle.visualRect(direction, self.rect(), QRect(left, top, size.width(), size.height()))
         enabled = self.isEnabled()
         mode = QIcon.Mode.Normal if enabled else QIcon.Mode.Disabled
-        self.icon().paint(painter, icon_rect, Qt.AlignmentFlag.AlignCenter, mode)
+        if self._icon_name is not None:
+            if not enabled:
+                icon_role = t.color("disabled_foreground")
+            elif self.isChecked():
+                icon_role = t.color("selected_foreground")
+            elif t.color("foreground") != current_theme().control("navigation_view").color("foreground"):
+                icon_role = t.color("foreground")
+            else:
+                icon_role = t.color("icon")
+            themed_icon(self._icon_name, role=icon_role).paint(painter, icon_rect)
+        else:
+            self.icon().paint(painter, icon_rect, Qt.AlignmentFlag.AlignCenter, mode)
         if not icon_only:
             start = inset + size.width() + t.metric("route_icon_gap")
             room = max(0, self.width() - start - inset - self.trailing_width())
@@ -277,6 +312,7 @@ class _Disclosure(QToolButton):
         self.setCheckable(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
+        track_focus_visible(self)
 
     def sizeHint(self) -> QSize:
         t = control_tokens(self, "navigation_view")
@@ -313,7 +349,7 @@ class _Disclosure(QToolButton):
                 painter.setPen(Qt.PenStyle.NoPen)
                 painter.setBrush(to_qcolor(t.color("hover")))
                 painter.drawRoundedRect(box, radius, radius)
-            if self.hasFocus() and ring:
+            if has_focus_visible(self) and ring:
                 painter.setBrush(Qt.BrushStyle.NoBrush)
                 painter.setPen(QPen(to_qcolor(t.color("focus")), ring))
                 painter.drawRoundedRect(box, radius, radius)
@@ -402,19 +438,24 @@ class _Section:
     body: Column | None  # only for a collapsible section
 
 
+
 @styleable
 class NavigationView(QWidget):
     """Own the pages once added. Route keys stay independent of labels and ordering.
 
     Beyond icon and label, a sidebar can have counts or badges on its rows (``trailing``), status dots
     (:meth:`set_status`), collapsible sections, nested routes (``parent=``) and the app's own widgets in the header,
-    between routes and in the footer.
+    between routes and in the footer. With ``auto_compact_width``, the sidebar collapses when the view is
+    narrower than that many logical pixels. The toggle takes precedence until reset_compact_preference().
     """
 
     route_changed = Signal(str)
     compact_changed = Signal(bool)
 
-    def __init__(self, parent: QWidget | None = None, *, title: str = "") -> None:
+    def __init__(self, parent: QWidget | None = None, *, title: str = "",
+                 auto_compact_width: int | None = None) -> None:
+        if auto_compact_width is not None and (type(auto_compact_width) is not int or auto_compact_width < 1):
+            raise ValueError("auto_compact_width must be a positive whole number of logical pixels or None")
         super().__init__(parent)
         set_props(self, vgf="navigation")
         self.stack = QStackedWidget()
@@ -427,6 +468,8 @@ class NavigationView(QWidget):
         self._adaptive: list[QWidget] = []
         self._pairs: list[QWidget] = []
         self._compact = False
+        self._auto_compact_width = auto_compact_width
+        self._compact_preference: bool | None = None
         self._branch_lines = False
         self._custom_header: QWidget | None = None
         self._width: int | None = None
@@ -458,8 +501,22 @@ class NavigationView(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self._body)
+        if auto_compact_width is not None:
+            layout.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
+            self._body.box().setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
+            self.stack.layout().setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
+            policy = self.stack.sizePolicy()
+            policy.setHorizontalPolicy(QSizePolicy.Policy.Ignored)
+            self.stack.setSizePolicy(policy)
         self._group.idClicked.connect(self.stack.setCurrentIndex)
         self.stack.currentChanged.connect(self._changed)
+        self._sidebar_anim = QVariantAnimation(self)
+        self._sidebar_anim.valueChanged.connect(lambda v: self._sidebar.setFixedWidth(int(v)))
+        self._page_transition = True
+        self._page_anim = QVariantAnimation(self)
+        self._page_anim.valueChanged.connect(self._on_page_fade)
+        self._page_anim.finished.connect(self._on_page_fade_done)
+        self._fade_widget: QWidget | None = None
         self._apply_theme(themed(self))
 
     # ---- building -----------------------------------------------------------------------------------------------
@@ -512,12 +569,14 @@ class NavigationView(QWidget):
                        or previous.parent is not None or previous.disclosure is not None):
             raise ValueError("beside needs an ordinary route in the list, added just before, to sit next to")
         button = _RouteButton()
+        button._icon_name = icon if isinstance(icon, str) else None
         set_props(button, vgf="route")
         button.setToolButtonStyle(self._button_style())
         button.setText(label)
         button.setAccessibleName(label)
         button.setToolTip(label)
         button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        button.installEventFilter(self)
         button.setIcon(image)
         button.setCheckable(True)
 
@@ -729,15 +788,132 @@ class NavigationView(QWidget):
         self._reveal(key)
         self.stack.setCurrentIndex(self._keys.index(key))
 
+    def page_transition(self) -> bool:
+        return self._page_transition
+
+    def set_page_transition(self, enabled: bool) -> None:
+        self._page_transition = bool(enabled)
+        if not self._page_transition:
+            self._page_anim.stop()
+            self._on_page_fade_done()
+
+    def _on_page_fade(self, value: object) -> None:
+        if self._fade_widget is not None and shiboken6.isValid(self._fade_widget):
+            eff = self._fade_widget.graphicsEffect()
+            if isinstance(eff, QGraphicsOpacityEffect):
+                eff.setOpacity(float(value))
+
+    def _on_page_fade_done(self) -> None:
+        if self._fade_widget is not None and shiboken6.isValid(self._fade_widget):
+            self._fade_widget.setGraphicsEffect(None)
+        self._fade_widget = None
+
     def _changed(self, index: int) -> None:
+        if self._auto_compact_width is not None:
+            self.updateGeometry()
         if index >= 0:
             self._group.button(index).setChecked(True)
+            page = self.stack.widget(index)
+            theme = current_theme()
+            duration = self._tokens.metric("motion")
+            if (self._page_transition and duration > 0 and not theme.reduced_motion
+                    and self.isVisible() and page is not None):
+                self._page_anim.stop()
+                self._on_page_fade_done()
+                eff = QGraphicsOpacityEffect(page)
+                eff.setOpacity(0.0)
+                page.setGraphicsEffect(eff)
+                self._fade_widget = page
+                self._page_anim.setEasingCurve(getattr(QEasingCurve.Type, theme.easing))
+                self._page_anim.setDuration(duration)
+                self._page_anim.setStartValue(0.0)
+                self._page_anim.setEndValue(1.0)
+                self._page_anim.start()
             self.route_changed.emit(self._keys[index])
 
     def is_compact(self) -> bool:
         return self._compact
 
     def set_compact(self, compact: bool) -> None:
+        """Choose a compact or expanded sidebar explicitly, overriding width-based behavior."""
+        if self._auto_compact_width is not None:
+            self._compact_preference = compact
+        self._set_compact(compact)
+        self.updateGeometry()
+
+    def reset_compact_preference(self) -> None:
+        """Return to width-based compact mode when auto_compact_width was provided."""
+        if self._compact_preference is not None:
+            self._compact_preference = None
+            self._sync_auto_compact(self.width())
+            self.updateGeometry()
+
+    def _sync_auto_compact(self, width: int) -> None:
+        if self._auto_compact_width is not None and self._compact_preference is None:
+            self._set_compact(width < self._auto_compact_width)
+
+    def _route_buttons_in_order(self) -> list[_RouteButton]:
+        main = [self._routes[key].button for key in self._keys if not self._routes[key].footer]
+        footer = [self._routes[key].button for key in self._keys if self._routes[key].footer]
+        return [b for b in main + footer if b.isEnabled() and b.isVisibleTo(self._sidebar)]
+
+    def _move_focus(self, current: _RouteButton, key: int) -> None:
+        order = self._route_buttons_in_order()
+        if not order:
+            return
+        index = order.index(current) if current in order else 0
+        if key == Qt.Key.Key_Home:
+            index = 0
+        elif key == Qt.Key.Key_End:
+            index = len(order) - 1
+        else:
+            index = (index + (1 if key == Qt.Key.Key_Down else -1)) % len(order)
+        order[index].setFocus(Qt.FocusReason.TabFocusReason)
+
+    def _move_sideways(self, current: _RouteButton, key: int) -> None:
+        holder = current.parentWidget()
+        if holder not in self._pairs:
+            return
+        buttons = [w for w in holder.findChildren(_RouteButton) if w.isEnabled() and w.isVisibleTo(self._sidebar)]
+        if len(buttons) < 2 or current not in buttons:
+            return
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        forward = (key == Qt.Key.Key_Left) if rtl else (key == Qt.Key.Key_Right)
+        target_index = buttons.index(current) + (1 if forward else -1)
+        if 0 <= target_index < len(buttons):
+            buttons[target_index].setFocus(Qt.FocusReason.TabFocusReason)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if (event.type() == QEvent.Type.KeyPress and isinstance(event, QKeyEvent)
+                and isinstance(watched, _RouteButton)):
+            code = event.key()
+            if code in (Qt.Key.Key_Up, Qt.Key.Key_Down, Qt.Key.Key_Home, Qt.Key.Key_End):
+                self._move_focus(watched, code)
+                return True
+            if code in (Qt.Key.Key_Left, Qt.Key.Key_Right):
+                self._move_sideways(watched, code)
+                return True  # QButtonGroup would otherwise activate the adjacent route
+            if code in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and not event.isAutoRepeat():
+                watched.click()
+                return True
+        return super().eventFilter(watched, event)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._sync_auto_compact(event.size().width())
+
+    def minimumSizeHint(self) -> QSize:
+        size = super().minimumSizeHint()
+        if self._auto_compact_width is not None:
+            sidebar_width = self._sidebar.minimumWidth()
+            if self._compact_preference is None:
+                sidebar_width = min(sidebar_width, self._tokens.metric("compact_width"))
+            page = self.stack.currentWidget()
+            page_width = max(page.minimumWidth(), page.minimumSizeHint().width()) if page is not None else 0
+            size.setWidth(sidebar_width + self._body.box().spacing() + page_width)
+        return size
+
+    def _set_compact(self, compact: bool) -> None:
         if compact == self._compact:
             return
         focused = QApplication.focusWidget()
@@ -747,7 +923,8 @@ class NavigationView(QWidget):
         self._adaptive = [w for w in self._adaptive if shiboken6.isValid(w) and self.isAncestorOf(w)]
         for widget in self._adaptive:
             widget.set_compact(compact)
-        self.toggle.defaultAction().setChecked(compact)
+        with QSignalBlocker(self.toggle):
+            self.toggle.defaultAction().setChecked(compact)
         label = self.tr("Expand navigation") if compact else self.tr("Collapse navigation")
         self.toggle.setAccessibleName(label)
         self.toggle.defaultAction().setToolTip(label)
@@ -766,7 +943,7 @@ class NavigationView(QWidget):
         self._sync_header()
         self._sync_pairs()
         self._sync_branches()
-        self._resize_sidebar()
+        self._resize_sidebar(animate=True)
         if focused is not None and shiboken6.isValid(focused) and not focused.isVisibleTo(self):
             self.toggle.setFocus(Qt.FocusReason.OtherFocusReason)
         self.compact_changed.emit(compact)
@@ -787,16 +964,27 @@ class NavigationView(QWidget):
                 section.body.box().setSpacing(self._tokens.metric("route_gap"))
         self._sync_pairs()
         self._sync_branches()
-        self._resize_sidebar()
+        self._resize_sidebar(animate=True)
         for button in self._group.buttons():
             self._size_button(button)
 
-    def _resize_sidebar(self) -> None:
+    def _resize_sidebar(self, *, animate: bool = False) -> None:
         if self._compact:
             width = self._tokens.metric("compact_width")
         else:
             width = self._width or self._tokens.metric("sidebar_width")
-        self._sidebar.setFixedWidth(width)
+        theme = current_theme()
+        duration = self._tokens.metric("motion")
+        if animate and duration > 0 and not theme.reduced_motion and self.isVisible():
+            self._sidebar_anim.stop()
+            self._sidebar_anim.setEasingCurve(getattr(QEasingCurve.Type, theme.easing))
+            self._sidebar_anim.setDuration(duration)
+            self._sidebar_anim.setStartValue(self._sidebar.width())
+            self._sidebar_anim.setEndValue(width)
+            self._sidebar_anim.start()
+        else:
+            self._sidebar_anim.stop()
+            self._sidebar.setFixedWidth(width)
 
     def _size_button(self, button: _RouteButton) -> None:
         button.setMinimumHeight(self._tokens.metric("route_height"))

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import QEvent, QModelIndex, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt
+from PySide6.QtCore import QEvent, QModelIndex, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QFont, QFontMetrics, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import (
     QApplication,
@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 from vgforma_ui.components._base import mark_scrollbars, set_props, themed
 from vgforma_ui.components._popup import paint_surface, place_popup, work_area
+from vgforma_ui.components._state import ErrorStateMixin
 from vgforma_ui.components._styleable import styleable
 from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.theme.colors import to_qcolor
@@ -78,17 +79,21 @@ class _OptionDelegate(QStyledItemDelegate):
 
 
 @styleable
-class ComboBox(QComboBox):
+class ComboBox(ErrorStateMixin, QComboBox):
     """Single selection with native keyboard, model, item data and activation signals."""
+
+    error_changed = Signal(str)
 
     def __init__(self, label: str, items: Sequence[str] = (), parent: QWidget | None = None) -> None:
         if not label.strip():
             raise ValueError("ComboBox requires an accessible label")
         super().__init__(parent)
+        self._init_error_state()
+        self._read_only = False
         self._container: QWidget | None = None
         self._frozen_width: int | None = None
         self.setAccessibleName(label)
-        set_props(self, vgf="combo")
+        set_props(self, vgf="combo", invalid="false")
         view = self.view()
         set_props(view, vgf="options")
         mark_scrollbars(view)
@@ -96,6 +101,12 @@ class ComboBox(QComboBox):
         self.setItemDelegate(_OptionDelegate(self))
         self.addItems(list(items))
         self._apply_theme(themed(self))
+
+    def is_read_only(self) -> bool:
+        return self._read_only
+
+    def set_read_only(self, read_only: bool) -> None:
+        self._read_only = bool(read_only)
 
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
         t = control_tokens(self, "combo_box", theme)
@@ -165,6 +176,8 @@ class ComboBox(QComboBox):
         super().changeEvent(event)
 
     def showPopup(self) -> None:
+        if self._read_only:
+            return
         container = self.view().window()
         if container is self.window():  # a host replaced the view with something that is not a popup
             super().showPopup()

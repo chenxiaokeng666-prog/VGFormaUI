@@ -10,6 +10,7 @@ from vgforma_ui.components._styleable import styleable
 from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.components.button import Button
 from vgforma_ui.components.icons import IconButton, themed_icon
+from vgforma_ui.components.tooltip import Tooltip
 from vgforma_ui.theme.colors import to_qcolor
 from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import SIZES, ThemeSnapshot
@@ -60,6 +61,7 @@ class SearchBox(QLineEdit):
         self._clear.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self._clear.setCursor(Qt.CursorShape.ArrowCursor)
         self._clear.defaultAction().triggered.connect(self._clear_by_user)
+        Tooltip(self._clear, self.tr("Clear search"))
         self._clear.hide()
 
         self._timer = QTimer(self)
@@ -123,7 +125,8 @@ class SearchBox(QLineEdit):
                 self._drop(self._action)
                 self._action = None
         elif self._action is None:
-            self._action = Button(text, self, size="sm", shape="pill")
+            btn_size = "md" if self._size == "lg" else "sm"
+            self._action = Button(text, self, size=btn_size, shape="pill")
             self._action.setAutoDefault(False)
             self._action.clicked.connect(self._request)
             self._action.show()
@@ -143,7 +146,8 @@ class SearchBox(QLineEdit):
                 self._drop(self._chip)
                 self._chip = None
         elif self._chip is None:
-            self._chip = Button(text, self, variant="soft", size="sm", shape="pill")
+            btn_size = "md" if self._size == "lg" else "sm"
+            self._chip = Button(text, self, variant="soft", size=btn_size, shape="pill")
             self._chip.setAutoDefault(False)
             self._chip.clicked.connect(self._chip_pressed)
             self._chip.show()
@@ -152,13 +156,15 @@ class SearchBox(QLineEdit):
         if self._chip is not None:
             icon = themed_icon("chevron-down", role="button:soft::normal") if menu is not None else QIcon()
             self._chip.setIcon(icon)
+            self._chip.setIconSize(QSize(12, 12))
             self._chip.setLayoutDirection(self._opposite_direction() if menu is not None else self.layoutDirection())
         self._arrange()
 
     def add_icon_action(self, icon: str, accessible_name: str) -> IconButton:
         """Add an icon button inside the field, such as "Search by photo". Connect to its ``clicked``."""
         button = IconButton(icon, accessible_name, self)
-        button.setToolTip(accessible_name)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        Tooltip(button, accessible_name)
         button.show()
         self._icon_actions.append(button)
         self._arrange()
@@ -206,38 +212,53 @@ class SearchBox(QLineEdit):
         inset = t.metric("inset") + t.metric("border_width")
         return height, inset, t.metric(f"padding_{self._size}"), t.metric("gap"), t.metric(f"icon_size_{self._size}")
 
+    def _part_height(self, inner: int) -> int:
+        cap = 32 if self._size == "lg" else 28 if self._size == "md" else 24
+        return max(18, min(inner, cap))
+
     def _part_size(self, part: QWidget, inner: int) -> QSize:
+        btn_h = self._part_height(inner)
         if isinstance(part, IconButton):
-            return QSize(inner, inner)
+            return QSize(btn_h, btn_h)
+        pad = (18 if part is self._action else 14) if self._size == "lg" else (14 if part is self._action else 10)
         hint = part.sizeHint()
-        return QSize(max(hint.width(), inner), inner)
+        return QSize(max(hint.width(), btn_h + pad), btn_h)
 
     def _arrange(self) -> None:
         height, inset, padding, gap, icon = self._metrics()
-        inner = max(0, (self.height() if self.isVisible() else height) - 2 * inset)
-        x = self.width() - inset
+        actual_h = self.height() if self.isVisible() else height
+        inner = max(0, actual_h - 2 * inset)
+        right_edge = self.width() - max(inset, (actual_h - self._part_height(inner)) // 2)
+        x = right_edge
         placed: list[tuple[QWidget, QRect]] = []
         for part in reversed(self._trailing()):
             size = self._part_size(part, inner)
             x -= size.width()
-            placed.append((part, QRect(QPoint(x, inset), size)))
+            top = (actual_h - size.height()) // 2
+            placed.append((part, QRect(QPoint(x, top), size)))
             x -= gap // 2
-        clear_side = min(inner, icon + 2 * gap)
+        clear_side = min(self._part_height(inner), icon + gap)
         x -= clear_side
-        placed.append((self._clear, QRect(x, (inset * 2 + inner - clear_side) // 2, clear_side, clear_side)))
+        placed.append((self._clear, QRect(x, (actual_h - clear_side) // 2, clear_side, clear_side)))
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         for part, rect in placed:
             if rtl:
                 rect.moveLeft(self.width() - rect.x() - rect.width())
+            if isinstance(part, Button):
+                if self._size == "lg":
+                    pad = 18 if part is self._action else 14
+                else:
+                    pad = 14 if part is self._action else 10
+                desired = {"radius": rect.height() // 2, "padding": pad}
+                if part.style_overrides() != desired:
+                    part.set_style_overrides(desired)
+            elif isinstance(part, IconButton):
+                desired_icon = {"radius": rect.height() // 2}
+                if part.style_overrides() != desired_icon:
+                    part.set_style_overrides(desired_icon)
+                part.setIconSize(QSize(min(icon, rect.width() - 8), min(icon, rect.height() - 8)))
             part.setFixedSize(rect.size())
             part.move(rect.topLeft())
-            # The parts are taller than the theme's buttons, so round them to their actual height.
-            kind = 'QToolButton' if isinstance(part, IconButton) else 'QPushButton'
-            shape = f'{kind} {{ border-radius: {rect.height() // 2}px; }}'
-            if part.styleSheet() != shape:
-                part.setStyleSheet(shape)
-            if isinstance(part, IconButton):
-                part.setIconSize(QSize(min(icon, rect.width()), min(icon, rect.height())))
         start = padding + icon + gap
         end = self.width() - x + gap // 2
         if rtl:

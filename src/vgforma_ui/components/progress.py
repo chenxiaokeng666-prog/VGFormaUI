@@ -11,7 +11,10 @@ from vgforma_ui.components._base import check_choice, set_props, themed
 from vgforma_ui.components._styleable import styleable
 from vgforma_ui.components._styleable import tokens as control_tokens
 from vgforma_ui.theme.colors import to_qcolor
+from vgforma_ui.theme.manager import current_theme
 from vgforma_ui.theme.tokens import SIZES, ThemeSnapshot
+
+_TONES = ("accent", "info", "success", "warning", "danger")
 
 
 @styleable
@@ -22,10 +25,11 @@ class ProgressBar(QProgressBar):
 
     def __init__(
         self, parent: QWidget | None = None, *, label: str = "", show_text: bool = False, size: str = "sm",
-        value_sample: str = "",
+        value_sample: str = "", tone: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._size = check_choice("size", size, SIZES)
+        self._tone = check_choice("tone", tone, _TONES) if tone is not None else None
         self._value_sample = value_sample
         set_props(self, vgf="progress", vgf_size=self._size)
         self.setAccessibleName(label or self.tr("Progress"))
@@ -47,10 +51,18 @@ class ProgressBar(QProgressBar):
         self.valueChanged.connect(self._sync_motion)
         self._apply_theme(themed(self))
 
+    def tone(self) -> str | None:
+        return self._tone
+
+    def set_tone(self, tone: str | None) -> None:
+        self._tone = check_choice("tone", tone, _TONES) if tone is not None else None
+        self.update()
+
     def _apply_theme(self, theme: ThemeSnapshot) -> None:
         self._tokens = control_tokens(self, self._kind, theme)
         self._rail = to_qcolor(self._tokens.color("rail"))
         self._motion.setDuration(self._tokens.metric("busy_cycle_duration"))
+        self._fill.setEasingCurve(getattr(QEasingCurve.Type, theme.easing))
         self._fill.setDuration(self._tokens.metric("fill_duration"))
         self.updateGeometry()
         self._sync_motion()
@@ -199,7 +211,12 @@ class ProgressBar(QProgressBar):
             if fraction > 0 and track_width > 0:
                 fill = QRectF(track.x() + track_width * offset, track.y(), track_width * fraction, thickness)
                 fill_radius = min(radius, fill.width() / 2)
-                painter.setBrush(to_qcolor(theme.color("fill" if enabled else "disabled_fill")))
+                has_override = bool(self._overrides and "fill" in self._overrides.values(current_theme()))
+                if enabled and self._tone and not has_override:
+                    fill_color = current_theme().color(self._tone)
+                else:
+                    fill_color = theme.color("fill" if enabled else "disabled_fill")
+                painter.setBrush(to_qcolor(fill_color))
                 painter.drawRoundedRect(fill, fill_radius, fill_radius)
             if text:
                 label_rect = QRectF(0 if label_first else length - label_width, 0, label_width, breadth)

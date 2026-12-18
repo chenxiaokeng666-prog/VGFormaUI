@@ -14,8 +14,9 @@ from vgforma_ui.theme.tokens import ThemeSnapshot
 
 SCHEMA = _style.StyleSchema(
     "Button",
-    keys=("background", "foreground", "border", "border_width", "radius", "padding", "font_size"),
+    keys=("background", "foreground", "border", "border_width", "radius", "padding", "font_size", "shadow", "opacity"),
     states=("hover", "pressed", "checked", "focus", "disabled"),
+    resting=("shadow", "opacity"),
     derives={"background": ("foreground", "border")},
 )
 
@@ -23,7 +24,9 @@ SCHEMA = _style.StyleSchema(
 _STEPS = {"hover": (108, 20), "checked": (116, 40), "pressed": (116, 40)}
 
 
-def _state_fill(theme: ThemeSnapshot, fill: str, state: str) -> str:
+def _state_fill(theme: ThemeSnapshot, fill: str | tuple[str, ...], state: str) -> str | tuple[str, ...]:
+    if isinstance(fill, tuple):
+        return tuple(str(_state_fill(theme, stop, state)) for stop in fill)
     factor, extra = _STEPS[state]
     r, g, b, alpha = rgba(fill)
     if alpha == 255:
@@ -33,6 +36,10 @@ def _state_fill(theme: ThemeSnapshot, fill: str, state: str) -> str:
     return f"#{r:02x}{g:02x}{b:02x}{min(255, alpha + extra):02x}"
 
 
+def _sample(fill: str | tuple[str, ...]) -> str:
+    return fill[0] if isinstance(fill, tuple) else fill
+
+
 def colors(style: _style.WidgetStyle, theme: ThemeSnapshot, variant: str) -> dict[str, dict[str, str]]:
     """Colours to write, by state. ``""`` is the resting state. A state with nothing to write is absent."""
     base = style.values(theme)
@@ -40,9 +47,10 @@ def colors(style: _style.WidgetStyle, theme: ThemeSnapshot, variant: str) -> dic
     tokens = theme.control(f"button.{variant}")
     out: dict[str, dict[str, str]] = {}
 
-    rest: dict[str, str] = {}
+    rest: dict[str, object] = {}
     if fill:
-        rest = {"background": fill, "foreground": ink or _style.readable_on(fill, theme), "border": edge or fill}
+        sample = _sample(fill)
+        rest = {"background": fill, "foreground": ink or _style.readable_on(sample, theme), "border": edge or sample}
     else:
         if ink:
             rest["foreground"] = ink
@@ -53,12 +61,13 @@ def colors(style: _style.WidgetStyle, theme: ThemeSnapshot, variant: str) -> dic
 
     for state in ("hover", "checked", "pressed"):
         own = style.values(theme, state)
-        look: dict[str, str] = {}
+        look: dict[str, object] = {}
         state_fill = own.get("background") or (_state_fill(theme, fill, state) if fill else None)
         if state_fill:
+            sample = _sample(state_fill)
             look["background"] = state_fill
-            look["foreground"] = own.get("foreground") or ink or _style.readable_on(state_fill, theme)
-            look["border"] = own.get("border") or edge or state_fill
+            look["foreground"] = own.get("foreground") or ink or _style.readable_on(sample, theme)
+            look["border"] = own.get("border") or edge or sample
         else:
             if own.get("foreground") or ink:
                 look["foreground"] = own.get("foreground") or ink
@@ -93,7 +102,10 @@ def sheet(style: _style.WidgetStyle, theme: ThemeSnapshot, style_id: str, varian
     # Order matters: pressed beats hover and checked, the focus ring beats all three, disabled beats everything.
     for state in ("", "hover", "checked", "pressed", "focus", "disabled"):
         if state in looks:
-            rules[state] = {names[key]: to_qss(value) for key, value in looks[state].items()}
+            rules[state] = {
+                ("background" if key == "background" and isinstance(value, tuple) else names[key]): to_qss(value)
+                for key, value in looks[state].items()
+            }
 
     rest = rules.setdefault("", {})
     if "radius" in base:

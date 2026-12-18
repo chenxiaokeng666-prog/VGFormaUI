@@ -498,3 +498,86 @@ def test_duplicate_action_key(make):
     viewer.add_action("folder", "Show in folder", icon="folder")
     with pytest.raises(ValueError):
         viewer.add_action("folder", "Again", icon="folder")
+
+
+# ---- app parts: a widget in the top row, a view of the app's own, keys for the whole window
+
+def test_add_widget_puts_it_in_the_top_row(make, qtbot):
+    from vgforma_ui import Button
+
+    viewer = make("a")
+    button = Button("Turn in 3D", variant="outline")
+    viewer.add_widget(button)
+    qtbot.waitUntil(button.isVisible)
+    assert viewer.isAncestorOf(button)
+
+
+def test_a_custom_view_replaces_the_picture(make, qtbot):
+    viewer = ready(make("a", "b"), qtbot)
+    model = QWidget()
+    viewer.set_custom_view(model)
+    assert viewer.custom_view() is model and model.isVisible() and not viewer._canvas.isVisible()
+    assert not viewer._zoom_in.isEnabled() and not viewer._fit.isEnabled() and not viewer._actual.isEnabled()
+    assert viewer._readout.text() == ""
+    before = viewer.zoom()
+    viewer.zoom_in()
+    viewer.actual_size()
+    assert viewer.zoom() == before  # zoom keys do nothing to a view that is not the picture
+    viewer.set_custom_view(None)
+    assert viewer._canvas.isVisible() and viewer._zoom_in.isEnabled() and shiboken6.isValid(model)
+
+
+def test_the_next_item_goes_back_to_the_picture(make, qtbot):
+    viewer = ready(make("a", "b"), qtbot)
+    viewer.set_custom_view(QWidget())
+    viewer.next()
+    assert viewer.custom_view() is None and viewer._canvas.isVisible()
+
+
+def test_the_same_custom_view_can_be_shown_again(make, qtbot):
+    viewer = ready(make("a", "b"), qtbot)
+    model = QWidget()
+    for _ in range(3):
+        viewer.set_custom_view(model)
+        viewer.next()
+    viewer.set_custom_view(model)
+    assert model.isVisible()
+
+
+def test_window_keys_work_while_focus_is_beside_the_viewer(qapp, qtbot, pictures):
+    from vgforma_ui import Button
+
+    window = QWidget()
+    qtbot.addWidget(window)
+    layout = QVBoxLayout(window)
+    viewer = ImageViewer(decoder=pictures, window_keys=True)
+    beside = Button("Ring")
+    layout.addWidget(viewer)
+    layout.addWidget(beside)
+    viewer.set_items([ViewerItem(n, n) for n in "abc"], 0)
+    window.show()
+    window.activateWindow()
+    beside.setFocus()
+    qtbot.waitUntil(beside.hasFocus)
+    qtbot.keyClick(beside, Qt.Key.Key_Right)
+    assert viewer.current_index() == 1
+    with qtbot.waitSignal(viewer.close_requested, timeout=500):
+        qtbot.keyClick(beside, Qt.Key.Key_Escape)
+
+
+def test_window_keys_leave_typing_alone(qapp, qtbot, pictures):
+    window = QWidget()
+    qtbot.addWidget(window)
+    layout = QVBoxLayout(window)
+    viewer = ImageViewer(decoder=pictures, window_keys=True)
+    field = QLineEdit()
+    layout.addWidget(viewer)
+    layout.addWidget(field)
+    viewer.set_items([ViewerItem(n, n) for n in "abc"], 1)
+    window.show()
+    window.activateWindow()
+    field.setFocus()
+    qtbot.waitUntil(field.hasFocus)
+    qtbot.keyClicks(field, "10f")
+    qtbot.keyClick(field, Qt.Key.Key_Left)
+    assert field.text() == "10f" and field.cursorPosition() == 2 and viewer.current_index() == 1

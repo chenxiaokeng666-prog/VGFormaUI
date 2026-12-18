@@ -1,7 +1,7 @@
 """Paired accent colours, kept independent from application theme overrides."""
 from __future__ import annotations
 
-from vgforma_ui.theme.colors import to_qcolor
+from vgforma_ui.theme.colors import contrast_ratio, to_qcolor
 from vgforma_ui.theme.tokens import Mode
 
 _PAIRS = {
@@ -25,17 +25,24 @@ _PAIRS = {
 ACCENTS = tuple(_PAIRS)
 
 
+def accent_colors_for_hex(hex_color: str, mode: Mode) -> dict[str, str]:
+    """Return semantic foreground, focus and interactive state colours for an arbitrary hex colour."""
+    dark = mode == "dark"
+    color = to_qcolor(hex_color)
+    base = hex_color if len(hex_color) == 7 else color.name()
+    text = "#101820" if contrast_ratio("#101820", base) >= contrast_ratio("#FFFFFF", base) else "#FFFFFF"
+    return {
+        "accent": base,
+        "focus": base,
+        "accent_text": text,
+        "accent_hover": (color.lighter(108) if dark else color.darker(110)).name(),
+        "accent_pressed": (color.darker(112) if dark else color.darker(125)).name(),
+    }
+
+
 def accent_colors(name: str, mode: Mode) -> dict[str, str]:
     """Return the semantic foreground, focus and interactive state colours for an accent."""
     if name not in _PAIRS:
         raise ValueError(f"Unknown accent {name!r}")
     dark = mode == "dark"
-    base = _PAIRS[name][int(dark)]
-    color = to_qcolor(base)
-    return {
-        "accent": base,
-        "focus": base,
-        "accent_text": "#101820" if dark else "#FFFFFF",
-        "accent_hover": (color.lighter(108) if dark else color.darker(110)).name(),
-        "accent_pressed": (color.darker(112) if dark else color.darker(125)).name(),
-    }
+    return accent_colors_for_hex(_PAIRS[name][int(dark)], mode)

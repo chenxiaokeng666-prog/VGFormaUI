@@ -3,7 +3,7 @@ from PySide6.QtCore import QAbstractAnimation, Qt
 from PySide6.QtGui import QAccessible
 from PySide6.QtWidgets import QRadioButton
 
-from vgforma_ui import ACCENTS, PRESETS, AccentPicker, Column, SettingsExpander, TextInput, ThemeManager
+from vgforma_ui import ACCENTS, PRESETS, AccentPicker, Column, SettingsExpander, Switch, TextInput, ThemeManager
 from vgforma_ui.theme.accents import accent_colors
 from vgforma_ui.theme.colors import contrast_failures
 from vgforma_ui.theme.schema import load_preset, resolve
@@ -130,3 +130,17 @@ def test_picker_navigation_rtl_and_home(qtbot):
     assert picker.accent() == ACCENTS[-1]
     qtbot.keyClick(buttons[-1], Qt.Key.Key_Home)
     assert picker.accent() == ACCENTS[0]
+
+
+def test_plain_settings_expander_has_no_card_chrome(qapp, qtbot):
+    ThemeManager.install(qapp)
+    body = Switch("Verbose logging")
+    plain = SettingsExpander("Advanced", body, card=False)
+    qtbot.addWidget(plain)
+    plain.show()
+    assert plain.property("vgf") == "settings-expander-plain"
+    assert not plain._outline.isVisible()
+    assert not plain._separator.isVisible()
+    assert not plain.is_expanded()
+    plain.set_expanded(True)
+    assert plain.is_expanded()

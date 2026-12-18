@@ -26,16 +26,20 @@ from vgforma_ui import (
     Checkbox,
     Column,
     ComboBox,
+    CompareViewer,
     ConfirmDialog,
     ContentDialog,
+    DetailedListItem,
     DropZone,
     EmptyState,
+    FlowLayout,
     FormField,
     GridItem,
     Icon,
     IconButton,
     ImageViewer,
     InfoBar,
+    ItemBadge,
     LinkButton,
     LoadingOverlay,
     Menu,
@@ -123,6 +127,28 @@ def scroll_page() -> QWidget:
         Card(Text(tr("Sideways"), variant="heading"), filters),
         Card(Text(tr("Its own scrollbar"), variant="heading"), accent),
         Spacer(), gap=4,
+    )
+
+
+def flow_page() -> QWidget:
+    def toolbar() -> QWidget:
+        host = QWidget()
+        flow = FlowLayout(host, gap=2)
+        flow.addWidget(Button(tr("New folder"), icon="folder"))
+        flow.addWidget(Button(tr("Import files"), icon="upload", variant="secondary"))
+        flow.addWidget(Button(tr("Export selection"), icon="download", variant="secondary"))
+        flow.addWidget(Button(tr("Manage access"), icon="settings", variant="secondary"))
+        return host
+
+    narrow = Card(Text(tr("Narrow toolbar"), variant="heading"), toolbar())
+    narrow.setMaximumWidth(320)
+    return Column(
+        Text(tr("Flow layout"), variant="title"),
+        Text(tr("Resize the window to wrap the toolbar to the next line.")),
+        Card(Text(tr("Toolbar"), variant="heading"), toolbar()),
+        Row(narrow, Spacer()),
+        Spacer(),
+        gap=4,
     )
 
 
@@ -828,7 +854,8 @@ class _GridDesigns:
             if i % 11 == 3:
                 badges += (TileBadge("3D", tone="info", corner="start"),)
             source = None if i % 37 == 9 else i
-            rows.append(GridItem(i, f"Design {i:05d}", kinds[i % 4], source=source, badges=badges))
+            rows.append(GridItem(i, f"Design {i:05d}", kinds[i % 4], source=source, badges=badges,
+                                 tooltip=tr("Catalog / Design {:05d}.jpg").format(i)))
         return rows
 
 
@@ -852,6 +879,31 @@ def _draw_gem(source: object, side: int, cancel: CancelToken) -> QImage | None:
             painter.setBrush(QColor.fromHsl(hue, 150, lightness))
             painter.drawPolygon(QPolygonF([QPointF(x * u, y * u) for x, y in points]))
     return image
+
+
+class _DetailedDesigns(_SyntheticDesigns):
+    def fetch(self, offset: int, limit: int) -> list[DetailedListItem]:
+        rows = []
+        for item in super().fetch(offset, limit):
+            number = int(item.id)
+            badges = (ItemBadge(tr("Reviewed"), "success"),) if number % 2 == 0 else (ItemBadge(tr("Queued"), "info"),)
+            if number % 3 == 0:
+                badges += (ItemBadge(tr("3D")),)
+            rows.append(DetailedListItem(
+                item.id, item.title, item.subtitle, detail=tr("Local catalog"), icon="folder",
+                thumbnail=number if number % 4 else None, badges=badges,
+            ))
+        return rows
+
+
+def detailed_list_page() -> QWidget:
+    view = VirtualList(_DetailedDesigns(), item_template="detailed", thumbnail_decoder=_draw_gem)
+    picked = Text(tr("Press Enter or double-click a row."), variant="caption")
+    view.item_activated.connect(lambda item: picked.setText(tr("Opened {}").format(item.title)))
+    page = Column(Text(tr("Detailed list"), variant="title"), gap=3)
+    page.add(view, 1)
+    page.add(picked)
+    return page
 
 
 def grid_page() -> QWidget:
@@ -936,6 +988,18 @@ def image_viewer_page() -> QWidget:
     return col
 
 
+def compare_viewer_page() -> QWidget:
+    viewer = CompareViewer(decoder=_draw_sample)
+    viewer.set_items(
+        ViewerItem(tr("Ruby ring"), (0, 2400, 1600, 0.05), caption=tr("Reference design")),
+        ViewerItem(tr("Sapphire ring"), (3, 2000, 2000, 0.12), caption=tr("Comparison design")),
+    )
+    page = Column(Text(tr("Compare images"), variant="title"), gap=3)
+    page.add(viewer, 1)
+    page.add(Text(tr("Wheel to zoom, drag or use Ctrl+Arrow to pan."), variant="caption"))
+    return page
+
+
 def icons_page() -> QWidget:
     samples = QWidget()
     grid = QGridLayout(samples)
@@ -989,9 +1053,15 @@ def tabs_page() -> QWidget:
     switcher.currentChanged.connect(pages.setCurrentIndex)
     disabled = strip()
     disabled.setEnabled(False)
+    dynamic = strip()
+    count = Switch(tr("Show count"))
+    folders = Switch(tr("Show Folders"), checked=True)
+    count.toggled.connect(lambda show: dynamic.set_item_text("search", tr("Search (126)") if show else tr("Search")))
+    folders.toggled.connect(lambda show: dynamic.set_item_visible("folders", show))
     return Column(
         Text(tr("Segmented control"), variant="title"),
         Card(left(switcher), pages, header=tr("Pill, switching pages")),
+        Card(left(dynamic), Row(count, folders, Spacer()), header=tr("Live counts and visibility")),
         Card(left(strip("underline")), header=tr("Underline")),
         Card(left(strip(size="sm")), left(strip(size="md")), left(strip(size="lg")), header=tr("Sizes")),
         Card(left(disabled), header=tr("Disabled")),
@@ -1099,7 +1169,7 @@ def badges_page() -> QWidget:
 def title_bar_sample(parent: QWidget | None = None) -> QMainWindow:
     window = QMainWindow(parent)
     window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-    window.setWindowTitle(tr("VG-Lense"))
+    window.setWindowTitle(tr("VGForma Studio"))
     window.setWindowIcon(themed_icon("image"))
     bar = TitleBar(window)
     search = TextInput(placeholder=tr("Search designs"))
@@ -1162,7 +1232,7 @@ class GalleryWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle(tr("VGForma UI gallery"))
         self._theme = theme
-        nav = self.navigation = NavigationView(title="VGForma UI")
+        nav = self.navigation = NavigationView(title="VGForma UI", auto_compact_width=800)
         self.stack = nav.stack
         nav.add_section(tr("Controls"))
         for name, icon, page in (
@@ -1171,6 +1241,7 @@ class GalleryWindow(QMainWindow):
             ("Buttons", "button", buttons_page()), ("Links", "link", links_page()), ("Inputs", "input", inputs_page()),
             ("Search", "search", search_page()),
             ("Scroll area", "list", scroll_page()),
+            ("Flow layout", "grid", flow_page()),
             ("Drop zone", "upload", drop_page()),
             ("Switches", "switch", switches_page(theme)), ("Sliders", "sliders", sliders_page()),
             ("Choices", "success", choices_page()), ("Progress", "clock", progress_page()),
@@ -1191,9 +1262,11 @@ class GalleryWindow(QMainWindow):
         nav.add_page("tessera", tr("Tessera sidebar"), tessera_example(), icon="sidebar")
         nav.add_section(tr("Data"))
         nav.add_page("list", tr("Virtual list"), list_page(), icon="list")
+        nav.add_page("detailed-list", tr("Detailed list"), detailed_list_page(), icon="files")
         nav.add_page("async-list", tr("Async list"), async_list_page(), icon="clock")
         nav.add_page("grid", tr("Virtual grid"), grid_page(), icon="grid")
         nav.add_page("image-viewer", tr("Image viewer"), image_viewer_page(), icon="image")
+        nav.add_page("compare-viewer", tr("Compare images"), compare_viewer_page(), icon="files")
 
         self._sidebar_preset = ComboBox(tr("Theme preset"), [tr(p.replace("-", " ").capitalize()) for p in PRESETS])
         self._sidebar_mode = ComboBox(tr("Colour mode"), [tr("System"), tr("Light"), tr("Dark")])
